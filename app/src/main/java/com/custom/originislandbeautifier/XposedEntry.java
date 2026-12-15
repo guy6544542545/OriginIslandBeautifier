@@ -1753,58 +1753,55 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
                         float yCenter = v.getHeight() / 2f;
                         float splitX = startX + (endX - startX) * frac;
-                        float strokeW = 2.8f * density;
+                        float strokeW = 3.2f * density;
                         boolean playing = MediaTracker.isPlaying(v.getContext());
+                        float thumbW = 3.6f * density;
+                        float thumbH = 14.5f * density;
+                        float gap = 5.5f * density;
 
-                        expBgPaint.setStrokeWidth(2.2f * density);
-                        if (splitX < endX) {
-                            canvas.drawLine(splitX, yCenter, endX, yCenter, expBgPaint);
+                        expBgPaint.setStrokeCap(Paint.Cap.ROUND);
+                        expBgPaint.setStrokeWidth(3.0f * density);
+                        expBgPaint.setColor(0x4DFFFFFF);
+                        float rightStart = splitX + gap;
+                        if (rightStart < endX) {
+                            canvas.drawLine(rightStart, yCenter, endX, yCenter, expBgPaint);
                         }
 
-                        if (splitX > startX + 1f) {
-                            int c1 = ColorUtils.withAlpha(ColorUtils.secondaryAccentColor, 240);
-                            int c2 = ColorUtils.withAlpha(ColorUtils.currentAccentColor, 255);
+                        float waveEnd = splitX - gap;
+                        if (waveEnd > startX + 1f) {
+                            expFgPaint.setShader(null);
+                            expFgPaint.setColor(Color.WHITE);
                             expFgPaint.setStrokeWidth(strokeW);
-                            expFgPaint.setShader(new LinearGradient(startX, yCenter, splitX, yCenter, c1, c2, Shader.TileMode.CLAMP));
-
-                            expGlowPaint.setStrokeWidth(strokeW * 2.2f);
-                            expGlowPaint.setColor(ColorUtils.withAlpha(ColorUtils.currentAccentColor, 55));
 
                             float ampScale = (HookPrefs.waveAmp / 100f)
-                                    * (HookPrefs.waveBeatSync ? (0.70f + 0.85f * beatEnergy) : 1f);
-                            float amp = playing ? 2.5f * density * ampScale : 0f;
-                            float lambda = 17f * density;
+                                    * (HookPrefs.waveBeatSync ? (0.75f + 0.65f * beatEnergy) : 1f);
+                            float amp = playing ? 2.8f * density * ampScale : 0f;
+                            float lambda = 28f * density;
                             float freq = (float) (2.0 * Math.PI / lambda);
-                            long periodMs = 1200L;
+                            long periodMs = 2000L;
                             float phase = playing ? ((SystemClock.uptimeMillis() % periodMs) / (float) periodMs) * (float) (2.0 * Math.PI) : 0f;
-                            float step = Math.max(1.5f, 1.8f * density);
-                            float taper = 7f * density;
+                            float step = Math.max(1.2f, 1.2f * density);
 
                             expWavePath.reset();
-                            expWavePath.moveTo(startX, yCenter);
-                            for (float x = startX + step; x < splitX; x += step) {
-                                float env = Math.min(1f, (x - startX) / taper);
-                                float y = yCenter + (float) Math.sin((x - startX) * freq - phase) * amp * env;
-                                expWavePath.lineTo(x, y);
+                            if (amp > 0.08f) {
+                                float y0 = yCenter + (float) Math.sin(-phase) * amp;
+                                expWavePath.moveTo(startX, y0);
+                                for (float x = startX + step; x < waveEnd; x += step) {
+                                    float y = yCenter + (float) Math.sin((x - startX) * freq - phase) * amp;
+                                    expWavePath.lineTo(x, y);
+                                }
+                                float yEnd = yCenter + (float) Math.sin((waveEnd - startX) * freq - phase) * amp;
+                                expWavePath.lineTo(waveEnd, yEnd);
+                            } else {
+                                expWavePath.moveTo(startX, yCenter);
+                                expWavePath.lineTo(waveEnd, yCenter);
                             }
-                            float tipEnv = Math.min(1f, (splitX - startX) / taper);
-                            float yTip = yCenter + (float) Math.sin((splitX - startX) * freq - phase) * amp * tipEnv;
-                            expWavePath.lineTo(splitX, yTip);
-                            canvas.drawPath(expWavePath, expGlowPaint);
                             canvas.drawPath(expWavePath, expFgPaint);
-
-                            float thumbW = 3.5f * density;
-                            float thumbH = 13f * density;
-                            RectF thumb = new RectF(splitX - thumbW / 2f, yTip - thumbH / 2f,
-                                    splitX + thumbW / 2f, yTip + thumbH / 2f);
-                            canvas.drawRoundRect(thumb, thumbW / 2f, thumbW / 2f, thumbPaint);
-                        } else {
-                            float thumbW = 3.5f * density;
-                            float thumbH = 13f * density;
-                            RectF thumb = new RectF(splitX - thumbW / 2f, yCenter - thumbH / 2f,
-                                    splitX + thumbW / 2f, yCenter + thumbH / 2f);
-                            canvas.drawRoundRect(thumb, thumbW / 2f, thumbW / 2f, thumbPaint);
                         }
+
+                        RectF thumb = new RectF(splitX - thumbW / 2f, yCenter - thumbH / 2f,
+                                splitX + thumbW / 2f, yCenter + thumbH / 2f);
+                        canvas.drawRoundRect(thumb, thumbW / 2f, thumbW / 2f, thumbPaint);
 
                         if (playing) {
                             v.postInvalidateOnAnimation();
@@ -4267,85 +4264,68 @@ public class XposedEntry implements IXposedHookLoadPackage {
             }
 
             float splitX = startX + (endX - startX) * expWaveDisplayFrac;
-            float strokeW = 2.6f * density;
+            float strokeW = 3.2f * density;
+            float gap = 5.5f * density;
 
-            // Unplayed track
-            bgPaint.setColor(ColorUtils.withAlpha(Color.WHITE, Math.round(56 * fadeAlpha)));
-            bgPaint.setStrokeWidth(2.2f * density);
-            if (splitX < endX) {
-                canvas.drawLine(splitX, yCenter, endX, yCenter, bgPaint);
+            // Unplayed straight grey track to the right of thumb with clean Pixel M3 gap
+            bgPaint.setStrokeCap(Paint.Cap.ROUND);
+            bgPaint.setColor(ColorUtils.withAlpha(Color.WHITE, Math.round(74 * fadeAlpha)));
+            bgPaint.setStrokeWidth(3.0f * density);
+            float rightStart = splitX + gap;
+            if (rightStart < endX) {
+                canvas.drawLine(rightStart, yCenter, endX, yCenter, bgPaint);
             }
 
-            // Advance wave phase smoothly proportional to morph so pause gently decelerates into flat bar
+            // Smooth forward-progressing wave phase (left -> right), gently slows to flat on pause
             if (expWaveMorph > 0.004f) {
-                float speedRad = (float) (2.0 * Math.PI / 1.20) * (0.20f + 0.80f * expWaveMorph);
+                float speedRad = (float) (2.0 * Math.PI / 2.00) * (0.20f + 0.80f * expWaveMorph);
                 expWavePhase = (expWavePhase + dt * speedRad) % (float) (2.0 * Math.PI);
             }
 
-            // Played Pixel Squiggly Wave (smoothly flattens to straight bar as expWaveMorph -> 0)
-            float yTip = yCenter;
-            if (splitX > startX + 1f) {
-                float ampScale = HookPrefs.waveAmp / 100f;
-                float amp = 2.4f * density * ampScale * expWaveMorph;
-                float lambda = 16f * density;
+            // Played crisp white Pixel M3 Squiggly Wave ending cleanly before the thumb gap
+            float waveEnd = splitX - gap;
+            if (waveEnd > startX + 1f) {
+                float ampScale = (HookPrefs.waveAmp / 100f)
+                        * (HookPrefs.waveBeatSync ? (0.75f + 0.65f * beatEnergy) : 1f);
+                float amp = 2.8f * density * ampScale * expWaveMorph;
+                float lambda = 28f * density;
                 float freq = (float) (2.0 * Math.PI / lambda);
-                float step = Math.max(1.5f, 1.8f * density);
-                float taper = 7f * density;
+                float step = Math.max(1.2f, 1.2f * density);
 
                 path.reset();
-                path.moveTo(startX, yCenter);
                 if (amp > 0.08f) {
-                    for (float x = startX + step; x < splitX; x += step) {
-                        float env = Math.min(1f, (x - startX) / taper);
-                        float y = yCenter + (float) Math.sin((x - startX) * freq - expWavePhase) * amp * env;
+                    float y0 = yCenter + (float) Math.sin(-expWavePhase) * amp;
+                    path.moveTo(startX, y0);
+                    for (float x = startX + step; x < waveEnd; x += step) {
+                        float y = yCenter + (float) Math.sin((x - startX) * freq - expWavePhase) * amp;
                         path.lineTo(x, y);
                     }
-                    float tipEnv = Math.min(1f, (splitX - startX) / taper);
-                    yTip = yCenter + (float) Math.sin((splitX - startX) * freq - expWavePhase) * amp * tipEnv;
-                    path.lineTo(splitX, yTip);
+                    float yEnd = yCenter + (float) Math.sin((waveEnd - startX) * freq - expWavePhase) * amp;
+                    path.lineTo(waveEnd, yEnd);
                 } else {
-                    path.lineTo(splitX, yCenter);
-                    yTip = yCenter;
+                    path.moveTo(startX, yCenter);
+                    path.lineTo(waveEnd, yCenter);
                 }
 
-                // Soft glow under wave
                 fgPaint.setShader(null);
-                fgPaint.setStrokeWidth(strokeW * 2.1f);
-                fgPaint.setColor(ColorUtils.withAlpha(accent, Math.round(58 * fadeAlpha)));
-                canvas.drawPath(path, fgPaint);
-
-                // Main gradient wave
+                fgPaint.setStrokeCap(Paint.Cap.ROUND);
+                fgPaint.setStrokeJoin(Paint.Join.ROUND);
                 fgPaint.setStrokeWidth(strokeW);
-                fgPaint.setShader(new LinearGradient(
-                        startX, yCenter, splitX, yCenter,
-                        ColorUtils.withAlpha(accent2, Math.round(240 * fadeAlpha)),
-                        ColorUtils.withAlpha(accent, Math.round(255 * fadeAlpha)),
-                        Shader.TileMode.CLAMP));
+                fgPaint.setColor(ColorUtils.withAlpha(Color.WHITE, Math.round(255 * fadeAlpha)));
                 canvas.drawPath(path, fgPaint);
-                fgPaint.setShader(null);
             }
 
-            // Thumb: smoothly morphs from circle (paused) <-> vertical rounded pill (playing)
-            // While dragging, lifts slightly off the wave onto a steady horizontal line and lands smoothly on release
-            float liftScale = 1f + 0.20f * expWaveLift;
-            float thumbW = (9.2f + (3.4f - 9.2f) * expWaveMorph) * density * liftScale;
-            float thumbH = (9.2f + (12.5f - 9.2f) * expWaveMorph) * density * liftScale;
-            float cornerR = Math.min(thumbW, thumbH) * 0.5f;
-            float yThumb = yTip + (yCenter - yTip) * expWaveLift - (2.4f * density * expWaveLift);
+            // Vertical white thumb pill strictly locked to yCenter (never moves vertically)
+            float liftScale = 1f + 0.14f * expWaveLift;
+            float thumbW = 3.6f * density * liftScale;
+            float thumbH = 14.5f * density * liftScale;
+            float cornerR = thumbW * 0.5f;
 
             Paint thumbPaint = getExpWaveThumbPaint();
             thumbPaint.setStyle(Paint.Style.FILL);
-            if (expWaveLift > 0.05f) {
-                thumbPaint.setColor(ColorUtils.withAlpha(accent, Math.round(95 * expWaveLift * fadeAlpha)));
-                float pad = 2.2f * density * expWaveLift;
-                RectF halo = new RectF(
-                        splitX - thumbW / 2f - pad, yThumb - thumbH / 2f - pad + 1.2f * density,
-                        splitX + thumbW / 2f + pad, yThumb + thumbH / 2f + pad + 1.2f * density);
-                canvas.drawRoundRect(halo, cornerR + pad, cornerR + pad, thumbPaint);
-            }
             thumbPaint.setColor(ColorUtils.withAlpha(Color.WHITE, Math.round(255 * fadeAlpha)));
-            RectF thumb = new RectF(splitX - thumbW / 2f, yThumb - thumbH / 2f,
-                    splitX + thumbW / 2f, yThumb + thumbH / 2f);
+            RectF thumb = new RectF(splitX - thumbW / 2f, yCenter - thumbH / 2f,
+                    splitX + thumbW / 2f, yCenter + thumbH / 2f);
             canvas.drawRoundRect(thumb, cornerR, cornerR, thumbPaint);
 
             boolean needsAnim = livePlaying || dragging
@@ -5026,17 +5006,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         } catch (Throwable ignored) {}
                     }
 
-                    @Override protected void afterHookedMethod(MethodHookParam param) {
-                        if (!HookPrefs.mixKaraoke) return;
-                        try {
-                            Object helper = param.thisObject;
-                            Context ctx = (Context) XposedHelpers.getObjectField(helper, "i");
-                            Object lvObj = XposedHelpers.getObjectField(helper, "f");
-                            if (ctx != null && lvObj instanceof ViewGroup) {
-                                scheduleMixKaraokeTick((ViewGroup) lvObj, ctx);
-                            }
-                        } catch (Throwable ignored) {}
-                    }
+
                 });
             }
 
@@ -5072,7 +5042,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static volatile Paint mixMeshPaint = null;
     private static volatile android.graphics.Path mixMeshClipPath = null;
     private static volatile android.graphics.RectF mixMeshRect = null;
-    private static final java.util.WeakHashMap<ViewGroup, Boolean> MIX_KARAOKE_TICKING = new java.util.WeakHashMap<>();
 
     private static void drawMixMeshGradient(View v, android.graphics.Canvas canvas) {
         try {
@@ -5145,102 +5114,5 @@ public class XposedEntry implements IXposedHookLoadPackage {
         } catch (Throwable ignored) {}
     }
 
-    private static void scheduleMixKaraokeTick(final ViewGroup lyricView, final Context ctx) {
-        if (lyricView == null || ctx == null) return;
-        applyMixKaraokeFrame(lyricView, ctx);
-        synchronized (MIX_KARAOKE_TICKING) {
-            if (Boolean.TRUE.equals(MIX_KARAOKE_TICKING.get(lyricView))) return;
-            MIX_KARAOKE_TICKING.put(lyricView, Boolean.TRUE);
-        }
-        final Runnable ticker = new Runnable() {
-            @Override public void run() {
-                if (!HookPrefs.mixKaraoke || !lyricView.isAttachedToWindow() || !lyricView.isShown() || !MediaTracker.isPlaying(ctx)) {
-                    synchronized (MIX_KARAOKE_TICKING) { MIX_KARAOKE_TICKING.remove(lyricView); }
-                    return;
-                }
-                applyMixKaraokeFrame(lyricView, ctx);
-                lyricView.postDelayed(this, 33L);
-            }
-        };
-        lyricView.postDelayed(ticker, 33L);
-    }
-
-    private static void applyMixKaraokeFrame(ViewGroup lyricView, Context ctx) {
-        try {
-            LyricsManager.LyricState st = LyricsManager.getCurrentState(ctx);
-            if (st == null || st.text == null || st.text.trim().isEmpty()) return;
-            String targetNorm = st.text.trim().replaceAll("\\s+", " ");
-            android.widget.TextView matchTv = findMatchingLyricTextView(lyricView, targetNorm);
-            if (matchTv == null) return;
-
-            String fullLine = matchTv.getText() != null ? matchTv.getText().toString() : "";
-            if (fullLine.isEmpty()) return;
-            String[] words = st.words;
-            if (words == null || words.length == 0) return;
-
-            int active = Math.max(0, Math.min(words.length - 1, st.activeWordIdx));
-            float wp = Math.max(0f, Math.min(1f, st.wordProgress));
-            float d = ctx.getResources().getDisplayMetrics().density;
-            float floatWave = (float) Math.sin(wp * Math.PI);
-            android.text.Layout layout = matchTv.getLayout();
-
-            android.text.SpannableStringBuilder ssb = new android.text.SpannableStringBuilder(fullLine);
-            int cursor = 0;
-            for (int i = 0; i < words.length; i++) {
-                String w = words[i];
-                if (w == null || w.isEmpty()) continue;
-                int sIdx = fullLine.indexOf(w, cursor);
-                if (sIdx < 0) continue;
-                int eIdx = sIdx + w.length();
-                cursor = eIdx;
-                if (i < active) {
-                    ssb.setSpan(new KaraokeLiftGlowSpan(0xF2FFFFFF, 0f, 0f, 0), sIdx, eIdx, 33);
-                } else if (i == active) {
-                    float x0 = 0f, x1 = 0f;
-                    boolean sameVisualLine = false;
-                    if (layout != null && eIdx <= fullLine.length()) {
-                        int l0 = layout.getLineForOffset(sIdx);
-                        int l1 = layout.getLineForOffset(Math.max(sIdx, eIdx - 1));
-                        if (l0 == l1) {
-                            x0 = layout.getPrimaryHorizontal(sIdx);
-                            x1 = layout.getPrimaryHorizontal(eIdx);
-                            sameVisualLine = x1 > x0;
-                        }
-                    }
-                    float shift = -1.5f * d * floatWave;
-                    int glowA = Math.round(130f * (0.45f + 0.55f * floatWave));
-                    int halo = (glowA << 24) | (ColorUtils.currentAccentColor & 0x00FFFFFF);
-                    if (sameVisualLine) {
-                        ssb.setSpan(new KaraokeSweepSpan(x0, x1, wp, 0xFFFFFFFF, 0x60FFFFFF, shift, 5.2f * d, halo), sIdx, eIdx, 33);
-                    } else {
-                        int a = Math.max(96, Math.min(255, Math.round(96f + 159f * wp)));
-                        ssb.setSpan(new KaraokeLiftGlowSpan((a << 24) | 0xFFFFFF, shift, 4.5f * d, halo), sIdx, eIdx, 33);
-                    }
-                } else {
-                    ssb.setSpan(new KaraokeLiftGlowSpan(0x60FFFFFF, 0f, 0f, 0), sIdx, eIdx, 33);
-                }
-            }
-            matchTv.setText(ssb, android.widget.TextView.BufferType.SPANNABLE);
-        } catch (Throwable ignored) {}
-    }
-
-    private static android.widget.TextView findMatchingLyricTextView(ViewGroup root, String normTarget) {
-        if (root == null || normTarget == null) return null;
-        int n = root.getChildCount();
-        for (int i = 0; i < n; i++) {
-            View c = root.getChildAt(i);
-            if (c instanceof android.widget.TextView) {
-                CharSequence t = ((android.widget.TextView) c).getText();
-                if (t != null) {
-                    String s = t.toString().trim().replaceAll("\\s+", " ");
-                    if (s.equalsIgnoreCase(normTarget)) return (android.widget.TextView) c;
-                }
-            } else if (c instanceof ViewGroup) {
-                android.widget.TextView found = findMatchingLyricTextView((ViewGroup) c, normTarget);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
 
 }

@@ -217,7 +217,6 @@ public class MainActivity extends Activity {
         addSwitchRow(secSys, PrefsConfig.KEY_CHARGE_WATT_ISLAND, "Реальная мощность зарядки", "Живые Вт, мА и температура батареи во время зарядки");
 
         LinearLayout secMix = addSectionCard(root, "Origin Player (плеер)");
-        addSwitchRow(secMix, PrefsConfig.KEY_MIX_KARAOKE, "Пословное караоке в текстах", "Плавная подсветка слов прямо в экране текста Origin Player");
         addSwitchRow(secMix, PrefsConfig.KEY_MIX_MESH_GRADIENT, "Живой градиент обложки", "Медленно переливающийся фон из цветов текущей обложки");
 
         LinearLayout secGlow = addSectionCard(root, "Свечение и рамка");
