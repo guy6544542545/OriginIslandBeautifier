@@ -1,0 +1,190 @@
+package com.custom.originislandbeautifier;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+
+import java.lang.ref.WeakReference;
+
+public final class HookPrefs {
+    public static volatile boolean flipEnabled = false;
+    public static volatile int flipStyle = 0;
+    public static volatile int flipDuration = 420;
+
+    public static volatile boolean pixelWaveCollapsed = false;
+    public static volatile boolean pixelWaveExpanded = false;
+    public static volatile int waveAmp = 100;
+    public static volatile boolean waveBeatSync = false;
+
+    public static volatile boolean lyricsSubtitle = false;
+    public static volatile boolean lyricsKaraoke = false;
+    public static volatile int karaokeStyle = 0;
+    public static volatile int lyricsOffsetMs = 0;
+    public static volatile int lyricsBtOffsetMs = -150;
+    public static volatile boolean textEdgeFade = false;
+    public static volatile int textTransition = 0;
+
+    public static volatile boolean coverRing = false;
+    public static volatile int ringStyle = 0;
+
+    public static volatile boolean glowEnabled = false;
+    public static volatile boolean beatRunner = false;
+    public static volatile boolean cometRhythmMode = false;
+    public static volatile int cometSpeed = 100;
+    public static volatile int cometLength = 100;
+    public static volatile boolean dualComet = false;
+    public static volatile int bassSensitivity = 100;
+    public static volatile int glowIntensity = 70;
+    public static volatile boolean beatGlowPulse = false;
+    public static volatile boolean beatCoverBounce = false;
+    public static volatile boolean beatSparks = false;
+    public static volatile boolean spotGlow = false;
+    public static volatile boolean glassRim = false;
+    public static volatile boolean expandedTint = false;
+    public static volatile int pillAlpha = 100;
+
+    public static volatile int coverMotion = 0;
+    public static volatile boolean swipeSkip = false;
+    public static volatile boolean infiniteMarquee = false;
+    public static volatile boolean noIconDim = false;
+    public static volatile boolean torchIndicator = false;
+    public static volatile boolean chargeIsland = false;
+    public static volatile boolean otpCopy = false;
+
+    public static volatile boolean doubleTapPlay = false;
+    public static volatile boolean longPressApp = false;
+    public static volatile boolean breathingCapsule = false;
+    public static volatile int breathingPower = 100;
+    public static volatile boolean cyberScanline = false;
+    public static volatile boolean equalizerGlow = false;
+    public static volatile boolean rainbowBorder = false;
+    public static volatile int rainbowSpeed = 100;
+    public static volatile boolean chargingGlow = false;
+    public static volatile boolean twsPopup = false;
+    public static volatile boolean volumePill = false;
+    public static volatile boolean privacyDotGlow = false;
+    public static volatile boolean hapticIsland = false;
+    public static volatile boolean compactShadow = false;
+    public static volatile boolean autoHideIdle = false;
+
+    private static volatile boolean receiverRegistered = false;
+    private static volatile long lastFetchMs = 0L;
+    private static volatile WeakReference<View> containerRef = null;
+
+    public static void setContainer(View v) {
+        if (v != null) containerRef = new WeakReference<>(v);
+    }
+
+    public static View getContainer() {
+        return containerRef != null ? containerRef.get() : null;
+    }
+
+    public static void ensureInit(Context ctx) {
+        if (ctx == null) return;
+        final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+        if (!receiverRegistered) {
+            synchronized (HookPrefs.class) {
+                if (!receiverRegistered) {
+                    receiverRegistered = true;
+                    try {
+                        IntentFilter filter = new IntentFilter(PrefsConfig.ACTION_PREFS_UPDATED);
+                        BroadcastReceiver br = new BroadcastReceiver() {
+                            @Override
+                            public void onReceive(Context context, Intent intent) {
+                                refreshNow(context);
+                                View c = containerRef != null ? containerRef.get() : null;
+                                if (c != null) c.postInvalidate();
+                            }
+                        };
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            appCtx.registerReceiver(br, filter, Context.RECEIVER_EXPORTED);
+                        } else {
+                            appCtx.registerReceiver(br, filter);
+                        }
+                    } catch (Throwable ignored) {}
+                    refreshNow(appCtx);
+                }
+            }
+        } else {
+            long now = System.currentTimeMillis();
+            if (now - lastFetchMs > 3000L) {
+                refreshNow(appCtx);
+            }
+        }
+    }
+
+    public static void refreshNow(Context ctx) {
+        if (ctx == null) return;
+        lastFetchMs = System.currentTimeMillis();
+        try {
+            Uri uri = Uri.parse("content://" + PrefsConfig.AUTHORITY);
+            Bundle b = ctx.getContentResolver().call(uri, "get", null, null);
+            if (b != null) {
+                flipEnabled = b.getBoolean(PrefsConfig.KEY_FLIP_ENABLED, false);
+                flipStyle = b.getInt(PrefsConfig.KEY_FLIP_STYLE, 0);
+                flipDuration = b.getInt(PrefsConfig.KEY_FLIP_DURATION, 420);
+
+                pixelWaveCollapsed = b.getBoolean(PrefsConfig.KEY_PIXEL_WAVE_COLLAPSED, false);
+                pixelWaveExpanded = b.getBoolean(PrefsConfig.KEY_PIXEL_WAVE_EXPANDED, false);
+                waveAmp = b.getInt(PrefsConfig.KEY_WAVE_AMP, 100);
+                waveBeatSync = b.getBoolean(PrefsConfig.KEY_WAVE_BEAT_SYNC, false);
+
+                lyricsSubtitle = b.getBoolean(PrefsConfig.KEY_LYRICS_SUBTITLE, false);
+                lyricsKaraoke = b.getBoolean(PrefsConfig.KEY_LYRICS_KARAOKE, false);
+                karaokeStyle = b.getInt(PrefsConfig.KEY_KARAOKE_STYLE, 0);
+        lyricsOffsetMs = b.getInt(PrefsConfig.KEY_LYRICS_OFFSET, 0);
+        lyricsBtOffsetMs = b.getInt(PrefsConfig.KEY_LYRICS_BT_OFFSET, -150);
+                textEdgeFade = b.getBoolean(PrefsConfig.KEY_TEXT_EDGE_FADE, false);
+                textTransition = b.getInt(PrefsConfig.KEY_TEXT_TRANSITION, 0);
+
+                coverRing = b.getBoolean(PrefsConfig.KEY_COVER_RING, false);
+                ringStyle = b.getInt(PrefsConfig.KEY_RING_STYLE, 0);
+
+                glowEnabled = b.getBoolean(PrefsConfig.KEY_GLOW_ENABLED, false);
+                beatRunner = b.getBoolean(PrefsConfig.KEY_BEAT_RUNNER, false);
+                cometRhythmMode = b.getBoolean(PrefsConfig.KEY_COMET_RHYTHM_MODE, false);
+                cometSpeed = b.getInt(PrefsConfig.KEY_COMET_SPEED, 100);
+                cometLength = b.getInt(PrefsConfig.KEY_COMET_LENGTH, 100);
+                dualComet = b.getBoolean(PrefsConfig.KEY_DUAL_COMET, false);
+                bassSensitivity = b.getInt(PrefsConfig.KEY_BASS_SENSITIVITY, 100);
+                glowIntensity = b.getInt(PrefsConfig.KEY_GLOW_INTENSITY, 70);
+                beatGlowPulse = b.getBoolean(PrefsConfig.KEY_BEAT_GLOW_PULSE, false);
+                beatCoverBounce = b.getBoolean(PrefsConfig.KEY_BEAT_COVER_BOUNCE, false);
+                beatSparks = b.getBoolean(PrefsConfig.KEY_BEAT_SPARKS, false);
+                spotGlow = b.getBoolean(PrefsConfig.KEY_SPOT_GLOW, false);
+                glassRim = b.getBoolean(PrefsConfig.KEY_GLASS_RIM, false);
+                expandedTint = b.getBoolean(PrefsConfig.KEY_EXPANDED_TINT, false);
+                pillAlpha = b.getInt(PrefsConfig.KEY_PILL_ALPHA, 100);
+
+                coverMotion = b.getInt(PrefsConfig.KEY_COVER_MOTION, 0);
+                swipeSkip = b.getBoolean(PrefsConfig.KEY_SWIPE_SKIP, false);
+                infiniteMarquee = b.getBoolean(PrefsConfig.KEY_INFINITE_MARQUEE, false);
+                noIconDim = b.getBoolean(PrefsConfig.KEY_NO_ICON_DIM, false);
+                torchIndicator = b.getBoolean(PrefsConfig.KEY_TORCH_INDICATOR, false);
+                chargeIsland = false;
+                otpCopy = b.getBoolean(PrefsConfig.KEY_OTP_COPY, false);
+
+                doubleTapPlay = b.getBoolean(PrefsConfig.KEY_DOUBLE_TAP_PLAY, false);
+                longPressApp = b.getBoolean(PrefsConfig.KEY_LONG_PRESS_APP, false);
+                breathingCapsule = b.getBoolean(PrefsConfig.KEY_BREATHING_CAPSULE, false);
+                breathingPower = b.getInt(PrefsConfig.KEY_BREATHING_POWER, 100);
+                cyberScanline = b.getBoolean(PrefsConfig.KEY_CYBER_SCANLINE, false);
+                equalizerGlow = b.getBoolean(PrefsConfig.KEY_EQUALIZER_GLOW, false);
+                rainbowBorder = b.getBoolean(PrefsConfig.KEY_RAINBOW_BORDER, false);
+                rainbowSpeed = b.getInt(PrefsConfig.KEY_RAINBOW_SPEED, 100);
+                chargingGlow = b.getBoolean(PrefsConfig.KEY_CHARGING_GLOW, false);
+                twsPopup = b.getBoolean(PrefsConfig.KEY_TWS_POPUP, false);
+                volumePill = false;
+                privacyDotGlow = b.getBoolean(PrefsConfig.KEY_PRIVACY_DOT_GLOW, false);
+                hapticIsland = b.getBoolean(PrefsConfig.KEY_HAPTIC_ISLAND, false);
+                compactShadow = b.getBoolean(PrefsConfig.KEY_COMPACT_SHADOW, false);
+                autoHideIdle = b.getBoolean(PrefsConfig.KEY_AUTO_HIDE_IDLE, false);
+            }
+        } catch (Throwable ignored) {}
+    }
+}
