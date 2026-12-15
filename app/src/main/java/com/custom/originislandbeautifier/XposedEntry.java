@@ -2108,7 +2108,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         try {
                             Object arr = XposedHelpers.getObjectField(param.thisObject, "mWaveValue");
                             if (arr instanceof float[]) {
-                                // Only use WaveView as fallback when Audio Visualizer FFT is unavailable or offloaded (all-zero)
                                 if ((SystemClock.uptimeMillis() - lastVisualizerActiveMs) < 800L) return;
                                 float[] vals = (float[]) arr;
                                 float maxV = 0f;
@@ -2128,9 +2127,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                         float av = Math.abs(vals[li]);
                                         if (av > lowMax) lowMax = av;
                                     }
-                                    float raw = (maxV > 2.5f)
-                                            ? Math.min(1f, lowMax / 30f)
-                                            : Math.min(1f, lowMax);
+                                    float raw = (maxV > 2.5f) ? Math.min(1f, lowMax / 30f) : Math.min(1f, lowMax);
                                     feedRawBass(raw);
                                 }
                             }
@@ -3141,11 +3138,9 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
 
         float sens = Math.max(0.4f, Math.min(2.0f, HookPrefs.bassSensitivity / 100f));
         float clamped = Math.max(0f, Math.min(1f, raw));
-        // Time-normalized EMA (~0.85s time constant regardless of 20Hz Visualizer or 60Hz WaveView)
         float baseAlpha = 1f - (float) Math.exp(-dt * 1.2f);
         bassBaseline = bassBaseline + (clamped - bassBaseline) * baseAlpha;
 
-        // Sensitivity adjusts both threshold and punch so quiet tracks respond when sensitivity is raised
         float minFloor = Math.max(0.08f, 0.22f / sens);
         float thresh = bassBaseline * (1.16f + 0.10f / sens) + (0.045f / sens);
         if (clamped > thresh && clamped > minFloor) {
@@ -3161,7 +3156,6 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
     private static float stepSmoothBass(long nowMs) {
         float dt = (lastBassStepMs == 0L) ? 0.016f : Math.min(0.08f, (nowMs - lastBassStepMs) / 1000f);
         lastBassStepMs = nowMs;
-        // Relax baseline & spectrum smoothly during silent passages
         if (lastWaveBeatMs > 0L && (nowMs - lastWaveBeatMs) > 450L) {
             float relax = 1f - (float) Math.exp(-dt * 2.0f);
             bassBaseline += (0.14f - bassBaseline) * relax;
@@ -3169,9 +3163,7 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                 waveSnapshot[i] *= (1f - Math.min(1f, dt * 4.5f));
             }
         }
-        // Decay target smoothly between kick hits
         bassTarget = Math.max(0f, bassTarget - dt * 2.35f);
-        // Snappy attack (~30ms) so visuals land right on the kick, silky exponential release (~190ms)
         float rate = (bassTarget > smoothBass) ? 22.0f : 5.2f;
         float alpha = 1f - (float) Math.exp(-dt * rate);
         smoothBass += (bassTarget - smoothBass) * alpha;
@@ -3227,7 +3219,6 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                     int half = nFft / 2;
                     float df = srHz / Math.max(16, nFft);
 
-                    // True sub-bass & kick band (35 Hz - 180 Hz)
                     int bStart = Math.max(1, Math.round(35f / df));
                     int bEnd = Math.min(half - 1, Math.max(bStart + 1, Math.round(180f / df)));
                     float bassPeak = 0f;
@@ -3244,7 +3235,6 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                     float bassMean = bCnt > 0 ? (bassSum / bCnt) : 0f;
                     float rawBass = Math.min(1f, (bassMean * 0.55f + bassPeak * 0.45f) * 1.55f);
 
-                    // 12 logarithmic spectrum bands (50 Hz - 8000 Hz) for equalizerGlow
                     float specMax = 0f;
                     int bands = waveSnapshot.length;
                     for (int bi = 0; bi < bands; bi++) {
@@ -3266,7 +3256,6 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                         feedRawBass(rawBass);
                     }
 
-                    // Vocal band (300 Hz - 3400 Hz) for real-time karaoke DSP
                     int vStart = Math.max(1, Math.round(300f / df));
                     int vEnd = Math.min(half - 1, Math.round(3400f / df));
                     if (vEnd >= vStart) {
