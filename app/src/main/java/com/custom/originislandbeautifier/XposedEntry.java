@@ -2225,9 +2225,15 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
             final Path wavePath = new Path();
             final Path runnerSeg = new Path();
+            final Path insetPath = new Path();
+            final RectF insetRect = new RectF();
+            final android.graphics.Matrix rainbowMatrix = new android.graphics.Matrix();
             final PathMeasure pm = new PathMeasure();
             final float[] headPos = new float[2];
             final float[] tailPos = new float[2];
+            final java.util.HashMap<Integer, BlurMaskFilter> blurCache = new java.util.HashMap<>();
+            final float[] glowEnv = new float[]{0f};
+            final long[] lastGlowEnvMs = new long[]{0L};
 
             XposedHelpers.findAndHookMethod(animCls, "drawBounds", Canvas.class, new XC_MethodHook() {
                 @Override
@@ -2310,7 +2316,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 || HookPrefs.waveBeatSync || HookPrefs.breathingCapsule
                                 || HookPrefs.equalizerGlow;
                         float bass = 0f;
-                        if (allowCollapsedRhythm && anyRhythmFx) {
+                        boolean viewVisible = container.isShown();
+                        if (allowCollapsedRhythm && anyRhythmFx && viewVisible) {
                             ensureAudioVisualizer();
                             bass = stepSmoothBass(frameNowMs);
                             beatEnergy = bass;
@@ -2356,21 +2363,27 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             container.setScaleY(1f);
                         }
 
-                        // Compact 3D shadow
+                        if (HookPrefs.glowEnabled || HookPrefs.beatGlowPulse || HookPrefs.compactShadow || HookPrefs.beatRunner || HookPrefs.rainbowBorder) {
+                            if (container.getParent() instanceof ViewGroup) {
+                                ViewGroup pVg = (ViewGroup) container.getParent();
+                                if (pVg.getClipChildren()) pVg.setClipChildren(false);
+                                if (pVg.getClipToPadding()) pVg.setClipToPadding(false);
+                            }
+                        }
+
                         if (HookPrefs.compactShadow) {
                             glowPaint.setShader(null);
-                            glowPaint.setStrokeWidth(6f * density);
-                            glowPaint.setMaskFilter(new BlurMaskFilter(9f * density, BlurMaskFilter.Blur.OUTER));
+                            glowPaint.setStrokeWidth(5.5f * density);
+                            glowPaint.setMaskFilter(getCachedBlur(blurCache, 9f * density, true));
                             glowPaint.setColor(0x55000000);
                             canvas.drawPath(boundsPath, glowPaint);
                             glowPaint.setMaskFilter(null);
                         }
 
-                        // 1. NeOrigin Dynamic Wave / Ambient Spot Glow
                         if (HookPrefs.spotGlow && isCollapsed && allowMusicFx) {
                             canvas.save();
                             canvas.clipPath(boundsPath);
-                            float t = (SystemClock.uptimeMillis() % 8000L) / 8000f;
+                            float t = (frameNowMs % 8000L) / 8000f;
                             float cx1 = rect.left + rect.width() * (0.25f + 0.16f * (float) Math.sin(t * Math.PI * 2));
                             float cy1 = rect.centerY();
                             float r1 = Math.max(rect.width() * 0.45f, rect.height());
@@ -2382,11 +2395,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             spotPaint.setShader(new RadialGradient(cx2, cy1, r1,
                                     ColorUtils.withAlpha(accent2, 85), 0x00000000, Shader.TileMode.CLAMP));
                             canvas.drawPath(boundsPath, spotPaint);
+                            spotPaint.setShader(null);
                             canvas.restore();
-                            if (playing) container.postInvalidateDelayed(50L);
+                            if (playing && viewVisible) container.postInvalidateDelayed(50L);
                         }
 
-                        // 2. Expanded Card Custom Tint
                         if (HookPrefs.expandedTint && !isCollapsed && allowMusicFx) {
                             canvas.save();
                             canvas.clipPath(boundsPath);
@@ -2396,66 +2409,84 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                     ColorUtils.withAlpha(accent2, 35),
                                     Shader.TileMode.CLAMP));
                             canvas.drawPath(boundsPath, spotPaint);
+                            spotPaint.setShader(null);
                             canvas.restore();
                         }
 
-                        // 3. Border / Edge Glow + Beat Glow Pulse (beat pulse ONLY when collapsed)
                         boolean activeBeatGlow = HookPrefs.beatGlowPulse && allowCollapsedRhythm;
-                        if ((HookPrefs.glowEnabled && allowMusicFx) || activeBeatGlow) {
-                            float beatMul = activeBeatGlow ? (0.30f + 1.45f * Math.min(1.2f, bass)) : 1f;
-                            int glowAlpha = Math.min(255, Math.round(255 * intensity * 0.58f * beatMul));
-                            float blurR = (6.5f + (activeBeatGlow ? 9.5f * Math.min(1.2f, bass) : 0f)) * density;
+                        float targetGlowMul = activeBeatGlow
+                                ? (0.45f + 1.30f * Math.min(1.2f, bass))
+                                : ((HookPrefs.glowEnabled && allowMusicFx) ? 1.0f : 0f);
+                        float gDt = lastGlowEnvMs[0] == 0L ? 0.016f : Math.min(0.08f, (frameNowMs - lastGlowEnvMs[0]) / 1000f);
+                        lastGlowEnvMs[0] = frameNowMs;
+                        float envRate = activeBeatGlow ? 16f : 7.5f;
+                        glowEnv[0] += (targetGlowMul - glowEnv[0]) * Math.min(1f, gDt * envRate);
+                        if (Math.abs(glowEnv[0] - targetGlowMul) < 0.008f) glowEnv[0] = targetGlowMul;
+
+                        if (glowEnv[0] > 0.01f) {
+                            int glowAlpha = Math.min(255, Math.round(235 * intensity * 0.62f * glowEnv[0]));
+                            float blurR = (6.5f + (activeBeatGlow ? 7.5f * Math.min(1.2f, bass) : 0f)) * density;
                             glowPaint.setShader(null);
-                            glowPaint.setStrokeWidth((4.0f + (activeBeatGlow ? 3.8f * Math.min(1.2f, bass) : 0f)) * density);
-                            glowPaint.setMaskFilter(new BlurMaskFilter(blurR, BlurMaskFilter.Blur.NORMAL));
+                            glowPaint.setStrokeWidth((4.2f + (activeBeatGlow ? 3.0f * Math.min(1.2f, bass) : 0f)) * density);
+                            glowPaint.setMaskFilter(getCachedBlur(blurCache, blurR, true));
                             glowPaint.setColor(ColorUtils.withAlpha(accent, glowAlpha));
                             canvas.drawPath(boundsPath, glowPaint);
                             glowPaint.setMaskFilter(null);
-                            if (activeBeatGlow) {
+                            if (viewVisible && (activeBeatGlow || Math.abs(glowEnv[0] - targetGlowMul) > 0.008f)) {
                                 container.postInvalidateOnAnimation();
                             }
                         }
 
-                        // Rainbow Flow Border
+                        float insetRad = Math.min(rect.width(), rect.height()) * 0.5f;
+                        if (!isCollapsed) insetRad = Math.min(insetRad, 28f * density);
+
                         if (HookPrefs.rainbowBorder && (!HookPrefs.autoHideIdle || playing || !isMusic)) {
                             long period = Math.max(800L, Math.round(4000f / Math.max(0.25f, HookPrefs.rainbowSpeed / 100f)));
-                            float angle = ((SystemClock.uptimeMillis() % period) / (float) period) * 360f;
-                            int[] cols = new int[]{0xFFFF4D6D, 0xFFFFBE0B, 0xFF00F5D4, 0xFF3A86FF, 0xFF9B5DE5, 0xFFFF4D6D};
+                            float angle = ((frameNowMs % period) / (float) period) * 360f;
+                            int rAlpha = Math.max(70, Math.min(255, Math.round(255 * Math.max(0.35f, intensity))));
+                            int[] cols = new int[]{
+                                    (rAlpha << 24) | 0xFF4D6D,
+                                    (rAlpha << 24) | 0xFFBE0B,
+                                    (rAlpha << 24) | 0x00F5D4,
+                                    (rAlpha << 24) | 0x3A86FF,
+                                    (rAlpha << 24) | 0x9B5DE5,
+                                    (rAlpha << 24) | 0xFF4D6D
+                            };
                             SweepGradient sg = new SweepGradient(rect.centerX(), rect.centerY(), cols, null);
-                            android.graphics.Matrix m = new android.graphics.Matrix();
-                            m.postRotate(angle, rect.centerX(), rect.centerY());
-                            sg.setLocalMatrix(m);
-                            rimPaint.setStrokeWidth(1.8f * density);
+                            rainbowMatrix.reset();
+                            rainbowMatrix.postRotate(angle, rect.centerX(), rect.centerY());
+                            sg.setLocalMatrix(rainbowMatrix);
+                            float rStroke = 1.8f * density;
+                            insetRect.set(rect.left + rStroke * 0.5f, rect.top + rStroke * 0.5f,
+                                    rect.right - rStroke * 0.5f, rect.bottom - rStroke * 0.5f);
+                            insetPath.reset();
+                            insetPath.addRoundRect(insetRect, Math.max(1f, insetRad - rStroke * 0.5f),
+                                    Math.max(1f, insetRad - rStroke * 0.5f), Path.Direction.CW);
+                            rimPaint.setStrokeWidth(rStroke);
                             rimPaint.setShader(sg);
-                            canvas.drawPath(boundsPath, rimPaint);
+                            canvas.drawPath(insetPath, rimPaint);
                             rimPaint.setShader(null);
-                            container.postInvalidateOnAnimation();
+                            if (viewVisible) container.postInvalidateOnAnimation();
                         }
 
-                        // 4. Silky-Smooth Comet (Starts accelerating from TOP CENTER, 2-sided color fade, NO glowing dot, optional Bass Rhythm Mode, ONLY collapsed)
-                        if (HookPrefs.beatRunner && allowCollapsedRhythm) {
+                        if (HookPrefs.beatRunner && allowCollapsedRhythm && viewVisible) {
                             pm.setPath(boundsPath, false);
                             float len = pm.getLength();
                             if (len > 0f) {
-                                long nowMs = SystemClock.uptimeMillis();
-                                float dt = lastRunnerTimeMs == 0L ? 0.016f : Math.min(0.08f, (nowMs - lastRunnerTimeMs) / 1000f);
-                                lastRunnerTimeMs = nowMs;
+                                float dt = lastRunnerTimeMs == 0L ? 0.016f : Math.min(0.08f, (frameNowMs - lastRunnerTimeMs) / 1000f);
+                                lastRunnerTimeMs = frameNowMs;
 
                                 float spdMul = Math.max(0.25f, HookPrefs.cometSpeed / 100f);
                                 float lenMul = Math.max(0.35f, HookPrefs.cometLength / 100f);
                                 float bassClamped = HookPrefs.cometRhythmMode ? Math.min(1.2f, bass) : 0f;
 
-                                // Anchor 0.0 exactly at TOP CENTER of the capsule
                                 float topCenterDist = findTopCenterDistance(pm, len, rect);
-
-                                // Measure current path tangent so comet slows down smoothly around curved left/right ends
                                 float curDist = (topCenterDist + runnerPhase * len) % len;
                                 float[] curTan = new float[2];
                                 float cornerDamp = 1.0f;
                                 if (pm.getPosTan(curDist, null, curTan)) {
-                                    cornerDamp = 1.0f - 0.58f * Math.min(1f, Math.abs(curTan[1]));
+                                    cornerDamp = 1.0f - 0.55f * Math.min(1f, Math.abs(curTan[1]));
                                 }
-                                // Smooth gentle acceleration leaving top-center (0.0), calm glide around curves
                                 float midSurge = 0.5f - 0.5f * (float) Math.cos(2.0 * Math.PI * runnerPhase);
                                 float topCurveBoost = 0.72f + 0.40f * midSurge;
                                 float baseSpeed = HookPrefs.cometRhythmMode
@@ -2467,79 +2498,62 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 float segLen = Math.min(len * 0.42f, len * (0.18f + 0.09f * midSurge + rhythmBoost) * lenMul);
 
                                 int cometCount = HookPrefs.dualComet ? 2 : 1;
+                                int slices = 12;
+                                float sliceStep = segLen / slices;
+                                float overlap = sliceStep * 0.18f;
+                                BlurMaskFilter haloBlur = getCachedBlur(blurCache, (4.5f + 2.8f * bassClamped) * density, false);
+                                float haloW = (4.0f + 1.8f * bassClamped) * density;
+                                float coreW = (1.7f + 0.6f * bassClamped) * density;
+
+                                runnerPaint.setShader(null);
                                 for (int ci = 0; ci < cometCount; ci++) {
                                     float phaseOff = (ci == 0) ? runnerPhase : ((runnerPhase + 0.5f) % 1f);
                                     float centerDist = (topCenterDist + phaseOff * len) % len;
                                     float startD = centerDist - segLen * 0.5f;
-                                    float endD = centerDist + segLen * 0.5f;
-                                    float sWrap = ((startD % len) + len) % len;
-                                    float eWrap = ((endD % len) + len) % len;
                                     int cA = (ci == 0) ? accent : accent2;
                                     int cB = (ci == 0) ? accent2 : accent;
 
-                                    drawPathSegmentWrapped(pm, len, startD, endD, runnerSeg);
-
-                                    boolean gotPos = pm.getPosTan(sWrap, tailPos, null) && pm.getPosTan(eWrap, headPos, null);
-                                    boolean canGrad = gotPos && Math.hypot(headPos[0] - tailPos[0], headPos[1] - tailPos[1]) > 4f;
-
-                                    // 1) Soft outer glow halo with 2-sided smooth fade (0 -> color -> color2 -> color -> 0)
-                                    runnerPaint.setMaskFilter(new BlurMaskFilter((5.0f + 3.5f * bassClamped) * density, BlurMaskFilter.Blur.NORMAL));
-                                    runnerPaint.setStrokeWidth((4.4f + 2.0f * bassClamped) * density);
-                                    if (canGrad) {
-                                        runnerPaint.setShader(new LinearGradient(
-                                                tailPos[0], tailPos[1], headPos[0], headPos[1],
-                                                new int[]{
-                                                        ColorUtils.withAlpha(cA, 0),
-                                                        ColorUtils.withAlpha(cA, Math.round(145 * intensity)),
-                                                        ColorUtils.withAlpha(cB, Math.round(220 * intensity)),
-                                                        ColorUtils.withAlpha(cA, Math.round(145 * intensity)),
-                                                        ColorUtils.withAlpha(cA, 0)
-                                                },
-                                                new float[]{0f, 0.25f, 0.5f, 0.75f, 1f},
-                                                Shader.TileMode.CLAMP));
-                                    } else {
-                                        runnerPaint.setShader(null);
-                                        runnerPaint.setColor(ColorUtils.withAlpha(cA, Math.round(150 * intensity)));
+                                    runnerPaint.setMaskFilter(haloBlur);
+                                    runnerPaint.setStrokeWidth(haloW);
+                                    for (int s = 0; s < slices; s++) {
+                                        float u = (s + 0.5f) / (float) slices;
+                                        float bell = (float) Math.pow(Math.sin(Math.PI * u), 1.25);
+                                        int col = blendColors(cA, cB, u);
+                                        int a = Math.round(195 * intensity * bell);
+                                        if (a < 4) continue;
+                                        drawPathSegmentWrapped(pm, len, startD + s * sliceStep - overlap, startD + (s + 1) * sliceStep + overlap, runnerSeg);
+                                        runnerPaint.setColor(ColorUtils.withAlpha(col, a));
+                                        canvas.drawPath(runnerSeg, runnerPaint);
                                     }
-                                    canvas.drawPath(runnerSeg, runnerPaint);
 
-                                    // 2) Crisp neon core with 2-sided smooth fade (NO glowing dot)
                                     runnerPaint.setMaskFilter(null);
-                                    runnerPaint.setStrokeWidth((1.8f + 0.7f * bassClamped) * density);
-                                    if (canGrad) {
-                                        runnerPaint.setShader(new LinearGradient(
-                                                tailPos[0], tailPos[1], headPos[0], headPos[1],
-                                                new int[]{
-                                                        ColorUtils.withAlpha(cA, 0),
-                                                        ColorUtils.withAlpha(cA, Math.round(190 * intensity)),
-                                                        ColorUtils.withAlpha(Color.WHITE, Math.round(245 * intensity)),
-                                                        ColorUtils.withAlpha(cB, Math.round(190 * intensity)),
-                                                        ColorUtils.withAlpha(cB, 0)
-                                                },
-                                                new float[]{0f, 0.26f, 0.5f, 0.74f, 1f},
-                                                Shader.TileMode.CLAMP));
-                                    } else {
-                                        runnerPaint.setShader(null);
-                                        runnerPaint.setColor(ColorUtils.withAlpha(cB, Math.round(210 * intensity)));
+                                    runnerPaint.setStrokeWidth(coreW);
+                                    for (int s = 0; s < slices; s++) {
+                                        float u = (s + 0.5f) / (float) slices;
+                                        float bell = (float) Math.pow(Math.sin(Math.PI * u), 1.35);
+                                        int baseCol = blendColors(cA, cB, u);
+                                        int col = blendColors(baseCol, Color.WHITE, bell * 0.72f);
+                                        int a = Math.round(245 * intensity * bell);
+                                        if (a < 4) continue;
+                                        drawPathSegmentWrapped(pm, len, startD + s * sliceStep - overlap, startD + (s + 1) * sliceStep + overlap, runnerSeg);
+                                        runnerPaint.setColor(ColorUtils.withAlpha(col, a));
+                                        canvas.drawPath(runnerSeg, runnerPaint);
                                     }
-                                    canvas.drawPath(runnerSeg, runnerPaint);
-                                    runnerPaint.setShader(null);
                                 }
-
+                                runnerPaint.setMaskFilter(null);
                                 container.postInvalidateOnAnimation();
                             }
                         }
 
-                        // Beat Sparks (ONLY collapsed, smooth fade-in on bass hits without flickering)
-                        if (HookPrefs.beatSparks && allowCollapsedRhythm && bass > 0.14f) {
+                        if (HookPrefs.beatSparks && allowCollapsedRhythm && viewVisible && bass > 0.14f) {
                             pm.setPath(boundsPath, false);
                             float len = pm.getLength();
                             if (len > 0f) {
                                 int sparkCount = 8;
-                                float tSeed = (SystemClock.uptimeMillis() % 1800L) / 1800f;
+                                float tSeed = (frameNowMs % 1800L) / 1800f;
                                 float bc = Math.max(0f, Math.min(1f, (bass - 0.14f) / 0.36f));
                                 spotPaint.setShader(null);
-                                spotPaint.setMaskFilter(new BlurMaskFilter(2.8f * density, BlurMaskFilter.Blur.NORMAL));
+                                spotPaint.setMaskFilter(getCachedBlur(blurCache, 2.8f * density, false));
                                 for (int si = 0; si < sparkCount; si++) {
                                     float pos = (((float) si / sparkCount + tSeed * 0.5f) % 1f) * len;
                                     if (pm.getPosTan(pos, headPos, null)) {
@@ -2554,14 +2568,14 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                         }
 
-                        // Cyber Scanline (Dual opposing laser arcs)
                         if (HookPrefs.cyberScanline && allowMusicFx) {
                             pm.setPath(boundsPath, false);
                             float len = pm.getLength();
                             if (len > 0f) {
-                                float p1 = ((SystemClock.uptimeMillis() % 2200L) / 2200f) * len;
+                                float p1 = ((frameNowMs % 2200L) / 2200f) * len;
                                 float p2 = (p1 + len * 0.5f) % len;
                                 float arc = len * 0.12f;
+                                runnerPaint.setShader(null);
                                 runnerPaint.setMaskFilter(null);
                                 runnerPaint.setStrokeWidth(2.0f * density);
                                 runnerPaint.setColor(ColorUtils.withAlpha(accent2, Math.round(230 * intensity)));
@@ -2570,50 +2584,53 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 runnerPaint.setColor(ColorUtils.withAlpha(accent, Math.round(230 * intensity)));
                                 drawPathSegmentWrapped(pm, len, p2 - arc, p2, runnerSeg);
                                 canvas.drawPath(runnerSeg, runnerPaint);
-                                if (playing) container.postInvalidateOnAnimation();
+                                if (playing && viewVisible) container.postInvalidateOnAnimation();
                             }
                         }
 
-                        // Charging Glow (FlashCharge emerald arc)
                         if (HookPrefs.chargingGlow && isCharging) {
                             pm.setPath(boundsPath, false);
                             float len = pm.getLength();
                             if (len > 0f) {
-                                float pulse = 0.65f + 0.35f * (float) Math.sin((SystemClock.uptimeMillis() % 1600L) / 1600.0 * Math.PI * 2);
-                                runnerPaint.setMaskFilter(new BlurMaskFilter(3f * density, BlurMaskFilter.Blur.NORMAL));
+                                float topD = findTopCenterDistance(pm, len, rect);
+                                float pulse = 0.65f + 0.35f * (float) Math.sin((frameNowMs % 1600L) / 1600.0 * Math.PI * 2);
+                                runnerPaint.setShader(null);
+                                runnerPaint.setMaskFilter(getCachedBlur(blurCache, 3f * density, false));
                                 runnerPaint.setStrokeWidth(2.4f * density);
                                 runnerPaint.setColor(ColorUtils.withAlpha(0xFF10B981, Math.round(210 * pulse)));
-                                drawPathSegmentWrapped(pm, len, 0f, len * Math.max(0.05f, batteryLevel), runnerSeg);
+                                drawPathSegmentWrapped(pm, len, topD, topD + len * Math.max(0.05f, batteryLevel), runnerSeg);
                                 canvas.drawPath(runnerSeg, runnerPaint);
                                 runnerPaint.setMaskFilter(null);
-                                container.postInvalidateDelayed(45L);
+                                if (viewVisible) container.postInvalidateDelayed(45L);
                             }
                         }
 
-
-                        // Privacy Dot Glow (Torch/Camera active)
                         if (HookPrefs.privacyDotGlow && torchActive) {
-                            float pulse = 0.6f + 0.4f * (float) Math.sin((SystemClock.uptimeMillis() % 1000L) / 1000.0 * Math.PI * 2);
+                            float pulse = 0.6f + 0.4f * (float) Math.sin((frameNowMs % 1000L) / 1000.0 * Math.PI * 2);
                             spotPaint.setShader(null);
                             spotPaint.setColor(ColorUtils.withAlpha(0xFF10B981, Math.round(230 * pulse)));
                             canvas.drawCircle(rect.right - 6f * density, rect.top + 6f * density, 2.6f * density, spotPaint);
-                            container.postInvalidateDelayed(50L);
+                            if (viewVisible) container.postInvalidateDelayed(50L);
                         }
 
-                        // 5. Liquid Glass Rim
                         if (HookPrefs.glassRim) {
-                            rimPaint.setStrokeWidth(1.1f * density);
-                            int topCol = isMusic ? ColorUtils.withAlpha(accent, 145) : 0x66FFFFFF;
+                            float gStroke = 1.1f * density;
+                            insetRect.set(rect.left + gStroke * 0.5f, rect.top + gStroke * 0.5f,
+                                    rect.right - gStroke * 0.5f, rect.bottom - gStroke * 0.5f);
+                            insetPath.reset();
+                            insetPath.addRoundRect(insetRect, Math.max(1f, insetRad - gStroke * 0.5f),
+                                    Math.max(1f, insetRad - gStroke * 0.5f), Path.Direction.CW);
+                            rimPaint.setStrokeWidth(gStroke);
+                            int topCol = isMusic ? ColorUtils.withAlpha(accent, 150) : 0x66FFFFFF;
                             int botCol = 0x1AFFFFFF;
                             rimPaint.setShader(new LinearGradient(
                                     rect.left, rect.top, rect.right, rect.bottom,
                                     topCol, botCol, Shader.TileMode.CLAMP));
-                            canvas.drawPath(boundsPath, rimPaint);
+                            canvas.drawPath(insetPath, rimPaint);
                             rimPaint.setShader(null);
                         }
 
-                        // Equalizer Spectrum along flat bottom edge (collapsed)
-                        if (HookPrefs.equalizerGlow && isCollapsed && playing) {
+                        if (HookPrefs.equalizerGlow && isCollapsed && playing && viewVisible) {
                             float padX = Math.max(rect.height() * 0.56f, 18f * density);
                             float sx = rect.left + padX;
                             float ex = rect.right - padX;
@@ -2674,11 +2691,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                         wavePath.moveTo(startX, yBase);
                                         for (float x = startX + step; x < splitX; x += step) {
                                             float env = Math.min(1f, (x - startX) / taper);
-                                            float y = yBase + (float) Math.sin((x - startX) * freq - phase) * amp * env;
+                                            float y = yBase + (float) Math.sin((x - startX) * freq + phase) * amp * env;
                                             wavePath.lineTo(x, y);
                                         }
                                         float tipEnv = Math.min(1f, (splitX - startX) / taper);
-                                        float yTip = yBase + (float) Math.sin((splitX - startX) * freq - phase) * amp * tipEnv;
+                                        float yTip = yBase + (float) Math.sin((splitX - startX) * freq + phase) * amp * tipEnv;
                                         wavePath.lineTo(splitX, yTip);
                                         canvas.drawPath(wavePath, waveFgPaint);
 
@@ -2713,6 +2730,18 @@ public class XposedEntry implements IXposedHookLoadPackage {
         } catch (Throwable t) {
             XposedBridge.log(TAG + "hookContainerDrawing: " + t);
         }
+    }
+
+    private static BlurMaskFilter getCachedBlur(java.util.HashMap<Integer, BlurMaskFilter> cache, float radiusPx, boolean outer) {
+        int q = Math.max(1, Math.min(96, Math.round(radiusPx * 2f)));
+        int key = outer ? (q | 0x10000) : q;
+        BlurMaskFilter f = cache.get(key);
+        if (f == null) {
+            if (cache.size() > 64) cache.clear();
+            f = new BlurMaskFilter(q * 0.5f, outer ? BlurMaskFilter.Blur.OUTER : BlurMaskFilter.Blur.NORMAL);
+            cache.put(key, f);
+        }
+        return f;
     }
 
     private static void drawPathSegmentWrapped(PathMeasure pm, float len, float start, float end, Path out) {
@@ -3181,6 +3210,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             if (scale > 0) batteryLevel = (float) lvl / (float) scale;
                             int pct = Math.max(0, Math.min(100, Math.round(batteryLevel * 100f)));
                             if (HookPrefs.chargeWattIsland && isCharging) {
+                                if (chargeWattPollTask == null) startChargeWattMonitor(context);
                                 updateChargeWattIsland(context, intent, pct);
                             } else if (!isCharging || !HookPrefs.chargeWattIsland) {
                                 stopChargeWattMonitor(context);
@@ -3259,6 +3289,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         } else if (ACTION_SHOW_OTP_IPC.equals(act)) {
                             String code = intent.getStringExtra("otp_code");
                             if (code != null && !code.isEmpty()) {
+                                lastOtpCopiedMs = SystemClock.uptimeMillis();
                                 NativeIslandHelper.showOtpIsland(context, code);
                             }
                         } else if (NativeIslandHelper.ACTION_COPY_OTP.equals(act)) {
