@@ -71,6 +71,7 @@ public final class PrefsConfig {
     public static final String KEY_DOWNLOAD_ISLAND = "download_island";
     public static final String KEY_CHARGE_WATT_ISLAND = "charge_watt_island";
     public static final String KEY_MIX_MESH_GRADIENT = "mix_mesh_gradient";
+    public static final String KEY_LIQUID_GLASS = "liquid_glass";
 
     public static Bundle toBundle(SharedPreferences sp) {
         Bundle b = new Bundle();
@@ -137,6 +138,7 @@ public final class PrefsConfig {
         b.putBoolean(KEY_DOWNLOAD_ISLAND, sp.getBoolean(KEY_DOWNLOAD_ISLAND, false));
         b.putBoolean(KEY_CHARGE_WATT_ISLAND, sp.getBoolean(KEY_CHARGE_WATT_ISLAND, false));
         b.putBoolean(KEY_MIX_MESH_GRADIENT, sp.getBoolean(KEY_MIX_MESH_GRADIENT, false));
+        b.putBoolean(KEY_LIQUID_GLASS, sp.getBoolean(KEY_LIQUID_GLASS, false));
         return b;
     }
 }

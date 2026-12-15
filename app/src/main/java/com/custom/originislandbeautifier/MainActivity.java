@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     private ScrollView mainScroll;
 
     private static final String[] ALL_BOOL_KEYS = new String[]{
-            PrefsConfig.KEY_GLOW_ENABLED, PrefsConfig.KEY_GLASS_RIM, PrefsConfig.KEY_COMPACT_SHADOW,
+            PrefsConfig.KEY_LIQUID_GLASS, PrefsConfig.KEY_GLOW_ENABLED, PrefsConfig.KEY_GLASS_RIM, PrefsConfig.KEY_COMPACT_SHADOW,
             PrefsConfig.KEY_SPOT_GLOW, PrefsConfig.KEY_BEAT_RUNNER, PrefsConfig.KEY_DUAL_COMET,
             PrefsConfig.KEY_COMET_RHYTHM_MODE, PrefsConfig.KEY_RAINBOW_BORDER, PrefsConfig.KEY_CYBER_SCANLINE,
             PrefsConfig.KEY_CHARGING_GLOW, PrefsConfig.KEY_EXPANDED_TINT, PrefsConfig.KEY_PIXEL_WAVE_EXPANDED,
@@ -259,6 +259,7 @@ public class MainActivity extends Activity {
 
     private void buildTabLightAndBeat(LinearLayout page) {
         LinearLayout secGlow = addSectionCard(page, "Свечение и рамка", "✦", 0xFF60A5FA);
+        addSwitchRow(secGlow, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Полупрозрачная линза iOS 26 с живым преломлением и стеклянной кромкой");
         addSwitchRow(secGlow, PrefsConfig.KEY_GLOW_ENABLED, "Внешнее свечение в цвет обложки", "Мягкий ореол снаружи без засвета фона");
         addSliderRow(secGlow, PrefsConfig.KEY_GLOW_INTENSITY, "Яркость эффектов", 20, 100, 70, "%");
         addSwitchRow(secGlow, PrefsConfig.KEY_GLASS_RIM, "Стеклянная обводка", "Тонкий градиентный блик по контуру");

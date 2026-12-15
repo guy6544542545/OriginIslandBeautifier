@@ -2192,9 +2192,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
             XposedHelpers.findAndHookMethod(animCls, "getPaintColor", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    if (HookPrefs.pillAlpha < 100) {
+                    if (HookPrefs.liquidGlass || HookPrefs.pillAlpha < 100) {
                         int c = (Integer) param.getResult();
-                        int a = Math.round(Color.alpha(c) * (HookPrefs.pillAlpha / 100f));
+                        float mul = HookPrefs.pillAlpha / 100f;
+                        if (HookPrefs.liquidGlass) mul *= 0.62f;
+                        int a = Math.max(96, Math.min(255, Math.round(Color.alpha(c) * mul)));
                         param.setResult(ColorUtils.withAlpha(c, a));
                     }
                 }
@@ -2371,6 +2373,68 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                         }
 
+                        // Liquid Glass (iOS 26 style optical glass body + fresnel refraction + prismatic rim)
+                        if (HookPrefs.liquidGlass) {
+                            float lgRad = Math.min(rect.width(), rect.height()) * 0.5f;
+                            if (!isCollapsed) lgRad = Math.min(lgRad, 28f * density);
+
+                            canvas.save();
+                            canvas.clipPath(boundsPath);
+
+                            int topSpec = isMusic ? blendColors(0x52FFFFFF, ColorUtils.withAlpha(accent, 92), 0.25f) : 0x4AFFFFFF;
+                            int midTint = isMusic ? ColorUtils.withAlpha(accent, 26) : 0x12FFFFFF;
+                            int botSpec = isMusic ? blendColors(0x36FFFFFF, ColorUtils.withAlpha(accent2, 82), 0.35f) : 0x2EFFFFFF;
+                            spotPaint.setMaskFilter(null);
+                            spotPaint.setShader(new LinearGradient(
+                                    rect.left, rect.top, rect.left, rect.bottom,
+                                    new int[]{topSpec, midTint, 0x06000000, botSpec},
+                                    new float[]{0f, 0.26f, 0.72f, 1f},
+                                    Shader.TileMode.CLAMP));
+                            canvas.drawPath(boundsPath, spotPaint);
+
+                            float lt = (frameNowMs % 7200L) / 7200f;
+                            float sheenX = rect.left + rect.width() * (0.24f + 0.52f * (0.5f + 0.5f * (float) Math.sin(lt * Math.PI * 2.0)));
+                            float sheenY = rect.top + rect.height() * 0.12f;
+                            float sheenR = Math.max(rect.width() * 0.34f, rect.height() * 0.9f);
+                            spotPaint.setShader(new RadialGradient(
+                                    sheenX, sheenY, sheenR,
+                                    new int[]{0x46FFFFFF, 0x16FFFFFF, 0x00FFFFFF},
+                                    new float[]{0f, 0.48f, 1f},
+                                    Shader.TileMode.CLAMP));
+                            canvas.drawPath(boundsPath, spotPaint);
+                            spotPaint.setShader(null);
+                            canvas.restore();
+
+                            float lgStroke = 1.25f * density;
+                            insetRect.set(rect.left + lgStroke * 0.5f, rect.top + lgStroke * 0.5f,
+                                    rect.right - lgStroke * 0.5f, rect.bottom - lgStroke * 0.5f);
+                            insetPath.reset();
+                            insetPath.addRoundRect(insetRect, Math.max(1f, lgRad - lgStroke * 0.5f),
+                                    Math.max(1f, lgRad - lgStroke * 0.5f), Path.Direction.CW);
+
+                            rimPaint.setShader(null);
+                            rimPaint.setStrokeWidth(0.75f * density);
+                            rimPaint.setColor(0x44000000);
+                            canvas.drawPath(boundsPath, rimPaint);
+
+                            int rimTop = 0xCCFFFFFF;
+                            int rimCyan = isMusic ? ColorUtils.withAlpha(accent, 175) : 0x88BAE6FD;
+                            int rimMid = 0x22FFFFFF;
+                            int rimBot = isMusic ? ColorUtils.withAlpha(accent2, 165) : 0x7AFFFFFF;
+                            rimPaint.setStrokeWidth(lgStroke);
+                            rimPaint.setShader(new LinearGradient(
+                                    rect.left, rect.top, rect.right, rect.bottom,
+                                    new int[]{rimTop, rimCyan, rimMid, rimBot, 0xAAFFFFFF},
+                                    new float[]{0f, 0.22f, 0.50f, 0.80f, 1f},
+                                    Shader.TileMode.CLAMP));
+                            canvas.drawPath(insetPath, rimPaint);
+                            rimPaint.setShader(null);
+
+                            if (viewVisible && (playing || !isCollapsed)) {
+                                container.postInvalidateDelayed(45L);
+                            }
+                        }
+
                         if (HookPrefs.compactShadow) {
                             glowPaint.setShader(null);
                             glowPaint.setStrokeWidth(5.5f * density);
@@ -2498,47 +2562,89 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 float segLen = Math.min(len * 0.42f, len * (0.18f + 0.09f * midSurge + rhythmBoost) * lenMul);
 
                                 int cometCount = HookPrefs.dualComet ? 2 : 1;
-                                int slices = 12;
-                                float sliceStep = segLen / slices;
-                                float overlap = sliceStep * 0.18f;
-                                BlurMaskFilter haloBlur = getCachedBlur(blurCache, (4.5f + 2.8f * bassClamped) * density, false);
-                                float haloW = (4.0f + 1.8f * bassClamped) * density;
-                                float coreW = (1.7f + 0.6f * bassClamped) * density;
+                                BlurMaskFilter haloBlur = getCachedBlur(blurCache, (4.8f + 3.0f * bassClamped) * density, false);
+                                float haloW = (4.2f + 1.8f * bassClamped) * density;
+                                float coreW = (1.8f + 0.6f * bassClamped) * density;
+                                float[] tailTan = new float[2];
+                                float[] headTan = new float[2];
 
-                                runnerPaint.setShader(null);
                                 for (int ci = 0; ci < cometCount; ci++) {
                                     float phaseOff = (ci == 0) ? runnerPhase : ((runnerPhase + 0.5f) % 1f);
                                     float centerDist = (topCenterDist + phaseOff * len) % len;
                                     float startD = centerDist - segLen * 0.5f;
+                                    float endD = centerDist + segLen * 0.5f;
+                                    float sWrap = ((startD % len) + len) % len;
+                                    float eWrap = ((endD % len) + len) % len;
                                     int cA = (ci == 0) ? accent : accent2;
                                     int cB = (ci == 0) ? accent2 : accent;
 
+                                    drawPathSegmentWrapped(pm, len, startD, endD, runnerSeg);
+                                    boolean gotPos = pm.getPosTan(sWrap, tailPos, tailTan) && pm.getPosTan(eWrap, headPos, headTan);
+                                    float chord = gotPos ? (float) Math.hypot(headPos[0] - tailPos[0], headPos[1] - tailPos[1]) : 0f;
+                                    float dot = gotPos ? (tailTan[0] * headTan[0] + tailTan[1] * headTan[1]) : 1f;
+
+                                    int[] haloCols = new int[]{
+                                            ColorUtils.withAlpha(cA, 0),
+                                            ColorUtils.withAlpha(cA, Math.round(155 * intensity)),
+                                            ColorUtils.withAlpha(cB, Math.round(225 * intensity)),
+                                            ColorUtils.withAlpha(cA, Math.round(155 * intensity)),
+                                            ColorUtils.withAlpha(cA, 0)
+                                    };
+                                    int[] coreCols = new int[]{
+                                            ColorUtils.withAlpha(cA, 0),
+                                            ColorUtils.withAlpha(cA, Math.round(195 * intensity)),
+                                            ColorUtils.withAlpha(Color.WHITE, Math.round(250 * intensity)),
+                                            ColorUtils.withAlpha(cB, Math.round(195 * intensity)),
+                                            ColorUtils.withAlpha(cB, 0)
+                                    };
+                                    float[] stops = new float[]{0f, 0.25f, 0.5f, 0.75f, 1f};
+
+                                    Shader haloShader;
+                                    Shader coreShader;
+                                    if (gotPos && dot > 0.25f && chord > 6f) {
+                                        haloShader = new LinearGradient(tailPos[0], tailPos[1], headPos[0], headPos[1], haloCols, stops, Shader.TileMode.CLAMP);
+                                        coreShader = new LinearGradient(tailPos[0], tailPos[1], headPos[0], headPos[1], coreCols, stops, Shader.TileMode.CLAMP);
+                                    } else {
+                                        float capR = rect.height() * 0.5f;
+                                        float midX = gotPos ? ((tailPos[0] + headPos[0]) * 0.5f) : rect.centerX();
+                                        float arcCx = (midX < rect.centerX()) ? (rect.left + capR) : (rect.right - capR);
+                                        float arcCy = rect.centerY();
+                                        float[] midPt = new float[2];
+                                        pm.getPosTan(centerDist, midPt, null);
+                                        float midDeg = (float) Math.toDegrees(Math.atan2(midPt[1] - arcCy, midPt[0] - arcCx));
+                                        float spanFrac = Math.min(0.46f, Math.max(0.14f, segLen / Math.max(1f, (float) (2.0 * Math.PI * capR))));
+                                        float halfF = spanFrac * 0.5f;
+                                        float[] swStops = new float[]{
+                                                0f,
+                                                Math.max(0.01f, 0.5f - halfF),
+                                                Math.max(0.02f, 0.5f - halfF * 0.5f),
+                                                0.5f,
+                                                Math.min(0.98f, 0.5f + halfF * 0.5f),
+                                                Math.min(0.99f, 0.5f + halfF),
+                                                1f
+                                        };
+                                        int[] swHalo = new int[]{0, 0, haloCols[1], haloCols[2], haloCols[3], 0, 0};
+                                        int[] swCore = new int[]{0, 0, coreCols[1], coreCols[2], coreCols[3], 0, 0};
+                                        rainbowMatrix.reset();
+                                        rainbowMatrix.postRotate(midDeg - 180f, arcCx, arcCy);
+                                        SweepGradient sgH = new SweepGradient(arcCx, arcCy, swHalo, swStops);
+                                        sgH.setLocalMatrix(rainbowMatrix);
+                                        SweepGradient sgC = new SweepGradient(arcCx, arcCy, swCore, swStops);
+                                        sgC.setLocalMatrix(rainbowMatrix);
+                                        haloShader = sgH;
+                                        coreShader = sgC;
+                                    }
+
                                     runnerPaint.setMaskFilter(haloBlur);
                                     runnerPaint.setStrokeWidth(haloW);
-                                    for (int s = 0; s < slices; s++) {
-                                        float u = (s + 0.5f) / (float) slices;
-                                        float bell = (float) Math.pow(Math.sin(Math.PI * u), 1.25);
-                                        int col = blendColors(cA, cB, u);
-                                        int a = Math.round(195 * intensity * bell);
-                                        if (a < 4) continue;
-                                        drawPathSegmentWrapped(pm, len, startD + s * sliceStep - overlap, startD + (s + 1) * sliceStep + overlap, runnerSeg);
-                                        runnerPaint.setColor(ColorUtils.withAlpha(col, a));
-                                        canvas.drawPath(runnerSeg, runnerPaint);
-                                    }
+                                    runnerPaint.setShader(haloShader);
+                                    canvas.drawPath(runnerSeg, runnerPaint);
 
                                     runnerPaint.setMaskFilter(null);
                                     runnerPaint.setStrokeWidth(coreW);
-                                    for (int s = 0; s < slices; s++) {
-                                        float u = (s + 0.5f) / (float) slices;
-                                        float bell = (float) Math.pow(Math.sin(Math.PI * u), 1.35);
-                                        int baseCol = blendColors(cA, cB, u);
-                                        int col = blendColors(baseCol, Color.WHITE, bell * 0.72f);
-                                        int a = Math.round(245 * intensity * bell);
-                                        if (a < 4) continue;
-                                        drawPathSegmentWrapped(pm, len, startD + s * sliceStep - overlap, startD + (s + 1) * sliceStep + overlap, runnerSeg);
-                                        runnerPaint.setColor(ColorUtils.withAlpha(col, a));
-                                        canvas.drawPath(runnerSeg, runnerPaint);
-                                    }
+                                    runnerPaint.setShader(coreShader);
+                                    canvas.drawPath(runnerSeg, runnerPaint);
+                                    runnerPaint.setShader(null);
                                 }
                                 runnerPaint.setMaskFilter(null);
                                 container.postInvalidateOnAnimation();
