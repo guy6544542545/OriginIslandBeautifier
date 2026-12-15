@@ -79,6 +79,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static final int TAG_SWIPE_DOWN_T = 0x7F0A5008;
     private static final int TAG_SELF_SWAP = 0x7F0A5009;
     private static final int TAG_COVER_SNAPSHOT = 0x7F0A500A;
+    private static final int TAG_LG_ORIG_BG = 0x7F0A501F;
     private static final int TAG_LAST_TAP_MS = 0x7F0A500B;
     private static final int TAG_LONG_PRESS_FIRED = 0x7F0A500C;
     private static final int TAG_TEXT_SELF_SET = 0x7F0A500D;
@@ -187,6 +188,38 @@ public class XposedEntry implements IXposedHookLoadPackage {
             expWavePathObj = new Path();
         }
         return expWavePathObj;
+    }
+
+    private static void stripExpandedCardOpaqueBg(View v, boolean strip, float pillW, float pillH, int depth) {
+        if (v == null || depth > 5) return;
+        if (depth > 0 && v instanceof ViewGroup) {
+            int vw = v.getWidth();
+            int vh = v.getHeight();
+            if (vw >= pillW * 0.65f && vh >= pillH * 0.50f) {
+                if (strip) {
+                    Drawable bg = v.getBackground();
+                    if (bg != null) {
+                        if (v.getTag(TAG_LG_ORIG_BG) == null) {
+                            v.setTag(TAG_LG_ORIG_BG, bg);
+                        }
+                        v.setBackground(null);
+                    }
+                } else {
+                    Object orig = v.getTag(TAG_LG_ORIG_BG);
+                    if (orig instanceof Drawable) {
+                        v.setBackground((Drawable) orig);
+                        v.setTag(TAG_LG_ORIG_BG, null);
+                    }
+                }
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            int n = vg.getChildCount();
+            for (int i = 0; i < n; i++) {
+                stripExpandedCardOpaqueBg(vg.getChildAt(i), strip, pillW, pillH, depth + 1);
+            }
+        }
     }
 
     private static void ensureContainerDispatchHook(View container) {
@@ -2390,13 +2423,17 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             canvas.restore();
                             glowPaint.setMaskFilter(null);
 
-                            int lgTint = isCollapsed ? 0x16FFFFFF : 0x4210141C;
+                            if (!isCollapsed) {
+                                stripExpandedCardOpaqueBg(container, true, rect.width(), rect.height(), 0);
+                            }
+
+                            int lgTint = isCollapsed ? 0x16FFFFFF : 0x2410141C;
                             boolean drewRealGlass = liquidGlassEngine.draw(
                                     canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint);
                             if (!drewRealGlass) {
                                 spotPaint.setMaskFilter(null);
                                 spotPaint.setShader(null);
-                                spotPaint.setColor(isCollapsed ? 0x24FFFFFF : 0x5510141C);
+                                spotPaint.setColor(isCollapsed ? 0x24FFFFFF : 0x3A10141C);
                                 canvas.drawPath(boundsPath, spotPaint);
                             }
 
@@ -2408,6 +2445,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             if (viewVisible) {
                                 container.postInvalidateDelayed(32L);
                             }
+                        } else if (!isCollapsed) {
+                            stripExpandedCardOpaqueBg(container, false, rect.width(), rect.height(), 0);
                         }
                         if (HookPrefs.compactShadow) {
                             glowPaint.setShader(null);

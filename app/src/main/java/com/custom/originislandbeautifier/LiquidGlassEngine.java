@@ -250,10 +250,13 @@ public final class LiquidGlassEngine {
         if (now - lastCaptureReqMs < CAPTURE_INTERVAL_MS) return;
 
         container.getLocationOnScreen(viewScreenLoc);
-        final int left = Math.max(0, Math.round(viewScreenLoc[0] + pillRect.left) - CAPTURE_MARGIN_PX);
-        final int top = Math.max(0, Math.round(viewScreenLoc[1] + pillRect.top) - CAPTURE_MARGIN_PX);
-        final int right = Math.round(viewScreenLoc[0] + pillRect.right) + CAPTURE_MARGIN_PX;
-        final int bottom = Math.round(viewScreenLoc[1] + pillRect.bottom) + CAPTURE_MARGIN_PX;
+        android.util.DisplayMetrics dm = container.getResources().getDisplayMetrics();
+        int maxW = Math.max(1, dm.widthPixels);
+        int maxH = Math.max(1, dm.heightPixels);
+        final int left = Math.max(0, Math.min(maxW - 2, Math.round(viewScreenLoc[0] + pillRect.left) - CAPTURE_MARGIN_PX));
+        final int top = Math.max(0, Math.min(maxH - 2, Math.round(viewScreenLoc[1] + pillRect.top) - CAPTURE_MARGIN_PX));
+        final int right = Math.max(left + 2, Math.min(maxW, Math.round(viewScreenLoc[0] + pillRect.right) + CAPTURE_MARGIN_PX));
+        final int bottom = Math.max(top + 2, Math.min(maxH, Math.round(viewScreenLoc[1] + pillRect.bottom) + CAPTURE_MARGIN_PX));
         if (right <= left || bottom <= top) return;
 
         final Rect crop = new Rect(left, top, right, bottom);
@@ -381,7 +384,7 @@ public final class LiquidGlassEngine {
 
         float width = rect.width();
         float height = rect.height();
-        float blurRadius = (isCollapsed ? 7.5f : 18f) * density;
+        float blurRadius = (isCollapsed ? 6.5f : 11f) * density;
         int pad = (int) Math.ceil(blurRadius + Math.min(width, height) * 0.25f);
         int nodeW = (int) Math.ceil(width + pad * 2);
         int nodeH = (int) Math.ceil(height + pad * 2);
@@ -396,8 +399,13 @@ public final class LiquidGlassEngine {
             bitmapPaint.setShader(new BitmapShader(frame.bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
         }
 
+        float sx = frame.bitmap.getWidth() / (float) Math.max(1, frame.screenRect.width());
+        float sy = frame.bitmap.getHeight() / (float) Math.max(1, frame.screenRect.height());
+        if (sx <= 0.01f) sx = frame.scale;
+        if (sy <= 0.01f) sy = frame.scale;
+
         shaderMatrix.reset();
-        shaderMatrix.setScale(1f / frame.scale, 1f / frame.scale);
+        shaderMatrix.setScale(1f / sx, 1f / sy);
         shaderMatrix.postTranslate(frame.screenRect.left, frame.screenRect.top);
         shaderMatrix.postTranslate(-screenLeft, -screenTop);
         shaderMatrix.postTranslate(pad, pad);
@@ -408,17 +416,18 @@ public final class LiquidGlassEngine {
         rec.drawRect(0f, 0f, nodeW, nodeH, bitmapPaint);
         renderNode.endRecording();
 
-        float baseEdge = Math.min(Math.min(width, height) * REFRACTION_RATIO, MAX_EDGE_PX);
+        float maxEdge = isCollapsed ? MAX_EDGE_PX : (66f * (density / 3f));
+        float baseEdge = Math.min(Math.min(width, height) * REFRACTION_RATIO, maxEdge);
         float clampedR = Math.min(cornerRadius, Math.min(width, height) * 0.5f);
 
         shader.setFloatUniform("origin", (float) pad, (float) pad);
         shader.setFloatUniform("size", width, height);
         shader.setFloatUniform("radii", clampedR, clampedR, clampedR, clampedR);
-        shader.setFloatUniform("refraction", baseEdge * (isCollapsed ? 1.15f : 1.0f));
+        shader.setFloatUniform("refraction", baseEdge * (isCollapsed ? 1.15f : 1.10f));
         shader.setFloatUniform("edge", Math.max(1f, baseEdge));
         shader.setFloatUniform("dispersion", DISPERSION);
-        shader.setFloatUniform("rim", 1.15f);
-        shader.setFloatUniform("rimWidth", Math.max(1f, RIM_WIDTH * density * 0.55f));
+        shader.setFloatUniform("rim", 1.20f);
+        shader.setFloatUniform("rimWidth", Math.max(1.2f, RIM_WIDTH * density * (isCollapsed ? 0.55f : 0.72f)));
         shader.setFloatUniform("reflection", 1.10f);
         shader.setFloatUniform("shadow", 0.90f);
         shader.setFloatUniform("saturation", SATURATION);
