@@ -74,6 +74,8 @@ public final class HookPrefs {
 
     private static volatile boolean receiverRegistered = false;
     private static volatile long lastFetchMs = 0L;
+    private static volatile boolean fetchInFlight = false;
+    private static volatile java.util.concurrent.ExecutorService prefsExec = null;
     private static volatile WeakReference<View> containerRef = null;
 
     public static void setContainer(View v) {
@@ -112,8 +114,19 @@ public final class HookPrefs {
             }
         } else {
             long now = System.currentTimeMillis();
-            if (now - lastFetchMs > 3000L) {
-                refreshNow(appCtx);
+            if (now - lastFetchMs > 30000L && !fetchInFlight) {
+                fetchInFlight = true;
+                lastFetchMs = now;
+                if (prefsExec == null) {
+                    synchronized (HookPrefs.class) {
+                        if (prefsExec == null) prefsExec = java.util.concurrent.Executors.newSingleThreadExecutor();
+                    }
+                }
+                prefsExec.execute(new Runnable() {
+                    @Override public void run() {
+                        try { refreshNow(appCtx); } finally { fetchInFlight = false; }
+                    }
+                });
             }
         }
     }

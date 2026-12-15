@@ -14,6 +14,8 @@ import java.util.List;
 public final class MediaTracker {
     private static volatile int pendingFlipDir = 1;
     private static volatile long pendingFlipTs = 0L;
+    private static volatile MediaController cachedController = null;
+    private static volatile long cachedControllerMs = 0L;
 
     public static void setFlipDirection(int dir) {
         pendingFlipDir = dir >= 0 ? 1 : -1;
@@ -231,9 +233,17 @@ public final class MediaTracker {
 
     public static float getProgress(Context ctx) {
         try {
-            long dur = getDurationMs(ctx);
+            MediaController mc = getActiveController(ctx);
+            if (mc == null || mc.getMetadata() == null || mc.getPlaybackState() == null) return -1f;
+            long dur = mc.getMetadata().getLong(MediaMetadata.METADATA_KEY_DURATION);
             if (dur <= 0L) return -1f;
-            long pos = getPositionMs(ctx);
+            PlaybackState ps = mc.getPlaybackState();
+            long pos = ps.getPosition();
+            if (ps.getState() == PlaybackState.STATE_PLAYING && ps.getLastPositionUpdateTime() > 0L) {
+                long elapsed = SystemClock.elapsedRealtime() - ps.getLastPositionUpdateTime();
+                float spd = ps.getPlaybackSpeed() > 0f ? ps.getPlaybackSpeed() : 1f;
+                pos += (long) (elapsed * spd);
+            }
             if (pos < 0L) return -1f;
             float frac = (float) pos / (float) dur;
             return Math.max(0f, Math.min(1f, frac));
@@ -302,20 +312,33 @@ public final class MediaTracker {
 
     public static MediaController getActiveController(Context ctx) {
         if (ctx == null) return null;
+        long now = SystemClock.uptimeMillis();
+        MediaController cached = cachedController;
+        if (cached != null && (now - cachedControllerMs) < 350L) {
+            return cached;
+        }
         try {
             MediaSessionManager msm = (MediaSessionManager) ctx.getSystemService(Context.MEDIA_SESSION_SERVICE);
             if (msm == null) return null;
             List<MediaController> list = msm.getActiveSessions(null);
-            if (list == null || list.isEmpty()) return null;
+            if (list == null || list.isEmpty()) {
+                cachedController = null;
+                cachedControllerMs = now;
+                return null;
+            }
+            MediaController picked = list.get(0);
             for (MediaController mc : list) {
                 PlaybackState ps = mc.getPlaybackState();
                 if (ps != null && ps.getState() == PlaybackState.STATE_PLAYING) {
-                    return mc;
+                    picked = mc;
+                    break;
                 }
             }
-            return list.get(0);
+            cachedController = picked;
+            cachedControllerMs = now;
+            return picked;
         } catch (Throwable t) {
-            return null;
+            return cached;
         }
     }
 }

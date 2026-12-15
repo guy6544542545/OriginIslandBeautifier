@@ -219,6 +219,7 @@ public class MainActivity extends Activity {
         addSwitchRow(secGlow, PrefsConfig.KEY_GLASS_RIM, "Тонкая стеклянная обводка", null);
         addSwitchRow(secGlow, PrefsConfig.KEY_BEAT_RUNNER, "Бегущий блик по краю", null);
         addSwitchRow(secGlow, PrefsConfig.KEY_DUAL_COMET, "Двойной блик", null);
+        addSwitchRow(secGlow, PrefsConfig.KEY_COMET_RHYTHM_MODE, "Ускорять блик в такт басу", null);
         addSliderRow(secGlow, PrefsConfig.KEY_COMET_SPEED, "Скорость блика", 50, 200, 100, "%");
         addSwitchRow(secGlow, PrefsConfig.KEY_RAINBOW_BORDER, "Радужная рамка", null);
         addSwitchRow(secGlow, PrefsConfig.KEY_EXPANDED_TINT, "Оттенок обложки в открытой карточке", null);
@@ -232,6 +233,10 @@ public class MainActivity extends Activity {
         addSwitchRow(secWave, PrefsConfig.KEY_BEAT_GLOW_PULSE, "Пульсация свечения в такт", null);
         addSwitchRow(secWave, PrefsConfig.KEY_BEAT_COVER_BOUNCE, "Лёгкий отклик обложки на бас", null);
         addSwitchRow(secWave, PrefsConfig.KEY_BREATHING_CAPSULE, "Лёгкое дыхание островка", null);
+        addSliderRow(secWave, PrefsConfig.KEY_BREATHING_POWER, "Сила дыхания", 50, 200, 100, "%");
+        addSwitchRow(secWave, PrefsConfig.KEY_BEAT_SPARKS, "Искры по краю в такт", null);
+        addSwitchRow(secWave, PrefsConfig.KEY_EQUALIZER_GLOW, "Мини-эквалайзер в островке", null);
+        addSliderRow(secWave, PrefsConfig.KEY_BASS_SENSITIVITY, "Чувствительность баса", 40, 200, 100, "%");
 
         LinearLayout secGest = addSectionCard(root, "Жесты и удобство");
         addSwitchRow(secGest, PrefsConfig.KEY_SWIPE_SKIP, "Свайп влево/вправо для смены трека", "Работает только когда островок свёрнут");

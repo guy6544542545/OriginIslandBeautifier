@@ -48,5 +48,5 @@ echo "4) Устанавливаем APK через root..."
 su -c "pm install -r -t '$APK_OUT'" || su -c "cp '$APK_OUT' /data/local/tmp/oib.apk && pm install -r -t /data/local/tmp/oib.apk && rm -f /data/local/tmp/oib.apk"
 
 echo "5) Перезапускаем SystemUI..."
-su -c "pkill -f com.vivo.systemuiplugin; pkill -f com.android.systemui" || true
+su -c "pkill -f com.vivo.systemuiplugin; pkill -f com.android.systemui; pkill -f com.vivo.musicwidgetmix" || true
 echo "Готово! Проверь островок и приложение Origin Island Beautifier."

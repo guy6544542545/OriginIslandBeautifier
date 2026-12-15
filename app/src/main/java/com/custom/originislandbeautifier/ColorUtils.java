@@ -70,20 +70,27 @@ public final class ColorUtils {
         Bitmap bmp = null;
         boolean created = false;
         if (drawable instanceof BitmapDrawable) {
-            bmp = ((BitmapDrawable) drawable).getBitmap();
+            Bitmap cand = ((BitmapDrawable) drawable).getBitmap();
+            if (cand != null && !cand.isRecycled() && cand.getConfig() != Bitmap.Config.HARDWARE) {
+                bmp = cand;
+            }
         }
         if (bmp == null) {
             int w = Math.max(1, Math.min(32, drawable.getIntrinsicWidth()));
             int h = Math.max(1, Math.min(32, drawable.getIntrinsicHeight()));
             bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(bmp);
+            android.graphics.Rect oldBounds = drawable.copyBounds();
             drawable.setBounds(0, 0, w, h);
             drawable.draw(c);
+            drawable.setBounds(oldBounds);
             created = true;
         }
-        Bitmap small = Bitmap.createScaledBitmap(bmp, size, size, true);
-        if (created) bmp.recycle();
-        return small;
+        try {
+            return Bitmap.createScaledBitmap(bmp, size, size, true);
+        } finally {
+            if (created) bmp.recycle();
+        }
     }
 
     private static int boostColor(int c) {

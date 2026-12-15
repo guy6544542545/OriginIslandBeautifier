@@ -368,6 +368,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static volatile int lastChargeIslandPct = -1;
     private static volatile boolean wasExpandedState = false;
     private static volatile String lastOtpCopied = "";
+    private static volatile long lastOtpCopiedMs = 0L;
     private static volatile long lastWaveBeatMs = 0L;
     private static volatile long lastBassFeedMs = 0L;
     private static volatile long lastBeatHitMs = 0L;
@@ -2708,7 +2709,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             container.setTag(TAG_SWIPE_DOWN_T, SystemClock.uptimeMillis());
                             container.setTag(TAG_LONG_PRESS_FIRED, Boolean.FALSE);
                         } else if (action == MotionEvent.ACTION_MOVE) {
-                            if (HookPrefs.longPressApp && !Boolean.TRUE.equals(container.getTag(TAG_LONG_PRESS_FIRED))) {
+                            boolean collapsedForHold = container.getHeight() <= 68f * container.getResources().getDisplayMetrics().density;
+                            if (collapsedForHold && !expWaveScrubbing && HookPrefs.longPressApp && !Boolean.TRUE.equals(container.getTag(TAG_LONG_PRESS_FIRED))) {
                                 Object ox = container.getTag(TAG_SWIPE_DOWN_X);
                                 Object oy = container.getTag(TAG_SWIPE_DOWN_Y);
                                 Object ot = container.getTag(TAG_SWIPE_DOWN_T);
@@ -2748,7 +2750,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                         return;
                                     }
                                 }
-                                if (HookPrefs.doubleTapPlay && dt < 240L && Math.hypot(dx, dy) < 16f * density) {
+                                if (isCollapsed && !expWaveScrubbing && HookPrefs.doubleTapPlay && dt < 240L && Math.hypot(dx, dy) < 16f * density) {
                                     long now = SystemClock.uptimeMillis();
                                     Object lastTap = container.getTag(TAG_LAST_TAP_MS);
                                     if (lastTap instanceof Long && (now - (Long) lastTap) < 340L) {
@@ -2863,8 +2865,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
                 if (m2.find()) code = m2.group(1);
             }
         }
-        if (code != null && !code.equals(lastOtpCopied)) {
+        long otpNow = SystemClock.uptimeMillis();
+        if (code != null && (!code.equals(lastOtpCopied) || (otpNow - lastOtpCopiedMs) > 15000L)) {
             lastOtpCopied = code;
+            lastOtpCopiedMs = otpNow;
             final String finalCode = code;
             android.util.Log.i("OIB_SUPERX", "OTP detected code=" + finalCode + " pkg=" + pkg + " inIsland=" + (islandClassLoader != null));
             new Handler(Looper.getMainLooper()).post(new Runnable() {
@@ -4291,9 +4295,12 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
             MIX_CACHED_LRC.remove(helper);
             MIX_CACHED_MID.put(helper, fMusicId);
             if (mixLrcExec == null) {
-                mixLrcExec = java.util.concurrent.Executors.newSingleThreadExecutor();
+                synchronized (XposedEntry.class) {
+                    if (mixLrcExec == null) mixLrcExec = java.util.concurrent.Executors.newSingleThreadExecutor();
+                }
             }
-            final android.os.Handler mainH = new android.os.Handler(android.os.Looper.getMainLooper());
+            final android.os.Handler mainH = getLyricsHandler();
+            if (mainH == null) return;
             final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
             final long durMs = MediaTracker.getDurationMs(appCtx);
             mixLrcExec.execute(new Runnable() {
@@ -4482,6 +4489,8 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                                     View ctrlV = (View) param.thisObject;
                                     Context ctx = ctrlV != null ? ctrlV.getContext() : null;
                                     if (ctx == null) return;
+                                    android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
+                                    if (mc != null && "com.android.bbkmusic".equals(mc.getPackageName())) return;
                                     boolean nextLiked = MediaTracker.toggleLike(ctx);
                                     XposedHelpers.callMethod(param.thisObject, "setFavorite", nextLiked);
                                     param.setResult(null);
@@ -4505,8 +4514,17 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                         @Override protected void afterHookedMethod(MethodHookParam param) {
                             if (param.thisObject instanceof ViewGroup) {
                                 final ViewGroup vg = (ViewGroup) param.thisObject;
+                                final int tabIdx = (param.args != null && param.args.length > 0 && param.args[0] instanceof Integer)
+                                        ? (Integer) param.args[0] : 0;
                                 vg.postDelayed(new Runnable() {
-                                    @Override public void run() { populateNativeMusicListTab(vg); }
+                                    @Override public void run() {
+                                        if (tabIdx == 0) {
+                                            populateNativeMusicListTab(vg);
+                                        } else {
+                                            View old = vg.findViewWithTag("oib_native_tab_queue");
+                                            if (old != null) vg.removeView(old);
+                                        }
+                                    }
                                 }, 140L);
                             }
                         }
