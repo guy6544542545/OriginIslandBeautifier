@@ -369,8 +369,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static volatile boolean wasExpandedState = false;
     private static volatile String lastOtpCopied = "";
     private static volatile long lastWaveBeatMs = 0L;
+    private static volatile long lastBassFeedMs = 0L;
+    private static volatile long lastVisualizerActiveMs = 0L;
+    private static volatile long visualizerRetryAfterMs = 0L;
     private static volatile Visualizer audioVisualizer = null;
-    private static volatile boolean visualizerFailed = false;
 
     private static final Pattern OTP_KW_PATTERN = Pattern.compile(
             "(?i)(?:код|code|otp|pin|парол|подтвержд|verif|sms|login|вход)[^0-9]{0,45}(\\d{4,8})");
@@ -2106,20 +2108,20 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         try {
                             Object arr = XposedHelpers.getObjectField(param.thisObject, "mWaveValue");
                             if (arr instanceof float[]) {
+                                // Only use WaveView as fallback when Audio Visualizer FFT is unavailable or offloaded (all-zero)
+                                if ((SystemClock.uptimeMillis() - lastVisualizerActiveMs) < 800L) return;
                                 float[] vals = (float[]) arr;
-                                float sum = 0f;
                                 float maxV = 0f;
                                 int copyLen = Math.min(vals.length, waveSnapshot.length);
                                 for (int i = 0; i < vals.length; i++) {
                                     float av = Math.abs(vals[i]);
-                                    sum += av;
                                     if (av > maxV) maxV = av;
                                     if (i < copyLen) {
                                         float norm = (av > 2.5f) ? Math.min(1f, av / 32f) : Math.min(1f, av);
                                         waveSnapshot[i] = waveSnapshot[i] * 0.45f + norm * 0.55f;
                                     }
                                 }
-                                if (vals.length > 0) {
+                                if (vals.length > 0 && maxV > 0.01f) {
                                     int lowCnt = Math.min(3, vals.length);
                                     float lowMax = 0f;
                                     for (int li = 0; li < lowCnt; li++) {
@@ -2259,23 +2261,31 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
                         // Rhythm / Bass engine ONLY when collapsed! Expanded island does NOT react to music.
                         boolean allowCollapsedRhythm = isCollapsed && playing;
-                        float bass = 0f;
-                        if (allowCollapsedRhythm && (HookPrefs.beatRunner || HookPrefs.beatGlowPulse
+                        boolean anyRhythmFx = HookPrefs.beatRunner || HookPrefs.beatGlowPulse
                                 || HookPrefs.beatCoverBounce || HookPrefs.beatSparks
-                                || HookPrefs.waveBeatSync || HookPrefs.breathingCapsule)) {
+                                || HookPrefs.waveBeatSync || HookPrefs.breathingCapsule
+                                || HookPrefs.equalizerGlow;
+                        float bass = 0f;
+                        if (allowCollapsedRhythm && anyRhythmFx) {
                             ensureAudioVisualizer();
                             bass = stepSmoothBass(frameNowMs);
                             beatEnergy = bass;
+                            container.postInvalidateOnAnimation();
                         } else {
                             smoothBass = 0f;
                             bassTarget = 0f;
                             beatEnergy = 0f;
+                            lastBassStepMs = 0L;
+                            lastRunnerTimeMs = 0L;
                         }
 
                         // Beat Cover Bounce (ONLY collapsed, smooth & noticeable on strong bass hits)
                         if (HookPrefs.beatCoverBounce && allowCollapsedRhythm) {
                             ImageView coverIv = findCoverImageView(container);
                             if (coverIv != null && coverIv.getTag(TAG_ACTIVE_ANIM) == null) {
+                                if (coverIv.getParent() instanceof ViewGroup) {
+                                    ((ViewGroup) coverIv.getParent()).setClipChildren(false);
+                                }
                                 float bs = 1f + 0.14f * Math.min(1.2f, bass);
                                 coverIv.setScaleX(bs);
                                 coverIv.setScaleY(bs);
@@ -2289,13 +2299,14 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                         }
 
-                        // Breathing capsule scale (ONLY collapsed, smooth & noticeable on bass)
+                        // Breathing capsule scale (ONLY collapsed, anchored to pill center so it never jumps upward)
                         if (HookPrefs.breathingCapsule && allowCollapsedRhythm) {
                             float bp = HookPrefs.breathingPower / 100f;
-                            float s = 1f + 0.062f * bp * Math.min(1.25f, bass);
+                            float s = 1f + Math.min(0.085f, 0.055f * bp * Math.min(1.25f, bass));
+                            container.setPivotX(rect.centerX());
+                            container.setPivotY(rect.centerY());
                             container.setScaleX(s);
                             container.setScaleY(s);
-                            container.postInvalidateOnAnimation();
                         } else if (container.getScaleX() != 1f || container.getScaleY() != 1f) {
                             container.setScaleX(1f);
                             container.setScaleY(1f);
@@ -2388,7 +2399,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
                                 float spdMul = Math.max(0.25f, HookPrefs.cometSpeed / 100f);
                                 float lenMul = Math.max(0.35f, HookPrefs.cometLength / 100f);
-                                float bassClamped = Math.min(1.2f, bass);
+                                float bassClamped = HookPrefs.cometRhythmMode ? Math.min(1.2f, bass) : 0f;
 
                                 // Anchor 0.0 exactly at TOP CENTER of the capsule
                                 float topCenterDist = findTopCenterDistance(pm, len, rect);
@@ -2475,14 +2486,14 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                         }
 
-                        // Beat Sparks (ONLY collapsed, triggers noticeably on bass hits)
-                        if (HookPrefs.beatSparks && allowCollapsedRhythm && bass > 0.28f) {
+                        // Beat Sparks (ONLY collapsed, smooth fade-in on bass hits without flickering)
+                        if (HookPrefs.beatSparks && allowCollapsedRhythm && bass > 0.14f) {
                             pm.setPath(boundsPath, false);
                             float len = pm.getLength();
                             if (len > 0f) {
                                 int sparkCount = 8;
                                 float tSeed = (SystemClock.uptimeMillis() % 1800L) / 1800f;
-                                float bc = Math.min(1f, bass);
+                                float bc = Math.max(0f, Math.min(1f, (bass - 0.14f) / 0.36f));
                                 spotPaint.setShader(null);
                                 spotPaint.setMaskFilter(new BlurMaskFilter(2.8f * density, BlurMaskFilter.Blur.NORMAL));
                                 for (int si = 0; si < sparkCount; si++) {
@@ -3124,28 +3135,48 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
     }
 
     private static void feedRawBass(float raw) {
+        long nowMs = SystemClock.uptimeMillis();
+        float dt = (lastBassFeedMs == 0L) ? 0.05f : Math.max(0.008f, Math.min(0.25f, (nowMs - lastBassFeedMs) / 1000f));
+        lastBassFeedMs = nowMs;
+
+        float sens = Math.max(0.4f, Math.min(2.0f, HookPrefs.bassSensitivity / 100f));
         float clamped = Math.max(0f, Math.min(1f, raw));
-        bassBaseline = bassBaseline * 0.93f + clamped * 0.07f;
-        // React ONLY to strong bass / kick hits significantly above moving baseline
-        if (clamped > bassBaseline * 1.24f + 0.07f && clamped > 0.28f) {
-            float punch = Math.min(1f, (clamped - bassBaseline) * 2.9f + 0.42f);
+        // Time-normalized EMA (~0.85s time constant regardless of 20Hz Visualizer or 60Hz WaveView)
+        float baseAlpha = 1f - (float) Math.exp(-dt * 1.2f);
+        bassBaseline = bassBaseline + (clamped - bassBaseline) * baseAlpha;
+
+        // Sensitivity adjusts both threshold and punch so quiet tracks respond when sensitivity is raised
+        float minFloor = Math.max(0.08f, 0.22f / sens);
+        float thresh = bassBaseline * (1.16f + 0.10f / sens) + (0.045f / sens);
+        if (clamped > thresh && clamped > minFloor) {
+            float excess = clamped - bassBaseline;
+            float punch = Math.min(1.15f, (excess * 3.1f + 0.34f) * (0.75f + 0.25f * sens));
             if (punch > bassTarget) {
                 bassTarget = punch;
             }
         }
-        lastWaveBeatMs = SystemClock.uptimeMillis();
+        lastWaveBeatMs = nowMs;
     }
 
     private static float stepSmoothBass(long nowMs) {
         float dt = (lastBassStepMs == 0L) ? 0.016f : Math.min(0.08f, (nowMs - lastBassStepMs) / 1000f);
         lastBassStepMs = nowMs;
-        // Decay target smoothly between bass hits
-        bassTarget = Math.max(0f, bassTarget - dt * 1.65f);
-        // Smooth attack & smooth exponential release so the island never jitters
-        float rate = (bassTarget > smoothBass) ? 8.5f : 3.4f;
+        // Relax baseline & spectrum smoothly during silent passages
+        if (lastWaveBeatMs > 0L && (nowMs - lastWaveBeatMs) > 450L) {
+            float relax = 1f - (float) Math.exp(-dt * 2.0f);
+            bassBaseline += (0.14f - bassBaseline) * relax;
+            for (int i = 0; i < waveSnapshot.length; i++) {
+                waveSnapshot[i] *= (1f - Math.min(1f, dt * 4.5f));
+            }
+        }
+        // Decay target smoothly between kick hits
+        bassTarget = Math.max(0f, bassTarget - dt * 2.35f);
+        // Snappy attack (~30ms) so visuals land right on the kick, silky exponential release (~190ms)
+        float rate = (bassTarget > smoothBass) ? 22.0f : 5.2f;
         float alpha = 1f - (float) Math.exp(-dt * rate);
         smoothBass += (bassTarget - smoothBass) * alpha;
-        return Math.max(0f, Math.min(1.5f, smoothBass * (HookPrefs.bassSensitivity / 100f)));
+        float sens = Math.max(0.4f, Math.min(2.0f, HookPrefs.bassSensitivity / 100f));
+        return Math.max(0f, Math.min(1.5f, smoothBass * (0.85f + 0.15f * sens)));
     }
 
     private static float findTopCenterDistance(PathMeasure pm, float len, RectF rect) {
@@ -3171,34 +3202,73 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
     }
 
     private static void ensureAudioVisualizer() {
-        if (audioVisualizer != null || visualizerFailed) return;
+        if (audioVisualizer != null) return;
+        long now = SystemClock.uptimeMillis();
+        if (now < visualizerRetryAfterMs) return;
         try {
             Visualizer v = new Visualizer(0);
-            v.setCaptureSize(Visualizer.getCaptureSizeRange()[0]);
+            int[] range = Visualizer.getCaptureSizeRange();
+            int capSize = Math.min(1024, Math.max(range[0], range[1]));
+            v.setCaptureSize(capSize);
+            try {
+                v.setScalingMode(Visualizer.SCALING_MODE_NORMALIZED);
+            } catch (Throwable ignored) {}
             v.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
                 @Override
                 public void onWaveFormDataCapture(Visualizer visualizer, byte[] waveform, int samplingRate) {}
 
                 @Override
                 public void onFftDataCapture(Visualizer visualizer, byte[] fft, int samplingRate) {
-                    if (fft == null || fft.length < 14) return;
-                    // Low frequency bass bins (indices 1..6)
+                    if (fft == null || fft.length < 16) return;
+                    if (!lastContainerPlaying && !HookPrefs.lyricsKaraoke) return;
+
+                    float srHz = samplingRate > 1000 ? (samplingRate / 1000f) : 48000f;
+                    int nFft = fft.length;
+                    int half = nFft / 2;
+                    float df = srHz / Math.max(16, nFft);
+
+                    // True sub-bass & kick band (35 Hz - 180 Hz)
+                    int bStart = Math.max(1, Math.round(35f / df));
+                    int bEnd = Math.min(half - 1, Math.max(bStart + 1, Math.round(180f / df)));
+                    float bassPeak = 0f;
                     float bassSum = 0f;
-                    int bins = 6;
-                    for (int i = 1; i <= bins; i++) {
+                    int bCnt = 0;
+                    for (int i = bStart; i <= bEnd; i++) {
                         float re = fft[2 * i];
                         float im = fft[2 * i + 1];
                         float mag = (float) Math.hypot(re, im) / 128f;
                         bassSum += mag;
+                        if (mag > bassPeak) bassPeak = mag;
+                        bCnt++;
                     }
-                    float rawBass = Math.min(1f, (bassSum / bins) * 1.45f);
-                    feedRawBass(rawBass);
+                    float bassMean = bCnt > 0 ? (bassSum / bCnt) : 0f;
+                    float rawBass = Math.min(1f, (bassMean * 0.55f + bassPeak * 0.45f) * 1.55f);
+
+                    // 12 logarithmic spectrum bands (50 Hz - 8000 Hz) for equalizerGlow
+                    float specMax = 0f;
+                    int bands = waveSnapshot.length;
+                    for (int bi = 0; bi < bands; bi++) {
+                        float f0 = 50f * (float) Math.pow(160.0, (double) bi / bands);
+                        float f1 = 50f * (float) Math.pow(160.0, (double) (bi + 1) / bands);
+                        int k0 = Math.max(1, Math.min(half - 1, Math.round(f0 / df)));
+                        int k1 = Math.max(k0, Math.min(half - 1, Math.round(f1 / df)));
+                        float bSum = 0f;
+                        for (int k = k0; k <= k1; k++) {
+                            bSum += (float) Math.hypot(fft[2 * k], fft[2 * k + 1]) / 128f;
+                        }
+                        float val = Math.min(1f, (bSum / Math.max(1, k1 - k0 + 1)) * 1.85f);
+                        if (val > specMax) specMax = val;
+                        waveSnapshot[bi] = waveSnapshot[bi] * 0.35f + val * 0.65f;
+                    }
+
+                    if (rawBass > 0.01f || specMax > 0.01f) {
+                        lastVisualizerActiveMs = SystemClock.uptimeMillis();
+                        feedRawBass(rawBass);
+                    }
+
                     // Vocal band (300 Hz - 3400 Hz) for real-time karaoke DSP
-                    float srHz = samplingRate > 1000 ? (samplingRate / 1000f) : 44100f;
-                    int nFft = fft.length;
-                    float df = srHz / Math.max(16, nFft);
                     int vStart = Math.max(1, Math.round(300f / df));
-                    int vEnd = Math.min(nFft / 2 - 1, Math.round(3400f / df));
+                    int vEnd = Math.min(half - 1, Math.round(3400f / df));
                     if (vEnd >= vStart) {
                         float vSum = 0f;
                         int vCnt = vEnd - vStart + 1;
@@ -3210,11 +3280,11 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                         LyricsManager.feedVocalEnergy(Math.min(1f, (vSum / vCnt) * 2.2f));
                     }
                 }
-            }, Visualizer.getMaxCaptureRate() / 2, false, true);
+            }, Visualizer.getMaxCaptureRate(), false, true);
             v.setEnabled(true);
             audioVisualizer = v;
         } catch (Throwable t) {
-            visualizerFailed = true;
+            visualizerRetryAfterMs = SystemClock.uptimeMillis() + 5000L;
         }
     }
 
