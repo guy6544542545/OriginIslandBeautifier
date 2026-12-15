@@ -67,6 +67,11 @@ public final class PrefsConfig {
     public static final String KEY_HAPTIC_ISLAND = "haptic_island";
     public static final String KEY_COMPACT_SHADOW = "compact_shadow";
     public static final String KEY_AUTO_HIDE_IDLE = "auto_hide_idle";
+    public static final String KEY_CLIPBOARD_ISLAND = "clipboard_island";
+    public static final String KEY_DOWNLOAD_ISLAND = "download_island";
+    public static final String KEY_CHARGE_WATT_ISLAND = "charge_watt_island";
+    public static final String KEY_MIX_KARAOKE = "mix_karaoke";
+    public static final String KEY_MIX_MESH_GRADIENT = "mix_mesh_gradient";
 
     public static Bundle toBundle(SharedPreferences sp) {
         Bundle b = new Bundle();
@@ -129,6 +134,11 @@ public final class PrefsConfig {
         b.putBoolean(KEY_HAPTIC_ISLAND, sp.getBoolean(KEY_HAPTIC_ISLAND, false));
         b.putBoolean(KEY_COMPACT_SHADOW, sp.getBoolean(KEY_COMPACT_SHADOW, false));
         b.putBoolean(KEY_AUTO_HIDE_IDLE, sp.getBoolean(KEY_AUTO_HIDE_IDLE, false));
+        b.putBoolean(KEY_CLIPBOARD_ISLAND, sp.getBoolean(KEY_CLIPBOARD_ISLAND, false));
+        b.putBoolean(KEY_DOWNLOAD_ISLAND, sp.getBoolean(KEY_DOWNLOAD_ISLAND, false));
+        b.putBoolean(KEY_CHARGE_WATT_ISLAND, sp.getBoolean(KEY_CHARGE_WATT_ISLAND, false));
+        b.putBoolean(KEY_MIX_KARAOKE, sp.getBoolean(KEY_MIX_KARAOKE, false));
+        b.putBoolean(KEY_MIX_MESH_GRADIENT, sp.getBoolean(KEY_MIX_MESH_GRADIENT, false));
         return b;
     }
 }

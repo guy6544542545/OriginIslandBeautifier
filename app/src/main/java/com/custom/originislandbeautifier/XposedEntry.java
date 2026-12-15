@@ -620,7 +620,14 @@ public class XposedEntry implements IXposedHookLoadPackage {
         tvTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f);
         tvTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         tvTitle.setSingleLine(true);
-        textCol.addView(tvTitle);
+        tvTitle.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+        tvTitle.setMarqueeRepeatLimit(-1);
+        tvTitle.setHorizontallyScrolling(true);
+        tvTitle.setHorizontalFadingEdgeEnabled(true);
+        tvTitle.setFadingEdgeLength(Math.round(14f * dp));
+        tvTitle.setSelected(true);
+        textCol.addView(tvTitle, new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
 
         if (content.length() > 0) {
             android.widget.TextView tvSub = new android.widget.TextView(ctx);
@@ -628,17 +635,26 @@ public class XposedEntry implements IXposedHookLoadPackage {
             tvSub.setTextColor(0xB3FFFFFF);
             tvSub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
             tvSub.setSingleLine(true);
+            tvSub.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+            tvSub.setMarqueeRepeatLimit(-1);
+            tvSub.setHorizontallyScrolling(true);
+            tvSub.setHorizontalFadingEdgeEnabled(true);
+            tvSub.setFadingEdgeLength(Math.round(12f * dp));
+            tvSub.setSelected(true);
             android.widget.LinearLayout.LayoutParams subLp = new android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
             subLp.topMargin = Math.round(2f * dp);
             textCol.addView(tvSub, subLp);
         }
 
+        boolean showBadge = badgeText != null && badgeText.length() > 0
+                && !badgeText.toString().trim().equalsIgnoreCase(title.toString().trim());
         android.widget.LinearLayout.LayoutParams colLp = new android.widget.LinearLayout.LayoutParams(
                 0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (showBadge) colLp.rightMargin = Math.round(10f * dp);
         topRow.addView(textCol, colLp);
 
-        if (badgeText != null && badgeText.length() > 0) {
+        if (showBadge) {
             android.widget.TextView tvBadge = new android.widget.TextView(ctx);
             tvBadge.setText(badgeText);
             tvBadge.setTextColor(accent);
@@ -706,29 +722,30 @@ public class XposedEntry implements IXposedHookLoadPackage {
         if ("oib_island_88401".equals(beanId)) {
             btnRow = new android.widget.LinearLayout(ctx);
             btnRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-            android.widget.TextView bDec = makeCardButton(ctx, "−", 0xFF2B303A, dp, new android.view.View.OnClickListener() {
-                @Override public void onClick(android.view.View v) {
-                    ctx.sendBroadcast(new Intent(NativeIslandHelper.ACTION_TORCH_DEC).setPackage(ctx.getPackageName()));
-                }
-            });
-            android.widget.TextView bInc = makeCardButton(ctx, "+", 0xFF2B303A, dp, new android.view.View.OnClickListener() {
-                @Override public void onClick(android.view.View v) {
-                    ctx.sendBroadcast(new Intent(NativeIslandHelper.ACTION_TORCH_INC).setPackage(ctx.getPackageName()));
-                }
-            });
+            if (torchMaxLevel > 1) {
+                android.widget.TextView bDec = makeCardButton(ctx, "−", 0xFF2B303A, dp, new android.view.View.OnClickListener() {
+                    @Override public void onClick(android.view.View v) {
+                        ctx.sendBroadcast(new Intent(NativeIslandHelper.ACTION_TORCH_DEC).setPackage(ctx.getPackageName()));
+                    }
+                });
+                android.widget.TextView bInc = makeCardButton(ctx, "+", 0xFF2B303A, dp, new android.view.View.OnClickListener() {
+                    @Override public void onClick(android.view.View v) {
+                        ctx.sendBroadcast(new Intent(NativeIslandHelper.ACTION_TORCH_INC).setPackage(ctx.getPackageName()));
+                    }
+                });
+                android.widget.LinearLayout.LayoutParams lp1 = new android.widget.LinearLayout.LayoutParams(0, btnH, 1f);
+                lp1.rightMargin = gap;
+                android.widget.LinearLayout.LayoutParams lp2 = new android.widget.LinearLayout.LayoutParams(0, btnH, 1f);
+                lp2.rightMargin = gap;
+                btnRow.addView(bDec, lp1);
+                btnRow.addView(bInc, lp2);
+            }
             android.widget.TextView bOff = makeCardButton(ctx, "Выкл", 0xFFDC2626, dp, new android.view.View.OnClickListener() {
                 @Override public void onClick(android.view.View v) {
                     ctx.sendBroadcast(new Intent(NativeIslandHelper.ACTION_TORCH_OFF).setPackage(ctx.getPackageName()));
                 }
             });
-            android.widget.LinearLayout.LayoutParams lp1 = new android.widget.LinearLayout.LayoutParams(0, btnH, 1f);
-            lp1.rightMargin = gap;
-            android.widget.LinearLayout.LayoutParams lp2 = new android.widget.LinearLayout.LayoutParams(0, btnH, 1f);
-            lp2.rightMargin = gap;
-            android.widget.LinearLayout.LayoutParams lp3 = new android.widget.LinearLayout.LayoutParams(0, btnH, 1.3f);
-            btnRow.addView(bDec, lp1);
-            btnRow.addView(bInc, lp2);
-            btnRow.addView(bOff, lp3);
+            btnRow.addView(bOff, new android.widget.LinearLayout.LayoutParams(0, btnH, 1.3f));
         } else if ("oib_island_88403".equals(beanId)) {
             btnRow = new android.widget.LinearLayout(ctx);
             btnRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
@@ -771,6 +788,28 @@ public class XposedEntry implements IXposedHookLoadPackage {
             });
             btnRow.addView(bCopy, new android.widget.LinearLayout.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT, btnH));
+        } else if ("oib_island_88406".equals(beanId)) {
+            final String clipUrl = extras.getString("oib.clip_url", null);
+            btnRow = new android.widget.LinearLayout(ctx);
+            btnRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            if (clipUrl != null && !clipUrl.isEmpty()) {
+                android.widget.TextView bOpen = makeCardButton(ctx, "Открыть", 0xFF0284C7, dp, new android.view.View.OnClickListener() {
+                    @Override public void onClick(android.view.View v) {
+                        Intent oi = new Intent(NativeIslandHelper.ACTION_CLIP_OPEN).setPackage(ctx.getPackageName());
+                        oi.putExtra("clip_url", clipUrl);
+                        ctx.sendBroadcast(oi);
+                    }
+                });
+                android.widget.LinearLayout.LayoutParams lpOpen = new android.widget.LinearLayout.LayoutParams(0, btnH, 1.2f);
+                lpOpen.rightMargin = gap;
+                btnRow.addView(bOpen, lpOpen);
+            }
+            android.widget.TextView bClear = makeCardButton(ctx, "Очистить буфер", 0xFF334155, dp, new android.view.View.OnClickListener() {
+                @Override public void onClick(android.view.View v) {
+                    ctx.sendBroadcast(new Intent(NativeIslandHelper.ACTION_CLIP_CLEAR).setPackage(ctx.getPackageName()));
+                }
+            });
+            btnRow.addView(bClear, new android.widget.LinearLayout.LayoutParams(0, btnH, 1f));
         }
 
         if (btnRow != null) {
@@ -1133,7 +1172,25 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         Object built = XposedHelpers.callMethod(builder, "build");
                         ACTIVE_OIB_BEANS.put(beanId, built);
                         populateOibCardView(openCg, built, beanId);
-                        android.util.Log.i("OIB_SUPERX", "Card live-updated in-place id=" + id);
+                        try {
+                            Object newCap = XposedHelpers.callMethod(built, "getRightContent");
+                            Object newSbn = XposedHelpers.callMethod(built, "getSbn");
+                            for (String gm : new String[]{"getMainIsland", "getCardIsland"}) {
+                                Object liveBean = null;
+                                try { liveBean = XposedHelpers.callMethod(disp, gm); } catch (Throwable ignored) {}
+                                if (liveBean != null && beanId.equals(XposedHelpers.callMethod(liveBean, "getId"))) {
+                                    if (newCap != null) {
+                                        try { XposedHelpers.callMethod(liveBean, "setRightContent", newCap); }
+                                        catch (Throwable ignored) { try { XposedHelpers.setObjectField(liveBean, "rightContent", newCap); } catch (Throwable ignored2) {} }
+                                    }
+                                    if (newSbn != null) {
+                                        try { XposedHelpers.callMethod(liveBean, "setSbn", newSbn); }
+                                        catch (Throwable ignored) { try { XposedHelpers.setObjectField(liveBean, "sbn", newSbn); } catch (Throwable ignored2) {} }
+                                    }
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                        android.util.Log.i("OIB_SUPERX", "Card+capsule live-updated in-place id=" + id);
                     } else {
                         ACTIVE_OIB_BEANS.put(beanId, builder);
                         XposedHelpers.callMethod(recv, "notifyAtomIsland", builder);
@@ -2912,11 +2969,47 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         ctx = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
                     }
                     handleIncomingOtpNotification(ctx, sbn);
+                    handleIncomingDownloadNotification(ctx, sbn);
+                } catch (Throwable ignored) {}
+            }
+        };
+        XC_MethodHook removeHook = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    if (!HookPrefs.downloadIsland || activeDownloadNotifKey == null) return;
+                    if (param.args == null || param.args.length == 0) return;
+                    android.service.notification.StatusBarNotification sbn = null;
+                    for (Object a : param.args) {
+                        if (a instanceof android.service.notification.StatusBarNotification) {
+                            sbn = (android.service.notification.StatusBarNotification) a;
+                            break;
+                        }
+                    }
+                    if (sbn == null) return;
+                    String k = sbn.getKey();
+                    if (k != null && k.equals(activeDownloadNotifKey)) {
+                        activeDownloadNotifKey = null;
+                        Context ctx = param.thisObject instanceof Context ? (Context) param.thisObject : null;
+                        if (ctx == null) {
+                            ctx = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+                        }
+                        if (ctx != null) {
+                            if (islandClassLoader != null) {
+                                NativeIslandHelper.endDownloadIsland(ctx);
+                            } else {
+                                Intent fi = new Intent(ACTION_SHOW_DOWNLOAD_IPC).setPackage("com.vivo.systemuiplugin");
+                                fi.putExtra("dl_end", true);
+                                ctx.sendBroadcast(fi);
+                            }
+                        }
+                    }
                 } catch (Throwable ignored) {}
             }
         };
         try {
             XposedBridge.hookAllMethods(android.service.notification.NotificationListenerService.class, "onNotificationPosted", otpHook);
+            XposedBridge.hookAllMethods(android.service.notification.NotificationListenerService.class, "onNotificationRemoved", removeHook);
         } catch (Throwable ignored) {}
         String[] extraListeners = new String[]{
                 "com.vivo.systemuiplugin.superx.SuperXNotificationListener",
@@ -2929,6 +3022,85 @@ public class XposedEntry implements IXposedHookLoadPackage {
                 if (c == null) continue;
                 String mName = cn.endsWith("SuperXUtils") ? "isSuperXNotification" : "onNotificationPosted";
                 XposedBridge.hookAllMethods(c, mName, otpHook);
+                if (!cn.endsWith("SuperXUtils")) {
+                    try { XposedBridge.hookAllMethods(c, "onNotificationRemoved", removeHook); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private static final String ACTION_SHOW_DOWNLOAD_IPC = "com.custom.originislandbeautifier.SHOW_DOWNLOAD_IPC";
+    private static volatile String activeDownloadNotifKey = null;
+    private static volatile long lastDownloadUpdateMs = 0L;
+    private static volatile int lastDownloadPct = -1;
+    private static volatile String lastTwsAddr = null;
+    private static volatile String lastTwsName = null;
+    private static volatile long lastTwsConnectedMs = 0L;
+    private static volatile String lastClipText = "";
+    private static volatile long lastClipMs = 0L;
+    private static volatile long lastChargeWattUpdateMs = 0L;
+    private static volatile Runnable chargeWattPollTask = null;
+
+    private static void handleIncomingDownloadNotification(final Context ctx, android.service.notification.StatusBarNotification sbn) {
+        if (ctx == null || sbn == null) return;
+        HookPrefs.ensureInit(ctx);
+        if (!HookPrefs.downloadIsland) return;
+        String pkg = sbn.getPackageName();
+        if ("com.vivo.systemuiplugin".equals(pkg) || "com.custom.originislandbeautifier".equals(pkg)) return;
+        Notification notif = sbn.getNotification();
+        if (notif == null || notif.extras == null) return;
+        android.os.Bundle ex = notif.extras;
+        int max = ex.getInt(Notification.EXTRA_PROGRESS_MAX, 0);
+        int prog = ex.getInt(Notification.EXTRA_PROGRESS, -1);
+        boolean indet = ex.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false);
+        if (max <= 0 || prog < 0 || indet) return;
+
+        CharSequence tCs = ex.getCharSequence(Notification.EXTRA_TITLE);
+        CharSequence subCs = ex.getCharSequence(Notification.EXTRA_TEXT);
+        String title = tCs != null ? tCs.toString().trim() : "";
+        String sub = subCs != null ? subCs.toString().trim() : "";
+        String combined = (title + " " + sub).toLowerCase(java.util.Locale.ROOT);
+
+        boolean isKnownDlPkg = "com.android.providers.downloads".equals(pkg)
+                || "com.android.chrome".equals(pkg)
+                || "com.yandex.browser".equals(pkg)
+                || "com.vivo.browser".equals(pkg)
+                || "com.android.vending".equals(pkg)
+                || "org.telegram.messenger".equals(pkg)
+                || "org.thunderdog.challegram".equals(pkg)
+                || "org.mozilla.firefox".equals(pkg)
+                || "com.dv.adm".equals(pkg)
+                || "idm.internet.download.manager".equals(pkg);
+        boolean hasDlWord = combined.contains("скач") || combined.contains("загруз")
+                || combined.contains("download") || combined.contains("saving")
+                || combined.contains("установ") || combined.contains("обновл")
+                || combined.contains(".apk") || combined.contains(".zip")
+                || combined.contains(".mp4") || combined.contains(".pdf");
+        if (!isKnownDlPkg && !hasDlWord) return;
+
+        int pct = Math.max(0, Math.min(100, Math.round((prog * 100f) / max)));
+        long now = SystemClock.uptimeMillis();
+        String key = sbn.getKey();
+        if (key != null && key.equals(activeDownloadNotifKey)
+                && pct < 100 && Math.abs(pct - lastDownloadPct) < 2 && (now - lastDownloadUpdateMs) < 400L) {
+            return;
+        }
+        activeDownloadNotifKey = pct >= 100 ? null : key;
+        lastDownloadPct = pct;
+        lastDownloadUpdateMs = now;
+
+        final String fTitle = title.isEmpty() ? "Загрузка файла" : title;
+        final String fSub = sub;
+        final int fPct = pct;
+        if (islandClassLoader != null) {
+            NativeIslandHelper.showDownloadIsland(ctx, fTitle, fPct, fSub);
+        } else {
+            try {
+                Intent fi = new Intent(ACTION_SHOW_DOWNLOAD_IPC).setPackage("com.vivo.systemuiplugin");
+                fi.putExtra("dl_title", fTitle);
+                fi.putExtra("dl_sub", fSub);
+                fi.putExtra("dl_pct", fPct);
+                ctx.sendBroadcast(fi);
             } catch (Throwable ignored) {}
         }
     }
@@ -2986,12 +3158,16 @@ public class XposedEntry implements IXposedHookLoadPackage {
                 sysFilter.addAction(Intent.ACTION_BATTERY_CHANGED);
                 sysFilter.addAction(Intent.ACTION_POWER_CONNECTED);
                 sysFilter.addAction(Intent.ACTION_POWER_DISCONNECTED);
-sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
+                sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
+                sysFilter.addAction("android.bluetooth.device.action.BATTERY_LEVEL_CHANGED");
                 sysFilter.addAction(NativeIslandHelper.ACTION_TORCH_DEC);
                 sysFilter.addAction(NativeIslandHelper.ACTION_TORCH_INC);
                 sysFilter.addAction(NativeIslandHelper.ACTION_TORCH_OFF);
                 sysFilter.addAction(NativeIslandHelper.ACTION_COPY_OTP);
+                sysFilter.addAction(NativeIslandHelper.ACTION_CLIP_CLEAR);
+                sysFilter.addAction(NativeIslandHelper.ACTION_CLIP_OPEN);
                 sysFilter.addAction(ACTION_SHOW_OTP_IPC);
+                sysFilter.addAction(ACTION_SHOW_DOWNLOAD_IPC);
                 BroadcastReceiver sysBr = new BroadcastReceiver() {
                     @Override
                     public void onReceive(Context context, Intent intent) {
@@ -3007,11 +3183,19 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                             int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
                             if (scale > 0) batteryLevel = (float) lvl / (float) scale;
                             int pct = Math.max(0, Math.min(100, Math.round(batteryLevel * 100f)));
-                            
+                            if (HookPrefs.chargeWattIsland && isCharging) {
+                                updateChargeWattIsland(context, intent, pct);
+                            } else if (!isCharging || !HookPrefs.chargeWattIsland) {
+                                stopChargeWattMonitor(context);
+                            }
                         } else if (Intent.ACTION_POWER_CONNECTED.equals(act)) {
                             isCharging = true;
+                            if (HookPrefs.chargeWattIsland) {
+                                startChargeWattMonitor(context);
+                            }
                         } else if (Intent.ACTION_POWER_DISCONNECTED.equals(act)) {
                             isCharging = false;
+                            stopChargeWattMonitor(context);
                         } else if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(act)) {
                             if (!HookPrefs.twsPopup) return;
                             BluetoothDevice dev = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
@@ -3021,17 +3205,46 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                                     int bat = intent.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL", -1);
                                     if (bat < 0) { try { Object bl = XposedHelpers.callMethod(dev, "getBatteryLevel"); if (bl instanceof Integer && (Integer) bl >= 0) bat = (Integer) bl; } catch (Throwable ignored) {} }
                                     if (name != null && !name.isEmpty()) {
+                                        lastTwsName = name;
+                                        lastTwsAddr = dev.getAddress();
+                                        lastTwsConnectedMs = SystemClock.uptimeMillis();
                                         NativeIslandHelper.showTwsIsland(context, name, bat);
                                     }
                                 } catch (SecurityException ignored) {}
                             }
+                        } else if ("android.bluetooth.device.action.BATTERY_LEVEL_CHANGED".equals(act)) {
+                            if (!HookPrefs.twsPopup) return;
+                            BluetoothDevice dev = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+                            int bat = intent.getIntExtra("android.bluetooth.device.extra.BATTERY_LEVEL", -1);
+                            if (dev != null && bat >= 0) {
+                                try {
+                                    String addr = dev.getAddress();
+                                    if (lastTwsAddr != null && lastTwsAddr.equals(addr)
+                                            && (SystemClock.uptimeMillis() - lastTwsConnectedMs) < 20000L) {
+                                        String nm = dev.getName();
+                                        if (nm == null || nm.isEmpty()) nm = lastTwsName;
+                                        if (nm != null && !nm.isEmpty()) {
+                                            NativeIslandHelper.showTwsIsland(context, nm, bat);
+                                        }
+                                    }
+                                } catch (SecurityException ignored) {}
+                            }
                         } else if (NativeIslandHelper.ACTION_TORCH_OFF.equals(act)) {
+                            torchActive = false;
                             try {
                                 CameraManager cm = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
-                                if (cm != null && lastTorchCamId != null) {
-                                    cm.setTorchMode(lastTorchCamId, false);
+                                if (cm != null) {
+                                    String camId = lastTorchCamId;
+                                    if (camId == null) {
+                                        for (String cid : cm.getCameraIdList()) {
+                                            Boolean hf = cm.getCameraCharacteristics(cid).get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                                            if (Boolean.TRUE.equals(hf)) { camId = cid; break; }
+                                        }
+                                    }
+                                    if (camId != null) cm.setTorchMode(camId, false);
                                 }
                             } catch (Throwable ignored) {}
+                            NativeIslandHelper.endTorchIsland(context);
                         } else if (NativeIslandHelper.ACTION_TORCH_INC.equals(act) || NativeIslandHelper.ACTION_TORCH_DEC.equals(act)) {
                             if (Build.VERSION.SDK_INT >= 33 && lastTorchCamId != null && torchMaxLevel > 1) {
                                 try {
@@ -3056,9 +3269,40 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                             if (code == null || code.isEmpty()) code = intent.getStringExtra("data");
                             if (code != null && !code.isEmpty()) {
                                 try {
+                                    lastOtpCopiedMs = SystemClock.uptimeMillis();
                                     ClipboardManager clp = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
                                     if (clp != null) clp.setPrimaryClip(ClipData.newPlainText("OTP", code));
                                 } catch (Throwable ignored) {}
+                            }
+                        } else if (NativeIslandHelper.ACTION_CLIP_CLEAR.equals(act)) {
+                            try {
+                                ClipboardManager clp = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                                if (clp != null) {
+                                    if (Build.VERSION.SDK_INT >= 28) clp.clearPrimaryClip();
+                                    else clp.setPrimaryClip(ClipData.newPlainText("", ""));
+                                }
+                            } catch (Throwable ignored) {}
+                            NativeIslandHelper.endClipboardIsland(context);
+                        } else if (NativeIslandHelper.ACTION_CLIP_OPEN.equals(act)) {
+                            String url = intent.getStringExtra("clip_url");
+                            if (url != null && !url.isEmpty()) {
+                                try {
+                                    Intent vi = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                                    vi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                    context.startActivity(vi);
+                                } catch (Throwable ignored) {}
+                            }
+                            NativeIslandHelper.endClipboardIsland(context);
+                        } else if (ACTION_SHOW_DOWNLOAD_IPC.equals(act)) {
+                            if (intent.getBooleanExtra("dl_end", false)) {
+                                NativeIslandHelper.endDownloadIsland(context);
+                            } else {
+                                NativeIslandHelper.showDownloadIsland(
+                                        context,
+                                        intent.getStringExtra("dl_title"),
+                                        intent.getIntExtra("dl_pct", 0),
+                                        intent.getStringExtra("dl_sub")
+                                );
                             }
                         }
                     }
@@ -3069,7 +3313,120 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                     appCtx.registerReceiver(sysBr, sysFilter);
                 }
             } catch (Throwable ignored) {}
+
+            try {
+                final ClipboardManager clp = (ClipboardManager) appCtx.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clp != null) {
+                    clp.addPrimaryClipChangedListener(new ClipboardManager.OnPrimaryClipChangedListener() {
+                        @Override
+                        public void onPrimaryClipChanged() {
+                            try {
+                                HookPrefs.ensureInit(appCtx);
+                                if (!HookPrefs.clipboardIsland) return;
+                                long now = SystemClock.uptimeMillis();
+                                if (now - lastOtpCopiedMs < 2500L) return;
+                                if (!clp.hasPrimaryClip()) return;
+                                ClipData cd = clp.getPrimaryClip();
+                                if (cd == null || cd.getItemCount() == 0) return;
+                                android.content.ClipDescription desc = cd.getDescription();
+                                if (desc != null) {
+                                    CharSequence lbl = desc.getLabel();
+                                    if (lbl != null && "OTP".equalsIgnoreCase(lbl.toString())) return;
+                                    android.os.PersistableBundle ex = desc.getExtras();
+                                    if (ex != null && ex.getBoolean("android.content.extra.IS_SENSITIVE", false)) return;
+                                }
+                                CharSequence cs = cd.getItemAt(0).coerceToText(appCtx);
+                                if (cs == null) return;
+                                String raw = cs.toString().trim();
+                                if (raw.isEmpty()) return;
+                                if (raw.equals(lastClipText) && (now - lastClipMs) < 2500L) return;
+                                lastClipText = raw;
+                                lastClipMs = now;
+
+                                String clean = raw.replaceAll("\\s+", " ").trim();
+                                String openUrl = null;
+                                String badge = "Текст";
+                                String lower = clean.toLowerCase(java.util.Locale.ROOT);
+                                if (lower.startsWith("http://") || lower.startsWith("https://")) {
+                                    openUrl = clean.split("\\s+")[0];
+                                    badge = "Ссылка";
+                                } else if (lower.startsWith("www.") && !clean.contains(" ")) {
+                                    openUrl = "https://" + clean;
+                                    badge = "Ссылка";
+                                } else if (clean.matches("^\\+?[0-9\\s\\-()]{7,18}$")) {
+                                    String digits = clean.replaceAll("[^+0-9]", "");
+                                    if (digits.length() >= 7) {
+                                        openUrl = "tel:" + digits;
+                                        badge = "Номер";
+                                    }
+                                }
+                                String preview = clean.length() > 96 ? (clean.substring(0, 95) + "…") : clean;
+                                NativeIslandHelper.showClipboardIsland(appCtx, preview, badge, openUrl);
+                            } catch (Throwable ignored) {}
+                        }
+                    });
+                }
+            } catch (Throwable ignored) {}
         }
+    }
+
+    private static void updateChargeWattIsland(Context ctx, Intent batIntent, int pct) {
+        if (ctx == null || !HookPrefs.chargeWattIsland || !isCharging) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - lastChargeWattUpdateMs < 1400L) return;
+        lastChargeWattUpdateMs = now;
+        try {
+            int voltageMv = batIntent != null ? batIntent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 4000) : 4000;
+            if (voltageMv > 0 && voltageMv < 100) voltageMv *= 1000;
+            if (voltageMv <= 0) voltageMv = 4000;
+            float tempC = batIntent != null ? (batIntent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 300) / 10f) : 30f;
+            int ma = 0;
+            BatteryManager bm = (BatteryManager) ctx.getSystemService(Context.BATTERY_SERVICE);
+            if (bm != null) {
+                int rawCur = Math.abs(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW));
+                if (rawCur > 25000) ma = Math.round(rawCur / 1000f);
+                else ma = rawCur;
+            }
+            float watts = (voltageMv / 1000f) * (ma / 1000f);
+            boolean fast = watts >= 14f || ma >= 2800;
+            NativeIslandHelper.showChargeWattIsland(ctx, pct, watts, ma, tempC, fast);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void startChargeWattMonitor(final Context ctx) {
+        if (ctx == null) return;
+        stopChargeWattMonitor(null);
+        final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+        final Handler h = new Handler(Looper.getMainLooper());
+        Runnable task = new Runnable() {
+            @Override public void run() {
+                if (!isCharging || !HookPrefs.chargeWattIsland) {
+                    stopChargeWattMonitor(appCtx);
+                    return;
+                }
+                try {
+                    Intent bi = appCtx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                    if (bi != null) {
+                        int lvl = bi.getIntExtra(BatteryManager.EXTRA_LEVEL, 0);
+                        int scale = bi.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                        int pct = scale > 0 ? Math.max(0, Math.min(100, Math.round((lvl * 100f) / scale))) : 0;
+                        lastChargeWattUpdateMs = 0L;
+                        updateChargeWattIsland(appCtx, bi, pct);
+                    }
+                } catch (Throwable ignored) {}
+                if (chargeWattPollTask == this) {
+                    h.postDelayed(this, 2500L);
+                }
+            }
+        };
+        chargeWattPollTask = task;
+        h.postDelayed(task, 500L);
+    }
+
+    private static void stopChargeWattMonitor(Context ctx) {
+        chargeWattPollTask = null;
+        lastChargeWattUpdateMs = 0L;
+        if (ctx != null) NativeIslandHelper.endChargeWattIsland(ctx);
     }
 
     private static boolean isInsideExpandedCapsule(View v) {
@@ -4589,6 +4946,17 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                             });
                 } catch (Throwable ignored) {}
 
+                // Animated Cover Mesh Gradient in Origin Player panels
+                try {
+                    XposedHelpers.findAndHookMethod(pCls, "dispatchDraw", android.graphics.Canvas.class, new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            if (!HookPrefs.mixMeshGradient) return;
+                            if (!(param.thisObject instanceof View) || !(param.args[0] instanceof android.graphics.Canvas)) return;
+                            drawMixMeshGradient((View) param.thisObject, (android.graphics.Canvas) param.args[0]);
+                        }
+                    });
+                } catch (Throwable ignored) {}
+
                 // Universal Repeat One (⇄) for Yandex Music & all players
                 try {
                     XposedHelpers.findAndHookMethod(pCls, "onLoopModeIconClicked", boolean.class, new XC_MethodHook() {
@@ -4657,6 +5025,18 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                             param.args[0] = Math.max(0L, rawPos + 45L + off);
                         } catch (Throwable ignored) {}
                     }
+
+                    @Override protected void afterHookedMethod(MethodHookParam param) {
+                        if (!HookPrefs.mixKaraoke) return;
+                        try {
+                            Object helper = param.thisObject;
+                            Context ctx = (Context) XposedHelpers.getObjectField(helper, "i");
+                            Object lvObj = XposedHelpers.getObjectField(helper, "f");
+                            if (ctx != null && lvObj instanceof ViewGroup) {
+                                scheduleMixKaraokeTick((ViewGroup) lvObj, ctx);
+                            }
+                        } catch (Throwable ignored) {}
+                    }
                 });
             }
 
@@ -4684,6 +5064,183 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                         });
             }
         } catch (Throwable ignored) {}
+    }
+
+    private static volatile String lastMixMeshTrackKey = "";
+    private static volatile int mixMeshColor1 = 0xFF60A5FA;
+    private static volatile int mixMeshColor2 = 0xFFA78BFA;
+    private static volatile Paint mixMeshPaint = null;
+    private static volatile android.graphics.Path mixMeshClipPath = null;
+    private static volatile android.graphics.RectF mixMeshRect = null;
+    private static final java.util.WeakHashMap<ViewGroup, Boolean> MIX_KARAOKE_TICKING = new java.util.WeakHashMap<>();
+
+    private static void drawMixMeshGradient(View v, android.graphics.Canvas canvas) {
+        try {
+            int w = v.getWidth();
+            int h = v.getHeight();
+            if (w <= 40 || h <= 40) return;
+            Context ctx = v.getContext();
+            if (ctx == null) return;
+            HookPrefs.ensureInit(ctx);
+            if (!HookPrefs.mixMeshGradient) return;
+
+            String tKey = MediaTracker.getTrackKey(ctx);
+            if (tKey != null && !tKey.isEmpty() && !tKey.equals(lastMixMeshTrackKey)) {
+                lastMixMeshTrackKey = tKey;
+                try {
+                    android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
+                    android.media.MediaMetadata md = mc != null ? mc.getMetadata() : null;
+                    android.graphics.Bitmap bmp = md != null ? md.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART) : null;
+                    if (bmp == null && md != null) bmp = md.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART);
+                    if (bmp != null && !bmp.isRecycled()) {
+                        ColorUtils.updateFromDrawable(new android.graphics.drawable.BitmapDrawable(ctx.getResources(), bmp));
+                    }
+                } catch (Throwable ignored) {}
+                mixMeshColor1 = ColorUtils.currentAccentColor;
+                mixMeshColor2 = ColorUtils.secondaryAccentColor;
+            }
+
+            if (mixMeshPaint == null) {
+                mixMeshPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                mixMeshPaint.setStyle(Paint.Style.FILL);
+            }
+            if (mixMeshClipPath == null) mixMeshClipPath = new android.graphics.Path();
+            if (mixMeshRect == null) mixMeshRect = new android.graphics.RectF();
+
+            float dp = ctx.getResources().getDisplayMetrics().density;
+            float rad = 24f * dp;
+            mixMeshRect.set(0f, 0f, w, h);
+            mixMeshClipPath.reset();
+            mixMeshClipPath.addRoundRect(mixMeshRect, rad, rad, android.graphics.Path.Direction.CW);
+
+            float t = SystemClock.uptimeMillis() * 0.00055f;
+            float cx1 = w * (0.28f + 0.20f * (float) Math.sin(t));
+            float cy1 = h * (0.30f + 0.18f * (float) Math.cos(t * 0.83f));
+            float cx2 = w * (0.74f + 0.18f * (float) Math.cos(t * 0.71f));
+            float cy2 = h * (0.68f + 0.20f * (float) Math.sin(t * 0.91f));
+            float cx3 = w * (0.50f + 0.24f * (float) Math.sin(t * 0.57f + 1.8f));
+            float cy3 = h * (0.48f + 0.22f * (float) Math.cos(t * 0.63f + 0.9f));
+            float r1 = Math.max(w, h) * 0.72f;
+            float r2 = Math.max(w, h) * 0.66f;
+            float r3 = Math.max(w, h) * 0.54f;
+
+            int c1 = ColorUtils.withAlpha(mixMeshColor1, 92);
+            int c2 = ColorUtils.withAlpha(mixMeshColor2, 82);
+            int c3 = ColorUtils.withAlpha(mixMeshColor1, 56);
+
+            int sc = canvas.save();
+            canvas.clipPath(mixMeshClipPath);
+            mixMeshPaint.setShader(new android.graphics.RadialGradient(cx1, cy1, r1, c1, 0x00000000, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, w, h, mixMeshPaint);
+            mixMeshPaint.setShader(new android.graphics.RadialGradient(cx2, cy2, r2, c2, 0x00000000, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, w, h, mixMeshPaint);
+            mixMeshPaint.setShader(new android.graphics.RadialGradient(cx3, cy3, r3, c3, 0x00000000, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, w, h, mixMeshPaint);
+            mixMeshPaint.setShader(null);
+            canvas.restoreToCount(sc);
+
+            if (v.isShown() && MediaTracker.isPlaying(ctx)) {
+                v.postInvalidateDelayed(33L);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void scheduleMixKaraokeTick(final ViewGroup lyricView, final Context ctx) {
+        if (lyricView == null || ctx == null) return;
+        applyMixKaraokeFrame(lyricView, ctx);
+        synchronized (MIX_KARAOKE_TICKING) {
+            if (Boolean.TRUE.equals(MIX_KARAOKE_TICKING.get(lyricView))) return;
+            MIX_KARAOKE_TICKING.put(lyricView, Boolean.TRUE);
+        }
+        final Runnable ticker = new Runnable() {
+            @Override public void run() {
+                if (!HookPrefs.mixKaraoke || !lyricView.isAttachedToWindow() || !lyricView.isShown() || !MediaTracker.isPlaying(ctx)) {
+                    synchronized (MIX_KARAOKE_TICKING) { MIX_KARAOKE_TICKING.remove(lyricView); }
+                    return;
+                }
+                applyMixKaraokeFrame(lyricView, ctx);
+                lyricView.postDelayed(this, 33L);
+            }
+        };
+        lyricView.postDelayed(ticker, 33L);
+    }
+
+    private static void applyMixKaraokeFrame(ViewGroup lyricView, Context ctx) {
+        try {
+            LyricsManager.LyricState st = LyricsManager.getCurrentState(ctx);
+            if (st == null || st.text == null || st.text.trim().isEmpty()) return;
+            String targetNorm = st.text.trim().replaceAll("\\s+", " ");
+            android.widget.TextView matchTv = findMatchingLyricTextView(lyricView, targetNorm);
+            if (matchTv == null) return;
+
+            String fullLine = matchTv.getText() != null ? matchTv.getText().toString() : "";
+            if (fullLine.isEmpty()) return;
+            String[] words = st.words;
+            if (words == null || words.length == 0) return;
+
+            int active = Math.max(0, Math.min(words.length - 1, st.activeWordIdx));
+            float wp = Math.max(0f, Math.min(1f, st.wordProgress));
+            float d = ctx.getResources().getDisplayMetrics().density;
+            float floatWave = (float) Math.sin(wp * Math.PI);
+            android.text.Layout layout = matchTv.getLayout();
+
+            android.text.SpannableStringBuilder ssb = new android.text.SpannableStringBuilder(fullLine);
+            int cursor = 0;
+            for (int i = 0; i < words.length; i++) {
+                String w = words[i];
+                if (w == null || w.isEmpty()) continue;
+                int sIdx = fullLine.indexOf(w, cursor);
+                if (sIdx < 0) continue;
+                int eIdx = sIdx + w.length();
+                cursor = eIdx;
+                if (i < active) {
+                    ssb.setSpan(new KaraokeLiftGlowSpan(0xF2FFFFFF, 0f, 0f, 0), sIdx, eIdx, 33);
+                } else if (i == active) {
+                    float x0 = 0f, x1 = 0f;
+                    boolean sameVisualLine = false;
+                    if (layout != null && eIdx <= fullLine.length()) {
+                        int l0 = layout.getLineForOffset(sIdx);
+                        int l1 = layout.getLineForOffset(Math.max(sIdx, eIdx - 1));
+                        if (l0 == l1) {
+                            x0 = layout.getPrimaryHorizontal(sIdx);
+                            x1 = layout.getPrimaryHorizontal(eIdx);
+                            sameVisualLine = x1 > x0;
+                        }
+                    }
+                    float shift = -1.5f * d * floatWave;
+                    int glowA = Math.round(130f * (0.45f + 0.55f * floatWave));
+                    int halo = (glowA << 24) | (ColorUtils.currentAccentColor & 0x00FFFFFF);
+                    if (sameVisualLine) {
+                        ssb.setSpan(new KaraokeSweepSpan(x0, x1, wp, 0xFFFFFFFF, 0x60FFFFFF, shift, 5.2f * d, halo), sIdx, eIdx, 33);
+                    } else {
+                        int a = Math.max(96, Math.min(255, Math.round(96f + 159f * wp)));
+                        ssb.setSpan(new KaraokeLiftGlowSpan((a << 24) | 0xFFFFFF, shift, 4.5f * d, halo), sIdx, eIdx, 33);
+                    }
+                } else {
+                    ssb.setSpan(new KaraokeLiftGlowSpan(0x60FFFFFF, 0f, 0f, 0), sIdx, eIdx, 33);
+                }
+            }
+            matchTv.setText(ssb, android.widget.TextView.BufferType.SPANNABLE);
+        } catch (Throwable ignored) {}
+    }
+
+    private static android.widget.TextView findMatchingLyricTextView(ViewGroup root, String normTarget) {
+        if (root == null || normTarget == null) return null;
+        int n = root.getChildCount();
+        for (int i = 0; i < n; i++) {
+            View c = root.getChildAt(i);
+            if (c instanceof android.widget.TextView) {
+                CharSequence t = ((android.widget.TextView) c).getText();
+                if (t != null) {
+                    String s = t.toString().trim().replaceAll("\\s+", " ");
+                    if (s.equalsIgnoreCase(normTarget)) return (android.widget.TextView) c;
+                }
+            } else if (c instanceof ViewGroup) {
+                android.widget.TextView found = findMatchingLyricTextView((ViewGroup) c, normTarget);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
 }

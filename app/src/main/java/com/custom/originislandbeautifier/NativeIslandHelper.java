@@ -35,6 +35,8 @@ public final class NativeIslandHelper {
     public static final String ACTION_TORCH_INC = "com.custom.originislandbeautifier.TORCH_INC";
     public static final String ACTION_TORCH_OFF = "com.custom.originislandbeautifier.TORCH_OFF";
     public static final String ACTION_COPY_OTP = "com.custom.originislandbeautifier.COPY_OTP";
+    public static final String ACTION_CLIP_CLEAR = "com.custom.originislandbeautifier.CLIP_CLEAR";
+    public static final String ACTION_CLIP_OPEN = "com.custom.originislandbeautifier.CLIP_OPEN";
     public static final String ACTION_NOOP = "com.custom.originislandbeautifier.NOOP";
 
     public static final int ID_TORCH = 88401;
@@ -42,6 +44,9 @@ public final class NativeIslandHelper {
     public static final int ID_VOLUME = 88403;
     public static final int ID_OTP = 88404;
     public static final int ID_CHARGE = 88405;
+    public static final int ID_CLIPBOARD = 88406;
+    public static final int ID_DOWNLOAD = 88407;
+    public static final int ID_CHARGE_WATT = 88408;
 
     private static final String CHANNEL_ID = "oib_native_island_v3";
     private static volatile Handler mainHandler = null;
@@ -271,17 +276,18 @@ public final class NativeIslandHelper {
                     if (nm == null) return;
                     ensureChannel(nm);
 
-                    String content = batteryPct >= 0 ? ("Подключено • Заряд " + batteryPct + "%") : "Подключено";
-                    String shortName = name.trim();
-                    if (shortName.length() > 10) shortName = shortName.substring(0, 9) + "…";
-                    String capText = batteryPct >= 0 ? (batteryPct + "%") : (shortName.isEmpty() ? "Подкл." : shortName);
+                    String cleanName = name.trim();
+                    if (cleanName.isEmpty()) cleanName = "Bluetooth";
+                    boolean isUpdate = Boolean.TRUE.equals(ACTIVE_IDS.get(ID_TWS));
+                    String content = batteryPct >= 0 ? ("Подключено • Заряд " + batteryPct + "%") : "Подключено • Bluetooth";
+                    String capText = batteryPct >= 0 ? (batteryPct + "%") : "BT";
                     Icon icon = makeGlyphIcon("♫", 0xFF38BDF8);
 
                     Bundle b = buildSuperXExtras(
                             ctx,
-                            0,
+                            isUpdate ? 1 : 0,
                             "CAR_STATE",
-                            name,
+                            cleanName,
                             content,
                             capText,
                             0xFF0284C7,
@@ -429,6 +435,204 @@ public final class NativeIslandHelper {
         });
     }
 
+    public static void showClipboardIsland(final Context ctx, final String preview, final String kindBadge, final String openUrl) {
+        if (ctx == null || preview == null || preview.isEmpty()) return;
+        Handler h = getMainHandler();
+        if (h == null) return;
+        h.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm == null) return;
+                    ensureChannel(nm);
+
+                    boolean isUrl = openUrl != null && (openUrl.startsWith("http://") || openUrl.startsWith("https://"));
+                    boolean isTel = openUrl != null && openUrl.startsWith("tel:");
+                    String title = isUrl ? "Ссылка скопирована" : (isTel ? "Номер скопирован" : "Буфер обмена");
+                    String capText = (kindBadge != null && !kindBadge.isEmpty()) ? kindBadge : (isUrl ? "URL" : (isTel ? "Тел." : "Текст"));
+                    int accent = isUrl ? 0xFF38BDF8 : (isTel ? 0xFF10B981 : 0xFFA78BFA);
+                    int cardBg = isUrl ? 0xFF0C1929 : (isTel ? 0xFF062016 : 0xFF1B1429);
+                    Icon icon = makeGlyphIcon(isUrl ? "↗" : (isTel ? "☎" : "⎘"), accent);
+
+                    Bundle b = buildSuperXExtras(
+                            ctx,
+                            Boolean.TRUE.equals(ACTIVE_IDS.get(ID_CLIPBOARD)) ? 1 : 0,
+                            "CAR_STATE",
+                            title,
+                            preview,
+                            capText,
+                            accent,
+                            cardBg,
+                            icon,
+                            -1,
+                            ACTION_NOOP,
+                            null,
+                            false,
+                            7,
+                            null
+                    );
+                    if (openUrl != null && !openUrl.isEmpty()) {
+                        b.putString("oib.clip_url", openUrl);
+                    }
+
+                    Notification.Builder nb = new Notification.Builder(ctx, CHANNEL_ID)
+                            .setSmallIcon(icon)
+                            .setLargeIcon(icon)
+                            .setContentTitle(title)
+                            .setContentText(preview)
+                            .setOngoing(false)
+                            .setAutoCancel(true)
+                            .setOnlyAlertOnce(true)
+                            .setColor(accent)
+                            .setVisibility(Notification.VISIBILITY_PUBLIC)
+                            .setContentIntent(makePendingBroadcast(ctx, 206, ACTION_NOOP, null))
+                            .addExtras(b);
+
+                    dispatchPost(ctx, nm, ID_CLIPBOARD, b, nb.build());
+                    ACTIVE_IDS.put(ID_CLIPBOARD, Boolean.TRUE);
+                    scheduleEnd(ctx, ID_CLIPBOARD, "CAR_STATE", 6500L);
+                } catch (Throwable t) { Log.e("OIB_SUPERX", "Error: " + t); }
+            }
+        });
+    }
+
+    public static void endClipboardIsland(Context ctx) {
+        endIsland(ctx, ID_CLIPBOARD, "CAR_STATE");
+    }
+
+    public static void showDownloadIsland(final Context ctx, final String title, final int pct, final String subText) {
+        if (ctx == null) return;
+        Handler h = getMainHandler();
+        if (h == null) return;
+        h.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm == null) return;
+                    ensureChannel(nm);
+
+                    int clamped = Math.max(0, Math.min(100, pct));
+                    boolean isDone = clamped >= 100;
+                    boolean isUpdate = Boolean.TRUE.equals(ACTIVE_IDS.get(ID_DOWNLOAD));
+                    String cleanTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : "Загрузка файла";
+                    String content = isDone
+                            ? "Загрузка завершена"
+                            : ((subText != null && !subText.trim().isEmpty()) ? subText.trim() : ("Загрузка • " + clamped + "%"));
+                    int accent = isDone ? 0xFF10B981 : 0xFF3B82F6;
+                    Icon icon = makeGlyphIcon(isDone ? "✓" : "↓", accent);
+
+                    Bundle b = buildSuperXExtras(
+                            ctx,
+                            isUpdate ? 1 : 0,
+                            "CAR_STATE",
+                            cleanTitle,
+                            content,
+                            clamped + "%",
+                            accent,
+                            0xFF0C1829,
+                            icon,
+                            clamped,
+                            ACTION_NOOP,
+                            null,
+                            !isDone,
+                            isDone ? 3 : 20,
+                            null
+                    );
+
+                    Notification.Builder nb = new Notification.Builder(ctx, CHANNEL_ID)
+                            .setSmallIcon(icon)
+                            .setLargeIcon(icon)
+                            .setContentTitle(cleanTitle)
+                            .setContentText(content)
+                            .setProgress(100, clamped, false)
+                            .setOngoing(!isDone)
+                            .setAutoCancel(isDone)
+                            .setOnlyAlertOnce(true)
+                            .setColor(accent)
+                            .setVisibility(Notification.VISIBILITY_PUBLIC)
+                            .setContentIntent(makePendingBroadcast(ctx, 207, ACTION_NOOP, null))
+                            .addExtras(b);
+
+                    dispatchPost(ctx, nm, ID_DOWNLOAD, b, nb.build());
+                    ACTIVE_IDS.put(ID_DOWNLOAD, Boolean.TRUE);
+                    scheduleEnd(ctx, ID_DOWNLOAD, "CAR_STATE", isDone ? 2500L : 14000L);
+                } catch (Throwable t) { Log.e("OIB_SUPERX", "Error: " + t); }
+            }
+        });
+    }
+
+    public static void endDownloadIsland(Context ctx) {
+        endIsland(ctx, ID_DOWNLOAD, "CAR_STATE");
+    }
+
+    public static void showChargeWattIsland(final Context ctx, final int pct, final float watts, final int ma, final float tempC, final boolean fastCharge) {
+        if (ctx == null) return;
+        Handler h = getMainHandler();
+        if (h == null) return;
+        h.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm == null) return;
+                    ensureChannel(nm);
+
+                    boolean isUpdate = Boolean.TRUE.equals(ACTIVE_IDS.get(ID_CHARGE_WATT));
+                    int clamped = Math.max(0, Math.min(100, pct));
+                    String title = clamped >= 100 ? "Полностью заряжен"
+                            : (watts >= 25f ? "FlashCharge" : (fastCharge ? "Быстрая зарядка" : "Зарядка"));
+                    String content = watts >= 0.4f
+                            ? String.format(java.util.Locale.US, "%.1f Вт • %d мА • %.1f°C • %d%%", watts, ma, tempC, clamped)
+                            : String.format(java.util.Locale.US, "%d%% • %.1f°C", clamped, tempC);
+                    String capText = (watts >= 1.0f && clamped < 100) ? (Math.round(watts) + " Вт") : (clamped + "%");
+                    int accent = watts >= 25f ? 0xFF06B6D4 : (fastCharge ? 0xFF10B981 : 0xFF22C55E);
+                    Icon icon = makeGlyphIcon("⚡", accent);
+
+                    Bundle b = buildSuperXExtras(
+                            ctx,
+                            isUpdate ? 1 : 0,
+                            "CAR_STATE",
+                            title,
+                            content,
+                            capText,
+                            accent,
+                            0xFF062016,
+                            icon,
+                            clamped,
+                            ACTION_NOOP,
+                            null,
+                            true,
+                            7200,
+                            null
+                    );
+
+                    Notification.Builder nb = new Notification.Builder(ctx, CHANNEL_ID)
+                            .setSmallIcon(icon)
+                            .setLargeIcon(icon)
+                            .setContentTitle(title)
+                            .setContentText(content)
+                            .setOngoing(true)
+                            .setAutoCancel(false)
+                            .setOnlyAlertOnce(true)
+                            .setColor(accent)
+                            .setCategory(Notification.CATEGORY_STATUS)
+                            .setVisibility(Notification.VISIBILITY_PUBLIC)
+                            .setContentIntent(makePendingBroadcast(ctx, 208, ACTION_NOOP, null))
+                            .addExtras(b);
+
+                    dispatchPost(ctx, nm, ID_CHARGE_WATT, b, nb.build());
+                    ACTIVE_IDS.put(ID_CHARGE_WATT, Boolean.TRUE);
+                } catch (Throwable t) { Log.e("OIB_SUPERX", "Error: " + t); }
+            }
+        });
+    }
+
+    public static void endChargeWattIsland(Context ctx) {
+        endIsland(ctx, ID_CHARGE_WATT, "CAR_STATE");
+    }
+
     public static void endIsland(final Context ctx, final int id, final String scene) {
         if (ctx == null) return;
         Handler h = getMainHandler();
@@ -441,8 +645,10 @@ public final class NativeIslandHelper {
                 if (!Boolean.TRUE.equals(ACTIVE_IDS.remove(id))) {
                     try {
                         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                        if (nm != null) nm.cancel(TAG_SUPERX, id);
-                    nm.cancel(id);
+                        if (nm != null) {
+                            nm.cancel(TAG_SUPERX, id);
+                            nm.cancel(id);
+                        }
                     } catch (Throwable t) { Log.e("OIB_SUPERX", "Error: " + t); }
                     return;
                 }

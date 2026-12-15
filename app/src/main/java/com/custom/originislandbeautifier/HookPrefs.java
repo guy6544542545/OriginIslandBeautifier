@@ -71,6 +71,11 @@ public final class HookPrefs {
     public static volatile boolean hapticIsland = false;
     public static volatile boolean compactShadow = false;
     public static volatile boolean autoHideIdle = false;
+    public static volatile boolean clipboardIsland = false;
+    public static volatile boolean downloadIsland = false;
+    public static volatile boolean chargeWattIsland = false;
+    public static volatile boolean mixKaraoke = false;
+    public static volatile boolean mixMeshGradient = false;
 
     private static volatile boolean receiverRegistered = false;
     private static volatile long lastFetchMs = 0L;
@@ -197,6 +202,11 @@ public final class HookPrefs {
                 hapticIsland = b.getBoolean(PrefsConfig.KEY_HAPTIC_ISLAND, false);
                 compactShadow = b.getBoolean(PrefsConfig.KEY_COMPACT_SHADOW, false);
                 autoHideIdle = b.getBoolean(PrefsConfig.KEY_AUTO_HIDE_IDLE, false);
+                clipboardIsland = b.getBoolean(PrefsConfig.KEY_CLIPBOARD_ISLAND, false);
+                downloadIsland = b.getBoolean(PrefsConfig.KEY_DOWNLOAD_ISLAND, false);
+                chargeWattIsland = b.getBoolean(PrefsConfig.KEY_CHARGE_WATT_ISLAND, false);
+                mixKaraoke = b.getBoolean(PrefsConfig.KEY_MIX_KARAOKE, false);
+                mixMeshGradient = b.getBoolean(PrefsConfig.KEY_MIX_MESH_GRADIENT, false);
             }
         } catch (Throwable ignored) {}
     }
