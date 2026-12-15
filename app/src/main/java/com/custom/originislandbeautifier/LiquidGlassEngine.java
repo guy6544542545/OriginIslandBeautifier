@@ -1,0 +1,450 @@
+package com.custom.originislandbeautifier;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.RenderEffect;
+import android.graphics.RenderNode;
+import android.graphics.RuntimeShader;
+import android.graphics.Shader;
+import android.hardware.HardwareBuffer;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.SystemClock;
+import android.view.Display;
+import android.view.SurfaceControl;
+import android.view.View;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.ObjIntConsumer;
+
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XposedHelpers;
+
+/**
+ * Real-time Liquid Glass engine for SystemUI / Origin Island.
+ * AGSL refraction shader & live backdrop capture architecture adapted from
+ * Mahmud0808/GlassLayer (GPL-3.0) and Kyant0/AndroidLiquidGlass (Apache-2.0).
+ */
+public final class LiquidGlassEngine {
+
+    private static final String LOG_TAG = "[OIB_LG] ";
+    private static final float REFRACTION_RATIO = 0.22f;
+    private static final float MAX_EDGE_PX = 42f;
+    private static final float DISPERSION = 0.08f;
+    private static final float SATURATION = 1.18f;
+    private static final float RIM_WIDTH = 2.6f;
+    private static final float CAPTURE_SCALE = 0.5f;
+    private static final int CAPTURE_MARGIN_PX = 96;
+    private static final long CAPTURE_INTERVAL_MS = 28L;
+    private static final long CAPTURE_TIMEOUT_MS = 1000L;
+
+    private static final String SHADER_SOURCE =
+            "uniform shader image;\n"
+          + "uniform float2 origin;\n"
+          + "uniform float2 size;\n"
+          + "uniform float4 radii;\n"
+          + "uniform float refraction;\n"
+          + "uniform float edge;\n"
+          + "uniform float dispersion;\n"
+          + "uniform float rim;\n"
+          + "uniform float rimWidth;\n"
+          + "uniform float reflection;\n"
+          + "uniform float shadow;\n"
+          + "uniform float saturation;\n"
+          + "uniform float4 dim;\n"
+          + "uniform float2 lightDir;\n"
+          + "float corner(float2 a, float r) {\n"
+          + "    float2 q = r - a;\n"
+          + "    float k = max(min(edge * 0.5, r), 1.0);\n"
+          + "    float h = clamp(0.5 + 0.5 * (q.y - q.x) / k, 0.0, 1.0);\n"
+          + "    float inside = mix(q.x, q.y, h) + k * h * (1.0 - h);\n"
+          + "    return length(max(q, 0.0)) + min(inside, 0.0) - r;\n"
+          + "}\n"
+          + "float roundedBox(float2 p, float2 boxSize, float4 corners) {\n"
+          + "    float2 far = boxSize - p;\n"
+          + "    float d = corner(p, corners.x);\n"
+          + "    d = max(d, corner(float2(far.x, p.y), corners.y));\n"
+          + "    d = max(d, corner(far, corners.z));\n"
+          + "    return max(d, corner(float2(p.x, far.y), corners.w));\n"
+          + "}\n"
+          + "half4 main(float2 coord) {\n"
+          + "    float2 e = float2(1.0, 0.0);\n"
+          + "    float d = roundedBox(coord - origin, size, radii);\n"
+          + "    float2 normal = float2(\n"
+          + "        roundedBox((coord + e.xy) - origin, size, radii) - roundedBox((coord - e.xy) - origin, size, radii),\n"
+          + "        roundedBox((coord + e.yx) - origin, size, radii) - roundedBox((coord - e.yx) - origin, size, radii)\n"
+          + "    );\n"
+          + "    normal = normal / max(length(normal), 0.0001);\n"
+          + "    float band = clamp(1.0 + d / max(edge, 1.0), 0.0, 1.0);\n"
+          + "    float bend = band * band * band;\n"
+          + "    float2 offset = -normal * refraction * bend;\n"
+          + "    float rimBand = smoothstep(-rimWidth, 0.0, d);\n"
+          + "    float light = clamp(dot(normal, lightDir), 0.0, 1.0);\n"
+          + "    float backLight = clamp(dot(normal, -lightDir), 0.0, 1.0);\n"
+          + "    float shade = clamp(dot(normal, normalize(float2(0.5, 0.85))), 0.0, 1.0);\n"
+          + "    half4 color;\n"
+          + "    color.r = image.eval(coord + offset * (1.0 + dispersion)).r;\n"
+          + "    color.g = image.eval(coord + offset).g;\n"
+          + "    color.b = image.eval(coord + offset * (1.0 - dispersion)).b;\n"
+          + "    color.a = image.eval(coord + offset).a;\n"
+          + "    half luma = dot(color.rgb, half3(0.2126, 0.7152, 0.0722));\n"
+          + "    color.rgb = clamp(mix(half3(luma), color.rgb, half(saturation)), 0.0, 1.0);\n"
+          + "    color.rgb = mix(color.rgb, half3(dim.rgb), half(dim.a));\n"
+          + "    half lit = half(clamp(rim * rimBand * (0.22 + 0.56 * light + 0.28 * backLight) + reflection * bend * 0.16 * light, 0.0, 1.0));\n"
+          + "    half dark = half(clamp(shadow * bend * 0.07 * shade, 0.0, 1.0));\n"
+          + "    color.rgb += half3(lit);\n"
+          + "    color.rgb -= half3(dark * color.a);\n"
+          + "    color.a = clamp(max(color.a, lit + dark), 0.0, 1.0);\n"
+          + "    color.rgb = clamp(color.rgb, 0.0, color.a);\n"
+          + "    if (color.a < 0.02) return half4(0.0);\n"
+          + "    return color;\n"
+          + "}\n";
+
+    private static final class Frame {
+        final Bitmap bitmap;
+        final Rect screenRect;
+        final float scale;
+
+        Frame(Bitmap bitmap, Rect screenRect, float scale) {
+            this.bitmap = bitmap;
+            this.screenRect = screenRect;
+            this.scale = scale;
+        }
+    }
+
+    private boolean bridgeInitDone = false;
+    private Object windowManagerService;
+    private Method captureDisplayMethod;
+    private Class<?> captureArgsBuilderClass;
+    private Constructor<?> listenerCtor;
+    private boolean loggedCaptureOk = false;
+    private boolean loggedCaptureErr = false;
+
+    private HandlerThread captureThread;
+    private Handler captureHandler;
+    private final AtomicBoolean inFlight = new AtomicBoolean(false);
+    private volatile long inFlightSinceMs = 0L;
+    private volatile long lastCaptureReqMs = 0L;
+    private volatile Frame latestFrame = null;
+    private final int[] viewScreenLoc = new int[2];
+
+    private RuntimeShader shader;
+    private boolean shaderTried = false;
+    private RenderNode renderNode;
+    private Paint bitmapPaint;
+    private Matrix shaderMatrix;
+    private Bitmap boundBitmap;
+
+    private volatile float lightX = -0.507f;
+    private volatile float lightY = -0.862f;
+    private boolean sensorRegistered = false;
+
+    private void ensureBridge() {
+        if (bridgeInitDone) return;
+        bridgeInitDone = true;
+        try {
+            Class<?> wmg = Class.forName("android.view.WindowManagerGlobal");
+            Method getWms = wmg.getDeclaredMethod("getWindowManagerService");
+            getWms.setAccessible(true);
+            windowManagerService = getWms.invoke(null);
+            if (windowManagerService != null) {
+                for (Method m : windowManagerService.getClass().getMethods()) {
+                    if ("captureDisplay".equals(m.getName()) && m.getParameterTypes().length == 3) {
+                        captureDisplayMethod = m;
+                        break;
+                    }
+                }
+            }
+            String[] prefixes = new String[]{
+                    "android.window.ScreenCaptureInternal",
+                    "android.window.ScreenCapture"
+            };
+            for (String p : prefixes) {
+                if (captureArgsBuilderClass == null) {
+                    try {
+                        captureArgsBuilderClass = Class.forName(p + "$CaptureArgs$Builder");
+                    } catch (Throwable ignored) {}
+                }
+                if (listenerCtor == null) {
+                    try {
+                        Class<?> lc = Class.forName(p + "$ScreenCaptureListener");
+                        for (Constructor<?> c : lc.getDeclaredConstructors()) {
+                            Class<?>[] pts = c.getParameterTypes();
+                            if (pts.length == 1 && pts[0] == ObjIntConsumer.class) {
+                                c.setAccessible(true);
+                                listenerCtor = c;
+                                break;
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+            if (captureDisplayMethod == null || captureArgsBuilderClass == null || listenerCtor == null) {
+                XposedBridge.log(LOG_TAG + "ScreenCapture unavailable: wms=" + (windowManagerService != null)
+                        + " m=" + (captureDisplayMethod != null)
+                        + " b=" + (captureArgsBuilderClass != null)
+                        + " l=" + (listenerCtor != null));
+            }
+        } catch (Throwable t) {
+            XposedBridge.log(LOG_TAG + "ensureBridge err: " + t);
+        }
+    }
+
+    private void ensureSensor(Context ctx) {
+        if (sensorRegistered || ctx == null) return;
+        sensorRegistered = true;
+        try {
+            SensorManager sm = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
+            if (sm == null) return;
+            Sensor grav = sm.getDefaultSensor(Sensor.TYPE_GRAVITY);
+            if (grav == null) grav = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            if (grav == null) return;
+            sm.registerListener(new SensorEventListener() {
+                @Override
+                public void onSensorChanged(SensorEvent ev) {
+                    if (ev == null || ev.values == null || ev.values.length < 2) return;
+                    float tx = Math.max(-1f, Math.min(1f, -ev.values[0] / 7.5f));
+                    float ty = Math.max(-1f, Math.min(1f, -0.78f + (ev.values[1] - 5.5f) / 12f));
+                    float len = (float) Math.hypot(tx, ty);
+                    if (len > 0.05f) {
+                        lightX = lightX * 0.85f + (tx / len) * 0.15f;
+                        lightY = lightY * 0.85f + (ty / len) * 0.15f;
+                    }
+                }
+
+                @Override
+                public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+            }, grav, SensorManager.SENSOR_DELAY_UI);
+        } catch (Throwable ignored) {}
+    }
+
+    private void requestCaptureIfNeeded(final View container, final RectF pillRect) {
+        ensureBridge();
+        if (windowManagerService == null || captureDisplayMethod == null
+                || captureArgsBuilderClass == null || listenerCtor == null) {
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        if (inFlight.get()) {
+            if (now - inFlightSinceMs > CAPTURE_TIMEOUT_MS) {
+                inFlight.set(false);
+            } else {
+                return;
+            }
+        }
+        if (now - lastCaptureReqMs < CAPTURE_INTERVAL_MS) return;
+
+        container.getLocationOnScreen(viewScreenLoc);
+        final int left = Math.max(0, Math.round(viewScreenLoc[0] + pillRect.left) - CAPTURE_MARGIN_PX);
+        final int top = Math.max(0, Math.round(viewScreenLoc[1] + pillRect.top) - CAPTURE_MARGIN_PX);
+        final int right = Math.round(viewScreenLoc[0] + pillRect.right) + CAPTURE_MARGIN_PX;
+        final int bottom = Math.round(viewScreenLoc[1] + pillRect.bottom) + CAPTURE_MARGIN_PX;
+        if (right <= left || bottom <= top) return;
+
+        final Rect crop = new Rect(left, top, right, bottom);
+        Display d = container.getDisplay();
+        final int displayId = (d != null) ? d.getDisplayId() : 0;
+
+        SurfaceControl excludeSc = null;
+        try {
+            Object vri = XposedHelpers.callMethod(container, "getViewRootImpl");
+            if (vri != null) {
+                Object scObj = XposedHelpers.callMethod(vri, "getSurfaceControl");
+                if (scObj instanceof SurfaceControl && ((SurfaceControl) scObj).isValid()) {
+                    excludeSc = (SurfaceControl) scObj;
+                }
+            }
+        } catch (Throwable ignored) {}
+        final SurfaceControl finalExclude = excludeSc;
+
+        if (captureThread == null) {
+            captureThread = new HandlerThread("OIBLiquidGlass");
+            captureThread.start();
+            captureHandler = new Handler(captureThread.getLooper());
+        }
+
+        lastCaptureReqMs = now;
+        inFlightSinceMs = now;
+        inFlight.set(true);
+
+        captureHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Constructor<?> bCtor = captureArgsBuilderClass.getDeclaredConstructor();
+                    bCtor.setAccessible(true);
+                    Object builder = bCtor.newInstance();
+                    XposedHelpers.callMethod(builder, "setSourceCrop", crop);
+                    XposedHelpers.callMethod(builder, "setFrameScale", CAPTURE_SCALE);
+                    if (finalExclude != null && finalExclude.isValid()) {
+                        try {
+                            XposedHelpers.callMethod(builder, "setExcludeLayers",
+                                    (Object) new SurfaceControl[]{finalExclude});
+                        } catch (Throwable ignored) {}
+                    }
+                    Object args = XposedHelpers.callMethod(builder, "build");
+
+                    ObjIntConsumer<Object> consumer = new ObjIntConsumer<Object>() {
+                        @Override
+                        public void accept(Object bufferObj, int status) {
+                            inFlight.set(false);
+                            if (bufferObj == null) return;
+                            try {
+                                Object bmpObj = XposedHelpers.callMethod(bufferObj, "asBitmap");
+                                try {
+                                    Object hb = XposedHelpers.callMethod(bufferObj, "getHardwareBuffer");
+                                    if (hb instanceof HardwareBuffer) {
+                                        ((HardwareBuffer) hb).close();
+                                    }
+                                } catch (Throwable ignored) {}
+                                if (bmpObj instanceof Bitmap && !((Bitmap) bmpObj).isRecycled()) {
+                                    latestFrame = new Frame((Bitmap) bmpObj, crop, CAPTURE_SCALE);
+                                    if (!loggedCaptureOk) {
+                                        loggedCaptureOk = true;
+                                        XposedBridge.log(LOG_TAG + "captureDisplay OK "
+                                                + ((Bitmap) bmpObj).getWidth() + "x" + ((Bitmap) bmpObj).getHeight());
+                                    }
+                                    container.postInvalidate();
+                                }
+                            } catch (Throwable t) {
+                                if (!loggedCaptureErr) {
+                                    loggedCaptureErr = true;
+                                    XposedBridge.log(LOG_TAG + "buffer->bitmap err: " + t);
+                                }
+                            }
+                        }
+                    };
+                    Object listener = listenerCtor.newInstance(consumer);
+                    captureDisplayMethod.invoke(windowManagerService, displayId, args, listener);
+                } catch (Throwable t) {
+                    inFlight.set(false);
+                    if (!loggedCaptureErr) {
+                        loggedCaptureErr = true;
+                        XposedBridge.log(LOG_TAG + "captureDisplay err: " + t);
+                    }
+                }
+            }
+        });
+    }
+
+    public boolean draw(
+            Canvas canvas,
+            View container,
+            Path boundsPath,
+            RectF rect,
+            float cornerRadius,
+            float density,
+            boolean isCollapsed,
+            int tintColor
+    ) {
+        if (Build.VERSION.SDK_INT < 33 || !canvas.isHardwareAccelerated()) return false;
+        if (rect.width() < 12f || rect.height() < 12f) return false;
+
+        ensureSensor(container.getContext());
+        if (container.isShown()) {
+            requestCaptureIfNeeded(container, rect);
+        }
+
+        Frame frame = latestFrame;
+        if (frame == null || frame.bitmap == null || frame.bitmap.isRecycled()) {
+            return false;
+        }
+
+        if (!shaderTried) {
+            shaderTried = true;
+            try {
+                shader = new RuntimeShader(SHADER_SOURCE);
+                renderNode = new RenderNode("OIBLiquidGlassNode");
+                bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+                shaderMatrix = new Matrix();
+            } catch (Throwable t) {
+                XposedBridge.log(LOG_TAG + "RuntimeShader init err: " + t);
+                shader = null;
+            }
+        }
+        if (shader == null || renderNode == null) return false;
+
+        float width = rect.width();
+        float height = rect.height();
+        float blurRadius = (isCollapsed ? 7.5f : 18f) * density;
+        int pad = (int) Math.ceil(blurRadius + Math.min(width, height) * 0.25f);
+        int nodeW = (int) Math.ceil(width + pad * 2);
+        int nodeH = (int) Math.ceil(height + pad * 2);
+        if (nodeW <= 0 || nodeH <= 0) return false;
+
+        container.getLocationOnScreen(viewScreenLoc);
+        float screenLeft = viewScreenLoc[0] + rect.left;
+        float screenTop = viewScreenLoc[1] + rect.top;
+
+        if (boundBitmap != frame.bitmap) {
+            boundBitmap = frame.bitmap;
+            bitmapPaint.setShader(new BitmapShader(frame.bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        }
+
+        shaderMatrix.reset();
+        shaderMatrix.setScale(1f / frame.scale, 1f / frame.scale);
+        shaderMatrix.postTranslate(frame.screenRect.left, frame.screenRect.top);
+        shaderMatrix.postTranslate(-screenLeft, -screenTop);
+        shaderMatrix.postTranslate(pad, pad);
+        bitmapPaint.getShader().setLocalMatrix(shaderMatrix);
+
+        renderNode.setPosition(0, 0, nodeW, nodeH);
+        Canvas rec = renderNode.beginRecording(nodeW, nodeH);
+        rec.drawRect(0f, 0f, nodeW, nodeH, bitmapPaint);
+        renderNode.endRecording();
+
+        float baseEdge = Math.min(Math.min(width, height) * REFRACTION_RATIO, MAX_EDGE_PX);
+        float clampedR = Math.min(cornerRadius, Math.min(width, height) * 0.5f);
+
+        shader.setFloatUniform("origin", (float) pad, (float) pad);
+        shader.setFloatUniform("size", width, height);
+        shader.setFloatUniform("radii", clampedR, clampedR, clampedR, clampedR);
+        shader.setFloatUniform("refraction", baseEdge * (isCollapsed ? 1.15f : 1.0f));
+        shader.setFloatUniform("edge", Math.max(1f, baseEdge));
+        shader.setFloatUniform("dispersion", DISPERSION);
+        shader.setFloatUniform("rim", 1.15f);
+        shader.setFloatUniform("rimWidth", Math.max(1f, RIM_WIDTH * density * 0.55f));
+        shader.setFloatUniform("reflection", 1.10f);
+        shader.setFloatUniform("shadow", 0.90f);
+        shader.setFloatUniform("saturation", SATURATION);
+        shader.setFloatUniform("lightDir", lightX, lightY);
+        shader.setFloatUniform(
+                "dim",
+                Color.red(tintColor) / 255f,
+                Color.green(tintColor) / 255f,
+                Color.blue(tintColor) / 255f,
+                Color.alpha(tintColor) / 255f
+        );
+
+        RenderEffect glassFx = RenderEffect.createRuntimeShaderEffect(shader, "image");
+        RenderEffect chained = (blurRadius > 0.5f)
+                ? RenderEffect.createChainEffect(
+                        glassFx,
+                        RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP))
+                : glassFx;
+        renderNode.setRenderEffect(chained);
+        renderNode.setAlpha(1f);
+
+        canvas.save();
+        canvas.clipPath(boundsPath);
+        canvas.translate(rect.left - pad, rect.top - pad);
+        canvas.drawRenderNode(renderNode);
+        canvas.restore();
+        return true;
+    }
+}
