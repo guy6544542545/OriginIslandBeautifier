@@ -1784,13 +1784,13 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
                             expWavePath.reset();
                             if (amp > 0.08f) {
-                                float y0 = yCenter + (float) Math.sin(-phase) * amp;
+                                float y0 = yCenter + (float) Math.sin(phase) * amp;
                                 expWavePath.moveTo(startX, y0);
                                 for (float x = startX + step; x < waveEnd; x += step) {
-                                    float y = yCenter + (float) Math.sin((x - startX) * freq - phase) * amp;
+                                    float y = yCenter + (float) Math.sin((x - startX) * freq + phase) * amp;
                                     expWavePath.lineTo(x, y);
                                 }
-                                float yEnd = yCenter + (float) Math.sin((waveEnd - startX) * freq - phase) * amp;
+                                float yEnd = yCenter + (float) Math.sin((waveEnd - startX) * freq + phase) * amp;
                                 expWavePath.lineTo(waveEnd, yEnd);
                             } else {
                                 expWavePath.moveTo(startX, yCenter);
@@ -4294,13 +4294,13 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
                 path.reset();
                 if (amp > 0.08f) {
-                    float y0 = yCenter + (float) Math.sin(-expWavePhase) * amp;
+                    float y0 = yCenter + (float) Math.sin(expWavePhase) * amp;
                     path.moveTo(startX, y0);
                     for (float x = startX + step; x < waveEnd; x += step) {
-                        float y = yCenter + (float) Math.sin((x - startX) * freq - expWavePhase) * amp;
+                        float y = yCenter + (float) Math.sin((x - startX) * freq + expWavePhase) * amp;
                         path.lineTo(x, y);
                     }
-                    float yEnd = yCenter + (float) Math.sin((waveEnd - startX) * freq - expWavePhase) * amp;
+                    float yEnd = yCenter + (float) Math.sin((waveEnd - startX) * freq + expWavePhase) * amp;
                     path.lineTo(waveEnd, yEnd);
                 } else {
                     path.moveTo(startX, yCenter);
