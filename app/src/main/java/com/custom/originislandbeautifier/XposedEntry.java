@@ -24,6 +24,7 @@ import android.graphics.Path;
 import android.graphics.PathMeasure;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.graphics.drawable.BitmapDrawable;
@@ -31,6 +32,10 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.media.AudioManager;
 import android.media.audiofx.Visualizer;
 import android.media.session.MediaController;
@@ -2192,11 +2197,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
             XposedHelpers.findAndHookMethod(animCls, "getPaintColor", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    if (HookPrefs.liquidGlass || HookPrefs.pillAlpha < 100) {
+                    if (HookPrefs.liquidGlass) {
+                        param.setResult(0x00000000);
+                    } else if (HookPrefs.pillAlpha < 100) {
                         int c = (Integer) param.getResult();
-                        float mul = HookPrefs.pillAlpha / 100f;
-                        if (HookPrefs.liquidGlass) mul *= 0.62f;
-                        int a = Math.max(96, Math.min(255, Math.round(Color.alpha(c) * mul)));
+                        int a = Math.round(Color.alpha(c) * (HookPrefs.pillAlpha / 100f));
                         param.setResult(ColorUtils.withAlpha(c, a));
                     }
                 }
@@ -2237,7 +2242,120 @@ public class XposedEntry implements IXposedHookLoadPackage {
             final float[] glowEnv = new float[]{0f};
             final long[] lastGlowEnvMs = new long[]{0L};
 
+            final Paint lgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            lgPaint.setStyle(Paint.Style.FILL);
+            final Object[] lgCachedVri = new Object[1];
+            final Drawable[] lgCachedBlur = new Drawable[1];
+            final boolean[] lgBlurActive = new boolean[]{false};
+            final float[] lgTilt = new float[]{-0.42f, -0.90f};
+            final boolean[] lgTiltReg = new boolean[]{false};
+            final RuntimeShader[] lgShaderRef = new RuntimeShader[1];
+            final boolean[] lgShaderTried = new boolean[]{false};
+            final String LG_AGSL =
+                    "uniform float4 uRect;"
+                  + "uniform float uRadius;"
+                  + "uniform float uDensity;"
+                  + "uniform float2 uLight;"
+                  + "uniform float4 uTint;"
+                  + "uniform float uExpanded;"
+                  + "uniform float uTime;"
+                  + "float sdRoundBox(float2 p, float2 b, float r) {"
+                  + "  float2 q = abs(p) - b + float2(r);"
+                  + "  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;"
+                  + "}"
+                  + "half4 main(float2 fragCoord) {"
+                  + "  float2 center = 0.5 * (uRect.xy + uRect.zw);"
+                  + "  float2 halfSize = max(float2(2.0), 0.5 * (uRect.zw - uRect.xy));"
+                  + "  float r = clamp(uRadius, 1.0, min(halfSize.x, halfSize.y));"
+                  + "  float2 p = fragCoord - center;"
+                  + "  float d = sdRoundBox(p, halfSize, r);"
+                  + "  float aa = max(0.75, 0.65 * uDensity);"
+                  + "  float inside = 1.0 - smoothstep(-aa, aa * 0.35, d);"
+                  + "  if (inside <= 0.001) return half4(0.0);"
+                  + "  float edgeDist = max(0.0, -d);"
+                  + "  float eps = max(1.0, 0.75 * uDensity);"
+                  + "  float dx = sdRoundBox(p + float2(eps, 0.0), halfSize, r) - sdRoundBox(p - float2(eps, 0.0), halfSize, r);"
+                  + "  float dy = sdRoundBox(p + float2(0.0, eps), halfSize, r) - sdRoundBox(p - float2(0.0, eps), halfSize, r);"
+                  + "  float2 n = normalize(float2(dx, dy) + float2(1e-5, 0.0));"
+                  + "  float bevelW = mix(8.0, 13.0, uExpanded) * uDensity;"
+                  + "  float edgeT = clamp(1.0 - edgeDist / bevelW, 0.0, 1.0);"
+                  + "  float fresnel = pow(max(1e-4, edgeT), 2.25);"
+                  + "  float razorRim = pow(clamp(1.0 - edgeDist / (2.1 * uDensity), 1e-4, 1.0), 1.55);"
+                  + "  float mD = (edgeDist - 2.8 * uDensity) / (2.3 * uDensity); float innerMeniscus = exp(-(mD * mD));"
+                  + "  float2 lDir = normalize(uLight);"
+                  + "  float ndlTop = max(0.0, dot(n, lDir));"
+                  + "  float ndlBot = max(0.0, dot(n, -lDir));"
+                  + "  float2 lR = float2(lDir.x * 0.980 - lDir.y * 0.198, lDir.x * 0.198 + lDir.y * 0.980);"
+                  + "  float2 lB = float2(lDir.x * 0.980 + lDir.y * 0.198, -lDir.x * 0.198 + lDir.y * 0.980);"
+                  + "  float dispR = pow(max(1e-4, dot(n, lR)), 2.1) + 0.58 * pow(max(1e-4, dot(n, -lR)), 2.5);"
+                  + "  float dispG = pow(max(1e-4, ndlTop), 2.1) + 0.58 * pow(max(1e-4, ndlBot), 2.5);"
+                  + "  float dispB = pow(max(1e-4, dot(n, lB)), 2.1) + 0.58 * pow(max(1e-4, dot(n, -lB)), 2.5);"
+                  + "  float3 prismCol = float3(dispR, dispG, dispB);"
+                  + "  float ny = clamp(p.y / halfSize.y, -1.0, 1.0);"
+                  + "  float nx = clamp(p.x / halfSize.x, -1.0, 1.0);"
+                  + "  float dome = smoothstep(0.10, -0.96, ny) * (0.16 + 0.10 * sin(nx * 2.1 + uTime * 0.65));"
+                  + "  float caustic = pow(max(1e-4, 1.0 - abs(ny + 0.64 - 0.07 * sin(nx * 2.8 + uTime * 0.9))), 5.0) * 0.22;"
+                  + "  float baseA = mix(uTint.a, min(0.32, uTint.a + 0.15), uExpanded);"
+                  + "  float3 baseCol = uTint.rgb * baseA;"
+                  + "  float rimSpec = razorRim * (0.36 + 0.72 * pow(max(1e-4, ndlTop), 1.45) + 0.48 * pow(max(1e-4, ndlBot), 1.75));"
+                  + "  float bevelGlow = fresnel * 0.22 + innerMeniscus * (0.12 + 0.24 * ndlTop);"
+                  + "  float3 glassLight = float3(1.0) * (rimSpec * 0.96 + dome * 0.26 + caustic)"
+                  + "                    + prismCol * (fresnel * 0.36 + razorRim * 0.34);"
+                  + "  float darkEdge = razorRim * (0.16 * (1.0 - ndlTop));"
+                  + "  float3 outRgb = baseCol + glassLight;"
+                  + "  float outA = clamp(baseA + rimSpec * 0.88 + bevelGlow + dome * 0.16 + caustic + darkEdge, 0.0, 0.96);"
+                  + "  outRgb = min(outRgb, float3(outA));"
+                  + "  return half4(half3(outRgb * inside), half(outA * inside));"
+                  + "}";
+
             XposedHelpers.findAndHookMethod(animCls, "drawBounds", Canvas.class, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        Canvas canvas = (Canvas) param.args[0];
+                        if (canvas == null) return;
+                        Object mainCap = XposedHelpers.getObjectField(param.thisObject, "mMainCapsule");
+                        Object containerObj = XposedHelpers.getObjectField(param.thisObject, "mContainer");
+                        if (mainCap == null || !(containerObj instanceof View)) return;
+                        View container = (View) containerObj;
+                        RectF rect = (RectF) XposedHelpers.callMethod(mainCap, "getDisplayRect");
+                        boolean wantBlur = HookPrefs.liquidGlass && rect != null && rect.width() >= 12f && rect.height() >= 12f && container.isShown();
+                        if (wantBlur) {
+                            Object vri = XposedHelpers.callMethod(container, "getViewRootImpl");
+                            if (vri != null) {
+                                if (lgCachedVri[0] != vri || lgCachedBlur[0] == null) {
+                                    Object b = XposedHelpers.callMethod(vri, "createBackgroundBlurDrawable");
+                                    if (b instanceof Drawable) {
+                                        lgCachedVri[0] = vri;
+                                        lgCachedBlur[0] = (Drawable) b;
+                                    }
+                                }
+                                Drawable blur = lgCachedBlur[0];
+                                if (blur != null) {
+                                    float density = container.getResources().getDisplayMetrics().density;
+                                    boolean isCollapsed = rect.height() < 60f * density;
+                                    float lgRad = Math.min(rect.width(), rect.height()) * 0.5f;
+                                    if (!isCollapsed) lgRad = Math.min(lgRad, 28f * density);
+                                    XposedHelpers.callMethod(blur, "setBlurRadius", Math.round((isCollapsed ? 28f : 38f) * density));
+                                    XposedHelpers.callMethod(blur, "setCornerRadius", lgRad);
+                                    XposedHelpers.callMethod(blur, "setColor", 0x00000000);
+                                    blur.setAlpha(255);
+                                    blur.setVisible(true, false);
+                                    blur.setBounds(Math.round(rect.left), Math.round(rect.top), Math.round(rect.right), Math.round(rect.bottom));
+                                    blur.draw(canvas);
+                                    lgBlurActive[0] = true;
+                                }
+                            }
+                        } else if (lgBlurActive[0] && lgCachedBlur[0] != null) {
+                            Drawable blur = lgCachedBlur[0];
+                            XposedHelpers.callMethod(blur, "setBlurRadius", 0);
+                            blur.setBounds(0, 0, 0, 0);
+                            blur.setVisible(false, false);
+                            blur.draw(canvas);
+                            lgBlurActive[0] = false;
+                        }
+                    } catch (Throwable ignored) {}
+                }
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     try {
@@ -2365,7 +2483,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             container.setScaleY(1f);
                         }
 
-                        if (HookPrefs.glowEnabled || HookPrefs.beatGlowPulse || HookPrefs.compactShadow || HookPrefs.beatRunner || HookPrefs.rainbowBorder) {
+                        if (HookPrefs.liquidGlass || HookPrefs.glowEnabled || HookPrefs.beatGlowPulse || HookPrefs.compactShadow || HookPrefs.beatRunner || HookPrefs.rainbowBorder) {
                             if (container.getParent() instanceof ViewGroup) {
                                 ViewGroup pVg = (ViewGroup) container.getParent();
                                 if (pVg.getClipChildren()) pVg.setClipChildren(false);
@@ -2373,65 +2491,91 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                         }
 
-                        // Liquid Glass (iOS 26 style optical glass body + fresnel refraction + prismatic rim)
+                        // Liquid Glass v2: real SurfaceFlinger backdrop blur + GPU AGSL SDF optics + tilt specular
                         if (HookPrefs.liquidGlass) {
+                            if (!lgTiltReg[0]) {
+                                lgTiltReg[0] = true;
+                                try {
+                                    SensorManager sm = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
+                                    if (sm != null) {
+                                        Sensor grav = sm.getDefaultSensor(Sensor.TYPE_GRAVITY);
+                                        if (grav == null) grav = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+                                        if (grav != null) {
+                                            sm.registerListener(new SensorEventListener() {
+                                                @Override
+                                                public void onSensorChanged(SensorEvent ev) {
+                                                    if (ev == null || ev.values == null || ev.values.length < 2) return;
+                                                    float tx = Math.max(-1f, Math.min(1f, -ev.values[0] / 6.5f));
+                                                    float ty = Math.max(-1f, Math.min(1f, -0.75f + (ev.values[1] - 5.5f) / 11f));
+                                                    float lenT = (float) Math.hypot(tx, ty);
+                                                    if (lenT > 0.05f) {
+                                                        lgTilt[0] = lgTilt[0] * 0.86f + (tx / lenT) * 0.14f;
+                                                        lgTilt[1] = lgTilt[1] * 0.86f + (ty / lenT) * 0.14f;
+                                                    }
+                                                }
+                                                @Override
+                                                public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+                                            }, grav, SensorManager.SENSOR_DELAY_UI);
+                                        }
+                                    }
+                                } catch (Throwable ignored) {}
+                            }
+
                             float lgRad = Math.min(rect.width(), rect.height()) * 0.5f;
                             if (!isCollapsed) lgRad = Math.min(lgRad, 28f * density);
 
+                            // Soft floating ambient drop shadow outside the crystal glass pill
+                            glowPaint.setShader(null);
+                            glowPaint.setStrokeWidth(3.5f * density);
+                            glowPaint.setMaskFilter(getCachedBlur(blurCache, 8.5f * density, true));
+                            glowPaint.setColor(0x3D000000);
                             canvas.save();
-                            canvas.clipPath(boundsPath);
-
-                            int topSpec = isMusic ? blendColors(0x52FFFFFF, ColorUtils.withAlpha(accent, 92), 0.25f) : 0x4AFFFFFF;
-                            int midTint = isMusic ? ColorUtils.withAlpha(accent, 26) : 0x12FFFFFF;
-                            int botSpec = isMusic ? blendColors(0x36FFFFFF, ColorUtils.withAlpha(accent2, 82), 0.35f) : 0x2EFFFFFF;
-                            spotPaint.setMaskFilter(null);
-                            spotPaint.setShader(new LinearGradient(
-                                    rect.left, rect.top, rect.left, rect.bottom,
-                                    new int[]{topSpec, midTint, 0x06000000, botSpec},
-                                    new float[]{0f, 0.26f, 0.72f, 1f},
-                                    Shader.TileMode.CLAMP));
-                            canvas.drawPath(boundsPath, spotPaint);
-
-                            float lt = (frameNowMs % 7200L) / 7200f;
-                            float sheenX = rect.left + rect.width() * (0.24f + 0.52f * (0.5f + 0.5f * (float) Math.sin(lt * Math.PI * 2.0)));
-                            float sheenY = rect.top + rect.height() * 0.12f;
-                            float sheenR = Math.max(rect.width() * 0.34f, rect.height() * 0.9f);
-                            spotPaint.setShader(new RadialGradient(
-                                    sheenX, sheenY, sheenR,
-                                    new int[]{0x46FFFFFF, 0x16FFFFFF, 0x00FFFFFF},
-                                    new float[]{0f, 0.48f, 1f},
-                                    Shader.TileMode.CLAMP));
-                            canvas.drawPath(boundsPath, spotPaint);
-                            spotPaint.setShader(null);
+                            canvas.translate(0f, 1.8f * density);
+                            canvas.drawPath(boundsPath, glowPaint);
                             canvas.restore();
+                            glowPaint.setMaskFilter(null);
 
-                            float lgStroke = 1.25f * density;
-                            insetRect.set(rect.left + lgStroke * 0.5f, rect.top + lgStroke * 0.5f,
-                                    rect.right - lgStroke * 0.5f, rect.bottom - lgStroke * 0.5f);
-                            insetPath.reset();
-                            insetPath.addRoundRect(insetRect, Math.max(1f, lgRad - lgStroke * 0.5f),
-                                    Math.max(1f, lgRad - lgStroke * 0.5f), Path.Direction.CW);
-
+                            // Crisp ultra-thin outer dark refractive seam
                             rimPaint.setShader(null);
-                            rimPaint.setStrokeWidth(0.75f * density);
-                            rimPaint.setColor(0x44000000);
+                            rimPaint.setStrokeWidth(0.6f * density);
+                            rimPaint.setColor(0x36000000);
                             canvas.drawPath(boundsPath, rimPaint);
 
-                            int rimTop = 0xCCFFFFFF;
-                            int rimCyan = isMusic ? ColorUtils.withAlpha(accent, 175) : 0x88BAE6FD;
-                            int rimMid = 0x22FFFFFF;
-                            int rimBot = isMusic ? ColorUtils.withAlpha(accent2, 165) : 0x7AFFFFFF;
-                            rimPaint.setStrokeWidth(lgStroke);
-                            rimPaint.setShader(new LinearGradient(
-                                    rect.left, rect.top, rect.right, rect.bottom,
-                                    new int[]{rimTop, rimCyan, rimMid, rimBot, 0xAAFFFFFF},
-                                    new float[]{0f, 0.22f, 0.50f, 0.80f, 1f},
-                                    Shader.TileMode.CLAMP));
-                            canvas.drawPath(insetPath, rimPaint);
-                            rimPaint.setShader(null);
+                            if (!lgShaderTried[0] && Build.VERSION.SDK_INT >= 33) {
+                                lgShaderTried[0] = true;
+                                try {
+                                    lgShaderRef[0] = new RuntimeShader(LG_AGSL);
+                                } catch (Throwable t) {
+                                    XposedBridge.log(TAG + "LiquidGlass AGSL init err: " + t);
+                                }
+                            }
 
-                            if (viewVisible && (playing || !isCollapsed)) {
-                                container.postInvalidateDelayed(45L);
+                            RuntimeShader sh = lgShaderRef[0];
+                            if (sh != null && Build.VERSION.SDK_INT >= 33) {
+                                float tSec = (frameNowMs % 600000L) / 1000f;
+                                float lx = lgTilt[0] + 0.14f * (float) Math.sin(tSec * 0.75f);
+                                float ly = lgTilt[1] + 0.08f * (float) Math.cos(tSec * 0.55f);
+                                sh.setFloatUniform("uRect", rect.left, rect.top, rect.right, rect.bottom);
+                                sh.setFloatUniform("uRadius", lgRad);
+                                sh.setFloatUniform("uDensity", density);
+                                sh.setFloatUniform("uLight", lx, ly);
+                                if (isMusic) {
+                                    float tr = (Color.red(accent) / 255f) * 0.35f + 0.65f;
+                                    float tg = (Color.green(accent) / 255f) * 0.35f + 0.65f;
+                                    float tb = (Color.blue(accent) / 255f) * 0.35f + 0.65f;
+                                    sh.setFloatUniform("uTint", tr, tg, tb, 0.10f);
+                                } else {
+                                    sh.setFloatUniform("uTint", 0.94f, 0.97f, 1.00f, 0.10f);
+                                }
+                                sh.setFloatUniform("uExpanded", isCollapsed ? 0f : 1f);
+                                sh.setFloatUniform("uTime", tSec);
+                                lgPaint.setShader(sh);
+                                canvas.drawPath(boundsPath, lgPaint);
+                                lgPaint.setShader(null);
+                            }
+
+                            if (viewVisible) {
+                                container.postInvalidateDelayed(33L);
                             }
                         }
 
