@@ -370,6 +370,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static volatile String lastOtpCopied = "";
     private static volatile long lastWaveBeatMs = 0L;
     private static volatile long lastBassFeedMs = 0L;
+    private static volatile long lastBeatHitMs = 0L;
+    private static volatile float prevNormBass = 0f;
+    private static volatile float bassPeakTrack = 0.25f;
+    private static volatile float bassFluxMean = 0.05f;
     private static volatile long lastVisualizerActiveMs = 0L;
     private static volatile long visualizerRetryAfterMs = 0L;
     private static volatile Visualizer audioVisualizer = null;
@@ -2108,27 +2112,15 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         try {
                             Object arr = XposedHelpers.getObjectField(param.thisObject, "mWaveValue");
                             if (arr instanceof float[]) {
+                                // Only populate decorative equalizer fallback if real Audio Visualizer FFT is unavailable.
+                                // Never feed Vivo's synthetic IslandMusicWaveView animation into the bass beat detector.
                                 if ((SystemClock.uptimeMillis() - lastVisualizerActiveMs) < 800L) return;
                                 float[] vals = (float[]) arr;
-                                float maxV = 0f;
                                 int copyLen = Math.min(vals.length, waveSnapshot.length);
-                                for (int i = 0; i < vals.length; i++) {
+                                for (int i = 0; i < copyLen; i++) {
                                     float av = Math.abs(vals[i]);
-                                    if (av > maxV) maxV = av;
-                                    if (i < copyLen) {
-                                        float norm = (av > 2.5f) ? Math.min(1f, av / 32f) : Math.min(1f, av);
-                                        waveSnapshot[i] = waveSnapshot[i] * 0.45f + norm * 0.55f;
-                                    }
-                                }
-                                if (vals.length > 0 && maxV > 0.01f) {
-                                    int lowCnt = Math.min(3, vals.length);
-                                    float lowMax = 0f;
-                                    for (int li = 0; li < lowCnt; li++) {
-                                        float av = Math.abs(vals[li]);
-                                        if (av > lowMax) lowMax = av;
-                                    }
-                                    float raw = (maxV > 2.5f) ? Math.min(1f, lowMax / 30f) : Math.min(1f, lowMax);
-                                    feedRawBass(raw);
+                                    float norm = (av > 2.5f) ? Math.min(1f, av / 32f) : Math.min(1f, av);
+                                    waveSnapshot[i] = waveSnapshot[i] * 0.45f + norm * 0.55f;
                                 }
                             }
                         } catch (Throwable ignored) {}
@@ -3131,23 +3123,46 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
         return false;
     }
 
-    private static void feedRawBass(float raw) {
+    private static void feedBassAndMid(float subBass, float midEnergy) {
         long nowMs = SystemClock.uptimeMillis();
         float dt = (lastBassFeedMs == 0L) ? 0.05f : Math.max(0.008f, Math.min(0.25f, (nowMs - lastBassFeedMs) / 1000f));
         lastBassFeedMs = nowMs;
 
-        float sens = Math.max(0.4f, Math.min(2.0f, HookPrefs.bassSensitivity / 100f));
-        float clamped = Math.max(0f, Math.min(1f, raw));
-        float baseAlpha = 1f - (float) Math.exp(-dt * 1.2f);
-        bassBaseline = bassBaseline + (clamped - bassBaseline) * baseAlpha;
+        // Slow rolling volume normalizer (~4s decay) so quiet phone volume still tracks real dynamics without AGC pumping
+        if (subBass > bassPeakTrack) {
+            bassPeakTrack = subBass;
+        } else {
+            bassPeakTrack = Math.max(0.045f, bassPeakTrack * (float) Math.exp(-dt * 0.25f));
+        }
 
-        float minFloor = Math.max(0.08f, 0.22f / sens);
-        float thresh = bassBaseline * (1.16f + 0.10f / sens) + (0.045f / sens);
-        if (clamped > thresh && clamped > minFloor) {
-            float excess = clamped - bassBaseline;
-            float punch = Math.min(1.15f, (excess * 3.1f + 0.34f) * (0.75f + 0.25f * sens));
+        float normBass = Math.max(0f, Math.min(1.5f, subBass / Math.max(0.045f, bassPeakTrack)));
+        float flux = Math.max(0f, normBass - prevNormBass);
+        prevNormBass = normBass;
+
+        // Time-normalized moving averages of bass level & onset flux
+        float baseAlpha = 1f - (float) Math.exp(-dt * 1.6f);
+        bassBaseline += (normBass - bassBaseline) * baseAlpha;
+        bassFluxMean += (flux - bassFluxMean) * baseAlpha;
+
+        float sens = Math.max(0.4f, Math.min(2.0f, HookPrefs.bassSensitivity / 100f));
+
+        // Reject pure vocals / cymbals / guitars: require genuine low-end presence relative to mids
+        boolean lowEndPresent = subBass > 0.025f && subBass >= midEnergy * (0.58f / Math.sqrt(sens));
+        float fluxThresh = Math.max(0.06f / sens, bassFluxMean * (1.55f / (0.65f + 0.35f * sens)) + 0.045f / sens);
+        float levelThresh = bassBaseline * (1.12f + 0.12f / sens);
+
+        // Kick / beat onset detection with 155ms refractory gate (clean single pulse per beat up to ~190 BPM)
+        if (lowEndPresent && flux > fluxThresh && normBass > levelThresh && (nowMs - lastBeatHitMs) >= 155L) {
+            lastBeatHitMs = nowMs;
+            float punch = Math.min(1.2f, (0.48f + flux * 1.45f) * (0.72f + 0.28f * sens));
             if (punch > bassTarget) {
                 bassTarget = punch;
+            }
+        } else if (subBass > 0.04f && normBass > 0.78f && subBass > midEnergy * 1.25f) {
+            // Subtle sustain only for heavy pure 808 sub-bass drops
+            float subFloor = Math.min(0.42f, 0.28f * sens);
+            if (subFloor > bassTarget) {
+                bassTarget = subFloor;
             }
         }
         lastWaveBeatMs = nowMs;
@@ -3158,17 +3173,20 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
         lastBassStepMs = nowMs;
         if (lastWaveBeatMs > 0L && (nowMs - lastWaveBeatMs) > 450L) {
             float relax = 1f - (float) Math.exp(-dt * 2.0f);
-            bassBaseline += (0.14f - bassBaseline) * relax;
+            bassBaseline += (0.12f - bassBaseline) * relax;
+            bassFluxMean += (0.04f - bassFluxMean) * relax;
+            prevNormBass *= (1f - Math.min(1f, dt * 4.0f));
             for (int i = 0; i < waveSnapshot.length; i++) {
                 waveSnapshot[i] *= (1f - Math.min(1f, dt * 4.5f));
             }
         }
-        bassTarget = Math.max(0f, bassTarget - dt * 2.35f);
-        float rate = (bassTarget > smoothBass) ? 22.0f : 5.2f;
+        // Clean decay so every beat lands as a distinct pulse and returns before the next kick
+        bassTarget = Math.max(0f, bassTarget - dt * 3.2f);
+        float rate = (bassTarget > smoothBass) ? 28.0f : 6.5f;
         float alpha = 1f - (float) Math.exp(-dt * rate);
         smoothBass += (bassTarget - smoothBass) * alpha;
         float sens = Math.max(0.4f, Math.min(2.0f, HookPrefs.bassSensitivity / 100f));
-        return Math.max(0f, Math.min(1.5f, smoothBass * (0.85f + 0.15f * sens)));
+        return Math.max(0f, Math.min(1.4f, smoothBass * (0.85f + 0.15f * sens)));
     }
 
     private static float findTopCenterDistance(PathMeasure pm, float len, RectF rect) {
@@ -3203,7 +3221,8 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
             int capSize = Math.min(1024, Math.max(range[0], range[1]));
             v.setCaptureSize(capSize);
             try {
-                v.setScalingMode(Visualizer.SCALING_MODE_NORMALIZED);
+                // AS_PLAYED preserves real kick/bass dynamics (NORMALIZED pumps quiet vocals/noise to 100%)
+                v.setScalingMode(Visualizer.SCALING_MODE_AS_PLAYED);
             } catch (Throwable ignored) {}
             v.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
                 @Override
@@ -3219,22 +3238,40 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                     int half = nFft / 2;
                     float df = srHz / Math.max(16, nFft);
 
+                    // Tight sub-bass & kick band (35 Hz - 130 Hz) to exclude vocals & snare body
                     int bStart = Math.max(1, Math.round(35f / df));
-                    int bEnd = Math.min(half - 1, Math.max(bStart + 1, Math.round(180f / df)));
+                    int bEnd = Math.min(half - 1, Math.max(bStart + 1, Math.round(130f / df)));
                     float bassPeak = 0f;
-                    float bassSum = 0f;
+                    float bassSqSum = 0f;
                     int bCnt = 0;
                     for (int i = bStart; i <= bEnd; i++) {
-                        float re = fft[2 * i];
-                        float im = fft[2 * i + 1];
-                        float mag = (float) Math.hypot(re, im) / 128f;
-                        bassSum += mag;
+                        float re = fft[2 * i] / 128f;
+                        float im = fft[2 * i + 1] / 128f;
+                        float mag = (float) Math.hypot(re, im);
+                        bassSqSum += mag * mag;
                         if (mag > bassPeak) bassPeak = mag;
                         bCnt++;
                     }
-                    float bassMean = bCnt > 0 ? (bassSum / bCnt) : 0f;
-                    float rawBass = Math.min(1f, (bassMean * 0.55f + bassPeak * 0.45f) * 1.55f);
+                    float bassRms = bCnt > 0 ? (float) Math.sqrt(bassSqSum / bCnt) : 0f;
+                    float subBass = bassRms * 0.55f + bassPeak * 0.45f;
 
+                    // Mid/vocal band (350 Hz - 2600 Hz) for vocal rejection & karaoke DSP
+                    int vStart = Math.max(1, Math.round(350f / df));
+                    int vEnd = Math.min(half - 1, Math.round(2600f / df));
+                    float midEnergy = 0f;
+                    if (vEnd >= vStart) {
+                        float vSum = 0f;
+                        int vCnt = vEnd - vStart + 1;
+                        for (int i = vStart; i <= vEnd; i++) {
+                            float re = fft[2 * i] / 128f;
+                            float im = fft[2 * i + 1] / 128f;
+                            vSum += (float) Math.hypot(re, im);
+                        }
+                        midEnergy = vSum / vCnt;
+                        LyricsManager.feedVocalEnergy(Math.min(1f, midEnergy * 2.4f));
+                    }
+
+                    // 12 logarithmic spectrum bands (50 Hz - 8000 Hz) for equalizerGlow
                     float specMax = 0f;
                     int bands = waveSnapshot.length;
                     for (int bi = 0; bi < bands; bi++) {
@@ -3246,27 +3283,14 @@ sysFilter.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
                         for (int k = k0; k <= k1; k++) {
                             bSum += (float) Math.hypot(fft[2 * k], fft[2 * k + 1]) / 128f;
                         }
-                        float val = Math.min(1f, (bSum / Math.max(1, k1 - k0 + 1)) * 1.85f);
+                        float val = Math.min(1f, (bSum / Math.max(1, k1 - k0 + 1)) * 2.2f);
                         if (val > specMax) specMax = val;
                         waveSnapshot[bi] = waveSnapshot[bi] * 0.35f + val * 0.65f;
                     }
 
-                    if (rawBass > 0.01f || specMax > 0.01f) {
+                    if (subBass > 0.005f || midEnergy > 0.005f || specMax > 0.005f) {
                         lastVisualizerActiveMs = SystemClock.uptimeMillis();
-                        feedRawBass(rawBass);
-                    }
-
-                    int vStart = Math.max(1, Math.round(300f / df));
-                    int vEnd = Math.min(half - 1, Math.round(3400f / df));
-                    if (vEnd >= vStart) {
-                        float vSum = 0f;
-                        int vCnt = vEnd - vStart + 1;
-                        for (int i = vStart; i <= vEnd; i++) {
-                            float re = fft[2 * i];
-                            float im = fft[2 * i + 1];
-                            vSum += (float) Math.hypot(re, im) / 128f;
-                        }
-                        LyricsManager.feedVocalEnergy(Math.min(1f, (vSum / vCnt) * 2.2f));
+                        feedBassAndMid(subBass, midEnergy);
                     }
                 }
             }, Visualizer.getMaxCaptureRate(), false, true);
