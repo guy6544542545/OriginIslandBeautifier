@@ -250,25 +250,35 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static volatile float lgTouchDx = 0f;
     private static volatile float lgTouchDy = 0f;
     private static volatile long lgAuraStartMs = 0L;
+    private static volatile long lgTouchDownMs = 0L;
     private static volatile long lgTouchLastEvMs = 0L;
+    private static volatile boolean lgTouchFromRoot = false;
     private static volatile long lgLastTouchEventTime = -1L;
     private static volatile int lgLastTouchAction = -1;
     private static final int[] lgTouchLoc = new int[2];
 
-    private static void handleIslandTouch(View container, android.view.MotionEvent ev) {
+    private static void handleIslandTouch(View container, android.view.MotionEvent ev, boolean fromRoot) {
         if (container == null || ev == null) return;
         if (!HookPrefs.lgPhysics && !HookPrefs.lgAuraGlow) return;
         int act = ev.getActionMasked();
         long evTime = ev.getEventTime();
         if (evTime == lgLastTouchEventTime && act == lgLastTouchAction) return;
-        lgLastTouchEventTime = evTime;
-        lgLastTouchAction = act;
         long evNow = SystemClock.uptimeMillis();
         container.getLocationOnScreen(lgTouchLoc);
         float lx = ev.getRawX() - lgTouchLoc[0];
         float ly = ev.getRawY() - lgTouchLoc[1];
         if (act == android.view.MotionEvent.ACTION_DOWN) {
+            if (fromRoot) {
+                float slop = 24f * container.getResources().getDisplayMetrics().density;
+                if (lx < -slop || lx > container.getWidth() + slop || ly < -slop || ly > container.getHeight() + slop) {
+                    return;
+                }
+            }
+            lgLastTouchEventTime = evTime;
+            lgLastTouchAction = act;
             lgTouchActive = true;
+            lgTouchFromRoot = fromRoot;
+            lgTouchDownMs = evNow;
             lgTouchLastEvMs = evNow;
             lgAuraStartMs = evNow;
             lgTouchDownX = ev.getRawX();
@@ -279,6 +289,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
             lgTouchDy = 0f;
             container.postInvalidateOnAnimation();
         } else if (act == android.view.MotionEvent.ACTION_MOVE && lgTouchActive) {
+            lgLastTouchEventTime = evTime;
+            lgLastTouchAction = act;
             lgTouchLastEvMs = evNow;
             lgTouchLocalX = lx;
             lgTouchLocalY = ly;
@@ -286,7 +298,12 @@ public class XposedEntry implements IXposedHookLoadPackage {
             lgTouchDy = ev.getRawY() - lgTouchDownY;
             container.postInvalidateOnAnimation();
         } else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
+            // Ignore child-level ACTION_CANCEL while finger is still physically held on window root
+            if (act == android.view.MotionEvent.ACTION_CANCEL && !fromRoot && lgTouchFromRoot) return;
+            lgLastTouchEventTime = evTime;
+            lgLastTouchAction = act;
             lgTouchActive = false;
+            lgTouchFromRoot = false;
             lgTouchLastEvMs = evNow;
             lgTouchDx = 0f;
             lgTouchDy = 0f;
@@ -343,8 +360,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     try {
                         java.lang.ref.WeakReference<View> ref = activeIslandContainerRef;
                         View c = ref != null ? ref.get() : null;
-                        if (c == null || param.thisObject != c) return;
-                        handleIslandTouch(c, (android.view.MotionEvent) param.args[0]);
+                        if (c == null) return;
+                        View root = c.getRootView();
+                        boolean isRoot = (root != null && param.thisObject == root);
+                        if (!isRoot && param.thisObject != c) return;
+                        handleIslandTouch(c, (android.view.MotionEvent) param.args[0], isRoot);
                     } catch (Throwable ignored) {}
                 }
             };
@@ -2622,9 +2642,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             availEdge = Math.min(availTop, availBot);
                         }
 
-                        // OriginOS 7 Atmospheric Touch Aura state (safety timeout + 720ms organic light wave + hold glow)
-                        if (lgTouchActive && (frameNowMs - lgTouchLastEvMs) > 3500L) {
+                        // OriginOS 7 Atmospheric Touch Aura state (12s safety timeout + 740ms wave + live breathing hold/drag glow)
+                        if (lgTouchActive && (frameNowMs - lgTouchLastEvMs) > 12000L) {
                             lgTouchActive = false;
+                            lgTouchFromRoot = false;
                         }
                         float auraProgress = 0f;
                         float auraAlpha = 0f;
@@ -2639,23 +2660,28 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 float attack = Math.min(1f, auraAge / 55f);
                                 float decay = (float) Math.pow(Math.max(0f, 1f - linT), 1.55);
                                 auraAlpha = attack * decay;
+                            } else if (lgTouchActive) {
+                                // Slowly rotate harmonic aura colors while holding
+                                auraProgress = ((frameNowMs - lgTouchDownMs) % 2400L) / 2400f;
                             }
                             float holdTarget = lgTouchActive ? 1f : 0f;
-                            physState[4] += (holdTarget - physState[4]) * (lgTouchActive ? 0.28f : 0.16f);
-                            if (Math.abs(holdTarget - physState[4]) < 0.005f) physState[4] = holdTarget;
-                            auraHold = physState[4];
-                            if (viewVisible && (auraAlpha > 0.005f || auraHold > 0.005f)) {
+                            physState[4] += (holdTarget - physState[4]) * (lgTouchActive ? 0.26f : 0.11f);
+                            if (Math.abs(holdTarget - physState[4]) < 0.004f) physState[4] = holdTarget;
+                            float breath = lgTouchActive ? (0.88f + 0.12f * (float) Math.sin((frameNowMs - lgTouchDownMs) * 0.0045)) : 1f;
+                            auraHold = physState[4] * breath;
+                            if (viewVisible && (auraAlpha > 0.004f || auraHold > 0.004f || lgTouchActive)) {
                                 container.postInvalidateOnAnimation();
                             }
                         } else {
                             physState[4] = 0f;
                         }
 
-                        // Atmospheric outer aura halo around capsule on touch (OriginOS 7 Dynamic Glow)
+                        // Atmospheric outer aura halo around capsule on touch & hold (OriginOS 7 Dynamic Glow)
                         if (HookPrefs.lgAuraGlow && (auraAlpha > 0.01f || auraHold > 0.01f)) {
-                            float auraEnv = Math.min(1f, auraAlpha * 0.92f + auraHold * 0.65f);
+                            float auraEnv = Math.min(1f, auraAlpha * 0.92f + auraHold * 0.85f);
                             float outerBlur = Math.min(isCollapsed ? 9.5f * density : 14f * density, Math.max(2.5f * density, availEdge * 0.58f));
-                            float maxR = Math.max(rect.width(), rect.height()) * (0.55f + 0.72f * auraProgress);
+                            float spreadT = Math.max(auraProgress, auraHold * 0.72f);
+                            float maxR = Math.max(rect.width(), rect.height()) * (0.55f + 0.65f * spreadT);
                             float ax = Math.max(rect.left, Math.min(rect.right, lgTouchLocalX));
                             float ay = Math.max(rect.top, Math.min(rect.bottom, lgTouchLocalY));
                             int cCore = ColorUtils.withAlpha(0xFFFFFFFF, Math.round(215f * auraEnv));
@@ -3276,7 +3302,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         if (!(containerObj instanceof View)) return;
 
                         View container = (View) containerObj;
-                        handleIslandTouch(container, ev);
+                        handleIslandTouch(container, ev, false);
                         Context ctx = container.getContext();
                         if (!isMusicBean(ctx, bean)) return;
 
