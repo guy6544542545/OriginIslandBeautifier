@@ -245,6 +245,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static volatile boolean lgTouchActive = false;
     private static volatile float lgTouchDownX = 0f;
     private static volatile float lgTouchDownY = 0f;
+    private static volatile float lgTouchLocalX = 0f;
+    private static volatile float lgTouchLocalY = 0f;
     private static volatile float lgTouchDx = 0f;
     private static volatile float lgTouchDy = 0f;
 
@@ -297,10 +299,14 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             lgTouchActive = true;
                             lgTouchDownX = ev.getRawX();
                             lgTouchDownY = ev.getRawY();
+                            lgTouchLocalX = ev.getX();
+                            lgTouchLocalY = ev.getY();
                             lgTouchDx = 0f;
                             lgTouchDy = 0f;
                             ((View) param.thisObject).postInvalidateOnAnimation();
                         } else if (act == android.view.MotionEvent.ACTION_MOVE && lgTouchActive) {
+                            lgTouchLocalX = ev.getX();
+                            lgTouchLocalY = ev.getY();
                             lgTouchDx = ev.getRawX() - lgTouchDownX;
                             lgTouchDy = ev.getRawY() - lgTouchDownY;
                             ((View) param.thisObject).postInvalidateOnAnimation();
@@ -2609,6 +2615,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             int lgTint = HookPrefs.lgDarkTone
                                     ? ((tintAlpha << 24) | 0x0E121A)
                                     : ((tintAlpha << 24) | 0xFFFFFF);
+                            float touchTarget = (HookPrefs.lgPhysics && lgTouchActive) ? 1f : 0f;
+                            physState[4] += (touchTarget - physState[4]) * 0.24f;
+                            if (Math.abs(touchTarget - physState[4]) < 0.005f) physState[4] = touchTarget;
+                            liquidGlassEngine.setTouchHighlight(lgTouchLocalX - rect.left, lgTouchLocalY - rect.top, physState[4]);
+                            if (viewVisible && physState[4] > 0.005f) container.postInvalidateOnAnimation();
                             float effRefMul = (HookPrefs.lgRefraction / 100f) * lgStretchBoost;
                             boolean drewRealGlass = liquidGlassEngine.draw(
                                     canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,

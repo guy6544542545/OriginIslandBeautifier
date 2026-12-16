@@ -299,16 +299,16 @@ public class MainActivity extends Activity {
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_PHYSICS, "Физика растягивания", "Эластичное сжатие и упругий отскок поверх анимации островка");
         final Switch[] darkToneRef = new Switch[1];
         final Runnable[] syncSliders = new Runnable[7];
-        // Presets: {blur, refraction, edgeWidth, dispersion, rim, tintAlpha, saturation, darkTone(0/1)}
+        // Presets calibrated to Kyant0/iOS 26 optics: {blur, refraction, edgeWidth, dispersion, rim, tintAlpha, saturation, darkTone(0/1)}
         final int[][] lgPresets = new int[][]{
-                {7, 135, 115, 115, 140, 12, 124, 0},  // iOS 26
-                {2, 165, 130, 150, 165, 6, 132, 0},   // Кристалл
-                {10, 125, 110, 95, 135, 28, 118, 1},  // Дымка
-                {20, 85, 95, 60, 110, 22, 112, 0},    // Матовый
-                {5, 180, 140, 220, 175, 10, 145, 0}   // Неон
+                {3, 135, 115, 85, 115, 8, 122, 0},    // iOS 26
+                {0, 165, 130, 120, 135, 3, 128, 0},   // Кристалл
+                {4, 130, 115, 75, 110, 28, 118, 1},   // Тёмное
+                {12, 95, 100, 40, 95, 14, 115, 0},    // Матовое
+                {1, 185, 145, 220, 145, 4, 138, 0}    // Призма
         };
         addChipPicker(secGlass, PrefsConfig.KEY_LG_PRESET, "Готовые пресеты", new String[]{
-                "iOS 26", "Кристалл", "Дымка", "Матовый", "Неон"
+                "iOS 26", "Кристалл", "Тёмное", "Матовое", "Призма"
         }, new OnChipSelected() {
             @Override public void onSelected(int idx) {
                 if (idx < 0 || idx >= lgPresets.length) return;

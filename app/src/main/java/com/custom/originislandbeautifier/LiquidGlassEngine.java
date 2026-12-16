@@ -43,87 +43,98 @@ import de.robv.android.xposed.XposedHelpers;
 public final class LiquidGlassEngine {
 
     private static final String LOG_TAG = "[OIB_LG] ";
-    private static final float REFRACTION_RATIO = 0.22f;
-    private static final float MAX_EDGE_PX = 42f;
-    private static final float DISPERSION = 0.08f;
-    private static final float SATURATION = 1.18f;
-    private static final float RIM_WIDTH = 2.6f;
     private static final float CAPTURE_SCALE = 0.5f;
     private static final int CAPTURE_MARGIN_PX = 180;
     private static final long CAPTURE_INTERVAL_MS = 28L;
     private static final long CAPTURE_TIMEOUT_MS = 1000L;
 
+    // Exact iOS 26 optical lens shader adapted from Kyant0/AndroidLiquidGlass (Apache-2.0):
+    // spherical circleMap refraction + 7-band corner spectral dispersion + crisp dual-45° specular rim + interactive touch glow.
     private static final String SHADER_SOURCE =
             "uniform shader image;\n"
           + "uniform float2 origin;\n"
           + "uniform float2 size;\n"
-          + "uniform float4 radii;\n"
-          + "uniform float refraction;\n"
-          + "uniform float edge;\n"
-          + "uniform float dispersion;\n"
+          + "uniform float radius;\n"
+          + "uniform float refractionHeight;\n"
+          + "uniform float refractionAmount;\n"
+          + "uniform float chromaticAberration;\n"
           + "uniform float rim;\n"
           + "uniform float rimWidth;\n"
-          + "uniform float reflection;\n"
-          + "uniform float shadow;\n"
           + "uniform float saturation;\n"
           + "uniform float4 dim;\n"
           + "uniform float2 lightDir;\n"
-          + "float corner(float2 a, float r) {\n"
-          + "    float2 q = r - a;\n"
-          + "    float k = max(min(edge * 0.5, r), 1.0);\n"
-          + "    float h = clamp(0.5 + 0.5 * (q.y - q.x) / k, 0.0, 1.0);\n"
-          + "    float inside = mix(q.x, q.y, h) + k * h * (1.0 - h);\n"
-          + "    return length(max(q, 0.0)) + min(inside, 0.0) - r;\n"
+          + "uniform float2 touchPos;\n"
+          + "uniform float touchGlow;\n"
+          + "float sdRoundedRect(float2 p, float2 halfSize, float r) {\n"
+          + "    float2 q = abs(p) - (halfSize - float2(r));\n"
+          + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
           + "}\n"
-          + "float roundedBox(float2 p, float2 boxSize, float4 corners) {\n"
-          + "    float2 far = boxSize - p;\n"
-          + "    float d = corner(p, corners.x);\n"
-          + "    d = max(d, corner(float2(far.x, p.y), corners.y));\n"
-          + "    d = max(d, corner(far, corners.z));\n"
-          + "    return max(d, corner(float2(p.x, far.y), corners.w));\n"
+          + "float2 gradSdRoundedRect(float2 p, float2 halfSize, float r) {\n"
+          + "    float2 q = abs(p) - (halfSize - float2(r));\n"
+          + "    if (q.x >= 0.0 || q.y >= 0.0) {\n"
+          + "        float2 mq = max(q, 0.0);\n"
+          + "        return sign(p) * (mq / max(length(mq), 0.0001));\n"
+          + "    } else {\n"
+          + "        float gx = step(q.y, q.x);\n"
+          + "        return sign(p) * float2(gx, 1.0 - gx);\n"
+          + "    }\n"
+          + "}\n"
+          + "float circleMap(float x) {\n"
+          + "    float c = clamp(x, 0.0, 0.9995);\n"
+          + "    return 1.0 - sqrt(1.0 - c * c);\n"
           + "}\n"
           + "half4 main(float2 coord) {\n"
-          + "    float2 e = float2(1.0, 0.0);\n"
-          + "    float d = roundedBox(coord - origin, size, radii);\n"
-          + "    float2 normal = float2(\n"
-          + "        roundedBox((coord + e.xy) - origin, size, radii) - roundedBox((coord - e.xy) - origin, size, radii),\n"
-          + "        roundedBox((coord + e.yx) - origin, size, radii) - roundedBox((coord - e.yx) - origin, size, radii)\n"
-          + "    );\n"
-          + "    normal = normal / max(length(normal), 0.0001);\n"
-          + "    float band = clamp(1.0 + d / max(edge, 1.0), 0.0, 1.0);\n"
-          + "    float bend = band * band * band;\n"
-          + "    float2 rel = coord - origin;\n"
-          + "    float minDim = max(1.0, min(size.x, size.y));\n"
-          + "    float halfH = 0.5 * minDim;\n"
-          + "    float2 spineP = clamp(rel, float2(halfH), size - float2(halfH));\n"
-          + "    float2 domeVec = (rel - spineP) / max(halfH, 1.0);\n"
-          + "    float domeR2 = clamp(dot(domeVec, domeVec), 0.0, 1.0);\n"
-          + "    float domeCurve = 1.0 - sqrt(max(0.0, 1.0 - domeR2 * 0.85));\n"
-          + "    float2 offset = -normal * refraction * bend - domeVec * refraction * (0.16 + 0.14 * domeCurve);\n"
-          + "    float rimBand = smoothstep(-rimWidth, 0.0, d);\n"
-          + "    float innerGroove = smoothstep(-rimWidth * 4.2, -rimWidth * 1.15, d) * (1.0 - rimBand);\n"
-          + "    float light = clamp(dot(normal, lightDir), 0.0, 1.0);\n"
-          + "    float backLight = clamp(dot(normal, -lightDir), 0.0, 1.0);\n"
-          + "    float domeLight = clamp(dot(domeVec, lightDir) * 0.5 + 0.5, 0.0, 1.0);\n"
-          + "    float domeSheen = pow(domeLight, 2.8) * (1.0 - domeR2 * 0.45) * 0.13;\n"
-          + "    float topGloss = smoothstep(0.55, -0.55, domeVec.y) * (1.0 - band * 0.4) * 0.075;\n"
-          + "    float shade = clamp(dot(normal, normalize(float2(0.4, 0.92))), 0.0, 1.0);\n"
+          + "    float2 halfSize = max(size * 0.5, float2(1.0));\n"
+          + "    float2 centered = (coord - origin) - halfSize;\n"
+          + "    float r = min(radius, min(halfSize.x, halfSize.y));\n"
+          + "    float sd = sdRoundedRect(centered, halfSize, r);\n"
+          + "    float gradRadius = min(r * 1.5, min(halfSize.x, halfSize.y));\n"
+          + "    float2 rawGrad = gradSdRoundedRect(centered, halfSize, gradRadius);\n"
           + "    half4 color;\n"
-          + "    color.r = image.eval(coord + offset * (1.0 + dispersion)).r;\n"
-          + "    color.g = image.eval(coord + offset).g;\n"
-          + "    color.b = image.eval(coord + offset * (1.0 - dispersion)).b;\n"
-          + "    color.a = image.eval(coord + offset).a;\n"
+          + "    if (-sd >= refractionHeight || refractionHeight < 0.5 || abs(refractionAmount) < 0.5) {\n"
+          + "        color = image.eval(coord);\n"
+          + "    } else {\n"
+          + "        float sdc = min(sd, 0.0);\n"
+          + "        float d = circleMap(1.0 - (-sdc) / refractionHeight) * (-refractionAmount);\n"
+          + "        float2 centerDir = centered / max(length(centered), 0.0001);\n"
+          + "        float2 grad = normalize(rawGrad + centerDir);\n"
+          + "        float2 refracted = coord + d * grad;\n"
+          + "        if (chromaticAberration <= 0.01) {\n"
+          + "            color = image.eval(refracted);\n"
+          + "        } else {\n"
+          + "            float dispInt = chromaticAberration * ((centered.x * centered.y) / max(halfSize.x * halfSize.y, 1.0));\n"
+          + "            float2 disp = d * grad * dispInt;\n"
+          + "            color = half4(0.0);\n"
+          + "            half4 cR = image.eval(refracted + disp);\n"
+          + "            color.r += cR.r / 3.5; color.a += cR.a / 7.0;\n"
+          + "            half4 cO = image.eval(refracted + disp * 0.6667);\n"
+          + "            color.r += cO.r / 3.5; color.g += cO.g / 7.0; color.a += cO.a / 7.0;\n"
+          + "            half4 cY = image.eval(refracted + disp * 0.3333);\n"
+          + "            color.r += cY.r / 3.5; color.g += cY.g / 3.5; color.a += cY.a / 7.0;\n"
+          + "            half4 cG = image.eval(refracted);\n"
+          + "            color.g += cG.g / 3.5; color.a += cG.a / 7.0;\n"
+          + "            half4 cC = image.eval(refracted - disp * 0.3333);\n"
+          + "            color.g += cC.g / 3.5; color.b += cC.b / 3.0; color.a += cC.a / 7.0;\n"
+          + "            half4 cB = image.eval(refracted - disp * 0.6667);\n"
+          + "            color.b += cB.b / 3.0; color.a += cB.a / 7.0;\n"
+          + "            half4 cP = image.eval(refracted - disp);\n"
+          + "            color.r += cP.r / 7.0; color.b += cP.b / 3.0; color.a += cP.a / 7.0;\n"
+          + "        }\n"
+          + "    }\n"
           + "    half luma = dot(color.rgb, half3(0.2126, 0.7152, 0.0722));\n"
           + "    color.rgb = clamp(mix(half3(luma), color.rgb, half(saturation)), 0.0, 1.0);\n"
-          + "    color.rgb = clamp((color.rgb - half3(0.5)) * half(1.06) + half3(0.5), 0.0, 1.0);\n"
           + "    color.rgb = mix(color.rgb, half3(dim.rgb), half(dim.a));\n"
-          + "    half lit = half(clamp(rim * rimBand * (0.28 + 0.62 * light + 0.36 * backLight) + reflection * (bend * 0.24 * light + bend * 0.11 * backLight + domeSheen + topGloss), 0.0, 1.0));\n"
-          + "    half dark = half(clamp(shadow * (bend * 0.12 * shade + innerGroove * 0.11 + max(0.0, domeVec.y) * 0.055), 0.0, 1.0));\n"
-          + "    color.rgb += half3(lit);\n"
-          + "    color.rgb -= half3(dark * color.a);\n"
-          + "    color.a = clamp(max(color.a, lit + dark), 0.0, 1.0);\n"
-          + "    color.rgb = clamp(color.rgb, 0.0, color.a);\n"
-          + "    if (color.a < 0.02) return half4(0.0);\n"
+          + "    float rimBand = smoothstep(-rimWidth, 0.0, sd);\n"
+          + "    float spec = pow(abs(dot(rawGrad, lightDir)), 1.35);\n"
+          + "    float rimLit = rim * rimBand * (0.14 + 0.58 * spec);\n"
+          + "    float tLit = 0.0;\n"
+          + "    if (touchGlow > 0.005) {\n"
+          + "        float tRad = max(min(size.x, size.y) * 1.45, 24.0);\n"
+          + "        float tDist = distance(coord - origin, touchPos);\n"
+          + "        tLit = touchGlow * (0.06 + 0.20 * smoothstep(tRad, tRad * 0.25, tDist));\n"
+          + "    }\n"
+          + "    color.rgb = clamp(color.rgb + half3(rimLit + tLit), 0.0, 1.0);\n"
+          + "    color.a = clamp(max(color.a, half(rimLit + tLit)), 0.0, 1.0);\n"
           + "    return color;\n"
           + "}\n";
 
@@ -164,8 +175,17 @@ public final class LiquidGlassEngine {
     private Matrix shaderMatrix;
     private Bitmap boundBitmap;
 
-    private volatile float lightX = -0.507f;
-    private volatile float lightY = -0.862f;
+    private volatile float lightX = 0.707f;
+    private volatile float lightY = 0.707f;
+    private volatile float touchLocalX = 0f;
+    private volatile float touchLocalY = 0f;
+    private volatile float touchGlowAmt = 0f;
+
+    public void setTouchHighlight(float localX, float localY, float glow) {
+        touchLocalX = localX;
+        touchLocalY = localY;
+        touchGlowAmt = Math.max(0f, Math.min(1f, glow));
+    }
     private boolean sensorRegistered = false;
 
     private void ensureBridge() {
@@ -429,10 +449,14 @@ public final class LiquidGlassEngine {
 
         float width = rect.width();
         float height = rect.height();
-        float safeBlurDp = Math.max(0f, Math.min(35f, blurDp));
-        float blurRadius = safeBlurDp * density * (isCollapsed ? 0.85f : 1.15f);
+        float minDim = Math.min(width, height);
+        float safeBlurDp = Math.max(0f, Math.min(30f, blurDp));
+        float blurRadius = safeBlurDp * density;
         float safeEdgeMul = Math.max(0.35f, Math.min(2.2f, edgeMul));
-        int pad = (int) Math.ceil(blurRadius + Math.min(width, height) * 0.25f * Math.max(1f, safeEdgeMul));
+        float safeRefMul = Math.max(0f, Math.min(2.2f, refractionMul));
+        float refHeight = Math.min(minDim * 0.48f, (isCollapsed ? 11f : 18f) * density * safeEdgeMul);
+        float refAmount = Math.min(minDim * 0.85f, (isCollapsed ? 18f : 32f) * density * safeRefMul);
+        int pad = (int) Math.ceil(blurRadius + refAmount + 4f);
         int nodeW = (int) Math.ceil(width + pad * 2);
         int nodeH = (int) Math.ceil(height + pad * 2);
         if (nodeW <= 0 || nodeH <= 0) return false;
@@ -463,26 +487,24 @@ public final class LiquidGlassEngine {
         rec.drawRect(0f, 0f, nodeW, nodeH, bitmapPaint);
         activeNode.endRecording();
 
-        float maxEdge = (isCollapsed ? MAX_EDGE_PX : (66f * (density / 3f))) * safeEdgeMul;
-        float baseEdge = Math.min(Math.min(width, height) * REFRACTION_RATIO * safeEdgeMul, maxEdge);
-        float clampedR = Math.min(cornerRadius, Math.min(width, height) * 0.5f);
-        float safeRefMul = Math.max(0f, Math.min(2.2f, refractionMul));
-        float safeDisp = DISPERSION * Math.max(0f, Math.min(2.8f, dispersionMul));
+        float clampedR = Math.min(cornerRadius, minDim * 0.5f);
+        float safeDisp = Math.max(0f, Math.min(2.5f, dispersionMul));
         float safeRim = Math.max(0f, Math.min(2.2f, rimMul));
         float safeSat = Math.max(0.5f, Math.min(2.0f, saturationVal));
+        float crispRimPx = Math.max(1.2f, (isCollapsed ? 1.15f : 1.35f) * density);
 
         activeShader.setFloatUniform("origin", (float) pad, (float) pad);
         activeShader.setFloatUniform("size", width, height);
-        activeShader.setFloatUniform("radii", clampedR, clampedR, clampedR, clampedR);
-        activeShader.setFloatUniform("refraction", baseEdge * safeRefMul);
-        activeShader.setFloatUniform("edge", Math.max(1f, baseEdge));
-        activeShader.setFloatUniform("dispersion", safeDisp);
+        activeShader.setFloatUniform("radius", clampedR);
+        activeShader.setFloatUniform("refractionHeight", refHeight);
+        activeShader.setFloatUniform("refractionAmount", refAmount);
+        activeShader.setFloatUniform("chromaticAberration", safeDisp);
         activeShader.setFloatUniform("rim", safeRim);
-        activeShader.setFloatUniform("rimWidth", Math.max(1.2f, RIM_WIDTH * density * (isCollapsed ? 0.55f : 0.72f)));
-        activeShader.setFloatUniform("reflection", safeRim * 0.92f);
-        activeShader.setFloatUniform("shadow", Math.min(1.25f, 0.75f * safeRim));
+        activeShader.setFloatUniform("rimWidth", crispRimPx);
         activeShader.setFloatUniform("saturation", safeSat);
         activeShader.setFloatUniform("lightDir", lightX, lightY);
+        activeShader.setFloatUniform("touchPos", touchLocalX, touchLocalY);
+        activeShader.setFloatUniform("touchGlow", triggerCapture ? touchGlowAmt : 0f);
         activeShader.setFloatUniform(
                 "dim",
                 Color.red(tintColor) / 255f,
