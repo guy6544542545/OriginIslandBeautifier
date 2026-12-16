@@ -2335,6 +2335,112 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     "com.vivo.island.animation.ContainerAnimatorCommon", cl);
             if (animCls == null) return;
 
+            final boolean[] vivoMaterialHooked = new boolean[]{false};
+            final boolean[] vivoMaterialActive = new boolean[]{false};
+            final int[] lastMaterialSig = new int[]{Integer.MIN_VALUE};
+            final java.lang.ref.WeakReference<?>[] lastIslandContainerRef = new java.lang.ref.WeakReference<?>[]{null};
+            final java.lang.reflect.Method[] updateBlurMethodHolder = new java.lang.reflect.Method[]{null};
+            final java.lang.reflect.Field[] blurVisibleFieldHolder = new java.lang.reflect.Field[]{null};
+
+            // Hook Vivo OriginOS native SurfaceFlinger real-time material blur on ContainerAnimatorCommon
+            try {
+                java.lang.reflect.Method ubaMethod = null;
+                for (Class<?> c = animCls; c != null && c != Object.class; c = c.getSuperclass()) {
+                    try {
+                        ubaMethod = c.getDeclaredMethod("updateBlurAppearance", boolean.class);
+                        ubaMethod.setAccessible(true);
+                        break;
+                    } catch (Throwable ignored) {}
+                }
+                for (Class<?> c = animCls; c != null && c != Object.class; c = c.getSuperclass()) {
+                    try {
+                        java.lang.reflect.Field bvf = c.getDeclaredField("mBlurVisible");
+                        bvf.setAccessible(true);
+                        blurVisibleFieldHolder[0] = bvf;
+                        break;
+                    } catch (Throwable ignored) {}
+                }
+                if (ubaMethod != null) {
+                    updateBlurMethodHolder[0] = ubaMethod;
+                    XposedBridge.hookMethod(ubaMethod, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            boolean wantVivo = HookPrefs.liquidGlass && !HookPrefs.lgRefractLive;
+                            if (wantVivo && param.args != null && param.args.length > 0 && param.args[0] instanceof Boolean) {
+                                param.args[0] = Boolean.TRUE;
+                                vivoMaterialActive[0] = true;
+                            } else if (!wantVivo) {
+                                vivoMaterialActive[0] = false;
+                            }
+                        }
+                    });
+                    vivoMaterialHooked[0] = true;
+                    XposedBridge.log("[OIB_LG] Hooked OriginOS native updateBlurAppearance");
+                }
+            } catch (Throwable t) {
+                XposedBridge.log("[OIB_LG] updateBlurAppearance hook err: " + t);
+            }
+
+            // Tune Vivo View.setMaterialCustomized(10/13/14 args) for DynamicCapsuleContainer to match Liquid Glass sliders
+            try {
+                Class<?> viewCls = android.view.View.class;
+                int[] argCounts = new int[]{10, 13, 14};
+                for (final int ac : argCounts) {
+                    Class<?>[] sig;
+                    if (ac == 10) {
+                        sig = new Class<?>[]{float.class, float.class, int.class, float.class, int.class, int.class, float.class, int.class, float.class, int.class};
+                    } else if (ac == 13) {
+                        sig = new Class<?>[]{float.class, float.class, int.class, float.class, int.class, int.class, float.class, int.class, int.class, float.class, int.class, float.class, int.class};
+                    } else {
+                        sig = new Class<?>[]{float.class, float.class, int.class, float.class, int.class, int.class, float.class, int.class, int.class, float.class, int.class, float.class, int.class, int.class};
+                    }
+                    try {
+                        java.lang.reflect.Method mc = viewCls.getDeclaredMethod("setMaterialCustomized", sig);
+                        final int finalOpIdx = (ac == 10) ? 8 : 11;
+                        XposedBridge.hookMethod(mc, new XC_MethodHook() {
+                            @Override
+                            protected void beforeHookedMethod(MethodHookParam param) {
+                                if (!HookPrefs.liquidGlass || HookPrefs.lgRefractLive) return;
+                                Object recv = param.thisObject;
+                                if (!(recv instanceof View)) return;
+                                Object tracked = lastIslandContainerRef[0] != null ? lastIslandContainerRef[0].get() : null;
+                                if (recv != tracked && !recv.getClass().getSimpleName().contains("DynamicCapsuleContainer")) return;
+                                // args[0]=blurRadius, args[1]=saturation, args[2]=maskColor1, args[3]=maskOpacity1 (>=0.12 so ROM keeps blur ON)
+                                float blurR = HookPrefs.lgBlur <= 0 ? 0f : Math.max(0.05f, (HookPrefs.lgBlur / 30f) * 0.65f);
+                                float sat = Math.max(0.5f, Math.min(2.0f, HookPrefs.lgSaturation / 100f));
+                                int maskCol = HookPrefs.lgDarkTone ? 0xFF0A0D14 : 0xFFFFFFFF;
+                                float maxOp = HookPrefs.lgDarkTone ? 0.72f : 0.42f;
+                                float maskOp = Math.max(0.12f, Math.min(maxOp, HookPrefs.lgTintAlpha / 100f));
+                                param.args[0] = blurR;
+                                param.args[1] = sat;
+                                param.args[2] = maskCol;
+                                param.args[3] = maskOp;
+                                param.args[6] = 0.0f;
+                                if (ac >= 13) param.args[9] = 0.0f;
+                                param.args[finalOpIdx] = 1.0f;
+                                vivoMaterialActive[0] = true;
+                            }
+                        });
+                    } catch (Throwable ignored) {}
+                }
+                // Prevent Vivo from freezing live blur into a static screenshot on DynamicCapsuleContainer
+                try {
+                    java.lang.reflect.Method recM = viewCls.getDeclaredMethod("setRecorderBlurredBackground", boolean.class);
+                    XposedBridge.hookMethod(recM, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            if (!HookPrefs.liquidGlass || HookPrefs.lgRefractLive) return;
+                            Object recv = param.thisObject;
+                            if (!(recv instanceof View)) return;
+                            Object tracked = lastIslandContainerRef[0] != null ? lastIslandContainerRef[0].get() : null;
+                            if (recv == tracked || recv.getClass().getSimpleName().contains("DynamicCapsuleContainer")) {
+                                param.args[0] = Boolean.FALSE;
+                            }
+                        }
+                    });
+                } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {}
+
             XposedHelpers.findAndHookMethod(animCls, "getPaintColor", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
@@ -2748,9 +2854,38 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                     lgTouchLocalX - rect.left, lgTouchLocalY - rect.top,
                                     auraProgress, auraAlpha, auraHold, auraCol1, auraCol2);
                             float effRefMul = (HookPrefs.lgRefraction / 100f) * lgStretchBoost;
+                            lastIslandContainerRef[0] = new java.lang.ref.WeakReference<View>(container);
+                            if (vivoMaterialHooked[0] && updateBlurMethodHolder[0] != null) {
+                                int matSig = 1
+                                        | ((HookPrefs.lgRefractLive ? 1 : 0) << 1)
+                                        | ((HookPrefs.lgDarkTone ? 1 : 0) << 2)
+                                        | (HookPrefs.lgBlur << 3)
+                                        | (HookPrefs.lgTintAlpha << 9)
+                                        | (HookPrefs.lgSaturation << 16);
+                                if (matSig != lastMaterialSig[0]) {
+                                    lastMaterialSig[0] = matSig;
+                                    try {
+                                        if (blurVisibleFieldHolder[0] != null) {
+                                            blurVisibleFieldHolder[0].setBoolean(param.thisObject, false);
+                                        }
+                                        updateBlurMethodHolder[0].invoke(param.thisObject, Boolean.FALSE);
+                                    } catch (Throwable ignored) {}
+                                }
+                            }
                             boolean drewRealGlass = false;
                             boolean usedNativeBlur = false;
-                            if (!HookPrefs.lgRefractLive) {
+                            if (!HookPrefs.lgRefractLive && vivoMaterialHooked[0] && vivoMaterialActive[0]) {
+                                liquidGlassEngine.hideNativeBlur();
+                                liquidGlassEngine.drawGlassOverlay(
+                                        canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
+                                        effRefMul,
+                                        HookPrefs.lgEdgeWidth / 100f,
+                                        HookPrefs.lgDispersion / 100f,
+                                        HookPrefs.lgRim / 100f,
+                                        true, false);
+                                drewRealGlass = true;
+                                usedNativeBlur = true;
+                            } else if (!HookPrefs.lgRefractLive) {
                                 drewRealGlass = liquidGlassEngine.drawNative(
                                         canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
                                         (float) HookPrefs.lgBlur,
@@ -2828,14 +2963,26 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                                 auraProgress, subTouched ? auraAlpha : 0f, subTouched ? auraHold : 0f,
                                                 auraCol1, auraCol2);
                                         drewAnySub = true;
-                                        boolean drewSub = usedNativeBlur && liquidGlassEngine.drawNative(
-                                                canvas, container, subPath, subRect, subRad, density, true, lgTint,
-                                                (float) HookPrefs.lgBlur,
-                                                effRefMul,
-                                                HookPrefs.lgEdgeWidth / 100f,
-                                                HookPrefs.lgDispersion / 100f,
-                                                HookPrefs.lgRim / 100f,
-                                                false);
+                                        boolean drewSub = false;
+                                        if (usedNativeBlur && vivoMaterialHooked[0] && vivoMaterialActive[0]) {
+                                            liquidGlassEngine.drawGlassOverlay(
+                                                    canvas, container, subPath, subRect, subRad, density, true, lgTint,
+                                                    effRefMul,
+                                                    HookPrefs.lgEdgeWidth / 100f,
+                                                    HookPrefs.lgDispersion / 100f,
+                                                    HookPrefs.lgRim / 100f,
+                                                    false, false);
+                                            drewSub = true;
+                                        } else if (usedNativeBlur) {
+                                            drewSub = liquidGlassEngine.drawNative(
+                                                    canvas, container, subPath, subRect, subRad, density, true, lgTint,
+                                                    (float) HookPrefs.lgBlur,
+                                                    effRefMul,
+                                                    HookPrefs.lgEdgeWidth / 100f,
+                                                    HookPrefs.lgDispersion / 100f,
+                                                    HookPrefs.lgRim / 100f,
+                                                    false);
+                                        }
                                         if (!drewSub) {
                                             drewSub = liquidGlassEngine.draw(
                                                     canvas, container, subPath, subRect, subRad, density, true, lgTint,
@@ -2865,6 +3012,16 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                         } else {
                             liquidGlassEngine.hideNativeBlur();
+                            if (vivoMaterialHooked[0] && lastMaterialSig[0] != 0 && updateBlurMethodHolder[0] != null) {
+                                lastMaterialSig[0] = 0;
+                                vivoMaterialActive[0] = false;
+                                try {
+                                    if (blurVisibleFieldHolder[0] != null) {
+                                        blurVisibleFieldHolder[0].setBoolean(param.thisObject, isCollapsed);
+                                    }
+                                    updateBlurMethodHolder[0].invoke(param.thisObject, !isCollapsed);
+                                } catch (Throwable ignored) {}
+                            }
                             if (!isCollapsed) {
                                 stripExpandedCardOpaqueBg(container, false, rect.width(), rect.height(), 0);
                             }

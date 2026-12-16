@@ -187,8 +187,9 @@ public final class LiquidGlassEngine {
           + "    return color;\n"
           + "}\n";
 
-    // Zero-lag 120 FPS crystal glass optical overlay (drawn over native SurfaceFlinger BackgroundBlurDrawable).
-    // Strict premultiplied alpha output: sleek obsidian/clear glass depth + curved Fresnel bevel + prismatic corner shimmer + precision hairline specular rim + OS7 touch aura.
+    // Zero-lag 120 FPS iOS 26 / OriginOS 7 optical glass overlay (drawn over Vivo native SurfaceFlinger material blur).
+    // Measured dual-lobe specular rim (QWEA0/Liquid-Glass-Android): zero uniform outline on sides, razor hairline on opposite 45-deg lobes,
+    // soft inward glow on front-facing lobe only, delicate corner prism dispersion, plus OS7 touch aura, caustics & micro-grain.
     private static final String NATIVE_GLASS_SHADER =
             "uniform float2 origin;\n"
           + "uniform float2 size;\n"
@@ -209,6 +210,7 @@ public final class LiquidGlassEngine {
           + "uniform float causticsAmt;\n"
           + "uniform float grainAmt;\n"
           + "uniform float timeSec;\n"
+          + "uniform float drawBody;\n"
           + "float sdRoundedRect(float2 p, float2 halfSize, float r) {\n"
           + "    float2 q = abs(p) - (halfSize - float2(r));\n"
           + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
@@ -230,49 +232,53 @@ public final class LiquidGlassEngine {
           + "    float2 uv = clamp(local / max(size, float2(1.0)), 0.0, 1.0);\n"
           + "    float r = min(radius, min(halfSize.x, halfSize.y));\n"
           + "    float sd = sdRoundedRect(centered, halfSize, r);\n"
-          + "    if (sd > 1.0) return half4(0.0);\n"
-          + "    float gradRadius = min(r * 1.45, min(halfSize.x, halfSize.y));\n"
-          + "    float2 rawGrad = gradSdRoundedRect(centered, halfSize, gradRadius);\n"
-          + "    float dotL = dot(rawGrad, lightDir);\n"
+          + "    float cov = clamp(0.5 - sd / 1.4, 0.0, 1.0);\n"
+          + "    if (cov <= 0.004) return half4(0.0);\n"
+          + "    float gradRadius = min(r * 1.15, min(halfSize.x, halfSize.y));\n"
+          + "    float2 n = gradSdRoundedRect(centered, halfSize, gradRadius);\n"
           + "    float bw = max(bevelWidth, 4.0);\n"
-          + "    float bevel = pow(1.0 - clamp(-sd / bw, 0.0, 1.0), 2.35);\n"
-          + "    float rimBand = smoothstep(-rimWidth, 0.0, sd);\n"
-          + "    float innerLip = smoothstep(-rimWidth * 3.0, -rimWidth * 0.5, sd) * (1.0 - rimBand);\n"
+          + "    float bevel = pow(1.0 - clamp(-sd / bw, 0.0, 1.0), 2.5);\n"
+          + "    float rimBand = smoothstep(-rimWidth * 1.4, 0.0, sd) * cov;\n"
           + "    float darkMode = step(dim.r, 0.5);\n"
-          + "    half3 bodyCol = mix(half3(0.94, 0.96, 1.0), half3(0.05, 0.06, 0.09), half(darkMode));\n"
-          + "    float bodyA = clamp(dim.a * mix(0.65, 1.15, darkMode) + mix(0.03, 0.14, darkMode), 0.0, 0.72);\n"
-          + "    // Subtle vertical skylight glass reflection (stronger at top curve)\n"
-          + "    float topSheen = pow(1.0 - uv.y, 2.6) * mix(0.09, 0.045, darkMode) * bevelStrength;\n"
-          + "    float bevelLight = bevel * (0.04 + 0.10 * max(0.0, dotL)) * bevelStrength;\n"
-          + "    float bevelShadow = innerLip * clamp(-dotL, 0.0, 1.0) * 0.14 * rim;\n"
-          + "    half3 outRgb = bodyCol * half(bodyA);\n"
-          + "    half outA = half(bodyA);\n"
-          + "    // Add subtle inner glass depth shadow opposite light\n"
-          + "    outA = clamp(outA + half(bevelShadow), 0.0, 1.0);\n"
-          + "    // Prismatic corner dispersion shimmer inside bevel\n"
+          + "    half3 outRgb = half3(0.0);\n"
+          + "    half outA = half(0.0);\n"
+          + "    if (drawBody > 0.5) {\n"
+          + "        half3 bodyCol = mix(half3(0.96, 0.98, 1.0), half3(0.04, 0.05, 0.08), half(darkMode));\n"
+          + "        float bodyA = clamp(dim.a * mix(0.55, 1.0, darkMode), 0.0, 0.65);\n"
+          + "        outRgb = bodyCol * half(bodyA);\n"
+          + "        outA = half(bodyA);\n"
+          + "    }\n"
+          + "    // Delicate top skylight glass sheen (no milky fog)\n"
+          + "    float topSheen = pow(1.0 - uv.y, 3.4) * mix(0.075, 0.038, darkMode) * bevelStrength * cov;\n"
+          + "    outRgb += half3(0.97, 0.99, 1.0) * half(topSheen);\n"
+          + "    outA = clamp(outA + half(topSheen * 0.6), 0.0, 1.0);\n"
+          + "    // Measured iOS 26 / OriginOS 7 dual-lobe specular reflection (zero uniform outline on sides)\n"
+          + "    float facing = dot(n, -lightDir);\n"
+          + "    float lobeF = pow(max(facing, 0.0), 4.5);\n"
+          + "    float lobeB = pow(max(-facing, 0.0), 4.5);\n"
+          + "    float bandW = clamp(bw * 0.32, 3.0, 14.0);\n"
+          + "    float glowIn = clamp((-sd - 1.0) / 2.0, 0.0, 1.0);\n"
+          + "    float glow = glowIn * pow(clamp(1.0 - (-sd - 2.5) / bandW, 0.0, 1.0), 1.55) * cov;\n"
+          + "    float hairW = max(1.6, rimWidth * 1.45);\n"
+          + "    float hair = clamp(1.0 - abs(sd + 1.0) / hairW, 0.0, 1.0) * cov;\n"
+          + "    float spec = clamp((hair * 0.72 * (lobeF + lobeB) + glow * 0.14 * lobeF) * rim, 0.0, 0.92);\n"
+          + "    outRgb += half3(0.98, 0.99, 1.0) * half(spec);\n"
+          + "    outA = clamp(outA + half(spec), 0.0, 1.0);\n"
+          + "    // Subtle prismatic RGB corner dispersion along specular lobes\n"
           + "    if (chromaticAberration > 0.02) {\n"
-          + "        float cornerFac = abs((centered.x * centered.y) / max(halfSize.x * halfSize.y, 1.0));\n"
-          + "        float prism = bevel * cornerFac * chromaticAberration * 0.14;\n"
-          + "        half3 prismCol = mix(half3(0.45, 0.82, 1.0), half3(1.0, 0.68, 0.92), half(clamp(uv.x, 0.0, 1.0)));\n"
+          + "        float lobeMask = max(lobeF, lobeB);\n"
+          + "        float prism = (glow * 0.55 + hair * 0.45) * lobeMask * chromaticAberration * 0.22;\n"
+          + "        half3 prismCol = mix(half3(0.42, 0.84, 1.0), half3(1.0, 0.64, 0.92), half(clamp(uv.x, 0.0, 1.0)));\n"
           + "        outRgb += prismCol * half(prism);\n"
           + "        outA = clamp(outA + half(prism * 0.55), 0.0, 1.0);\n"
           + "    }\n"
-          + "    // Specular skylight + curved bevel sheen\n"
-          + "    float glassSheen = topSheen + bevelLight;\n"
-          + "    outRgb += half3(0.96, 0.98, 1.0) * half(glassSheen);\n"
-          + "    outA = clamp(outA + half(glassSheen * 0.65), 0.0, 1.0);\n"
-          + "    // Precision hairline diagonal Fresnel rim (matches OriginOS 7 / iOS 26 crystal widgets)\n"
-          + "    float spec = pow(abs(dotL), 3.1);\n"
-          + "    float rimAmt = clamp(rim * rimBand * (0.075 + 0.52 * spec), 0.0, 0.82);\n"
-          + "    outRgb += half3(0.97, 0.98, 1.0) * half(rimAmt);\n"
-          + "    outA = clamp(outA + half(rimAmt), 0.0, 1.0);\n"
           + "    // Optional Liquid Caustics along bevel\n"
           + "    if (causticsAmt > 0.01) {\n"
           + "        float2 cuv = uv * float2(6.5, 4.2);\n"
           + "        float c1 = sin(cuv.x + timeSec * 1.15 + sin(cuv.y * 1.3 - timeSec * 0.7));\n"
           + "        float c2 = cos(cuv.x * 0.85 - cuv.y * 1.15 - timeSec * 0.92);\n"
           + "        float rib = pow(max(0.0, 0.5 + 0.5 * (c1 * c2)), 2.6);\n"
-          + "        float cv = rib * causticsAmt * (0.04 + 0.16 * bevel);\n"
+          + "        float cv = rib * causticsAmt * (0.035 + 0.15 * bevel) * cov;\n"
           + "        half3 cCol = mix(half3(auraCol1.rgb), half3(auraCol2.rgb), half(uv.x));\n"
           + "        outRgb += mix(cCol, half3(1.0), half(0.35)) * half(cv);\n"
           + "        outA = clamp(outA + half(cv * 0.6), 0.0, 1.0);\n"
@@ -284,8 +290,8 @@ public final class LiquidGlassEngine {
           + "        float maxR = max(length(size) * 0.92, 42.0);\n"
           + "        float minD = max(min(size.x, size.y), 24.0);\n"
           + "        float waveR = mix(minD * 0.14, maxR * 1.08, auraProgress);\n"
-          + "        float bandW = max(28.0, maxR * 0.26);\n"
-          + "        float ringU = (tDist - waveR) / bandW;\n"
+          + "        float bandW2 = max(28.0, maxR * 0.26);\n"
+          + "        float ringU = (tDist - waveR) / bandW2;\n"
           + "        float wave = exp(-ringU * ringU * 2.0) * auraAlpha;\n"
           + "        float holdR = max(minD * 1.15, maxR * 0.38);\n"
           + "        float hU = tDist / holdR;\n"
@@ -295,15 +301,15 @@ public final class LiquidGlassEngine {
           + "        float rimFocus = exp(-rU * rU * 1.25) * auraHold;\n"
           + "        float cMix = clamp(uv.x * 0.65 + uv.y * 0.35 + 0.15 * sin(auraProgress * 6.28318), 0.0, 1.0);\n"
           + "        half3 auraTint = mix(mix(half3(auraCol1.rgb), half3(auraCol2.rgb), half(cMix)), half3(1.0), half(0.38));\n"
-          + "        float bodyAmt = clamp(wave * 0.12 + holdSpot * 0.14, 0.0, 0.19);\n"
-          + "        float bevelAmt = bevel * clamp(wave * 0.18 + rimFocus * 0.20, 0.0, 0.26);\n"
+          + "        float bodyAmt = clamp(wave * 0.11 + holdSpot * 0.13, 0.0, 0.18) * cov;\n"
+          + "        float bevelAmt = bevel * clamp(wave * 0.18 + rimFocus * 0.20, 0.0, 0.26) * cov;\n"
           + "        float rimAura = rimBand * clamp(wave * 0.58 + rimFocus * 0.68, 0.0, 0.80);\n"
           + "        outRgb += auraTint * half(bodyAmt + bevelAmt) + mix(auraTint, half3(1.0), half(0.55)) * half(rimAura);\n"
           + "        outA = clamp(outA + half(bodyAmt * 0.55 + bevelAmt * 0.65 + rimAura), 0.0, 1.0);\n"
           + "    }\n"
           + "    if (grainAmt > 0.001) {\n"
           + "        float g = fract(sin(dot(coord, float2(12.9898, 78.233))) * 43758.5453) - 0.5;\n"
-          + "        outRgb += half3(g * grainAmt);\n"
+          + "        outRgb += half3(g * grainAmt * cov);\n"
           + "    }\n"
           + "    outRgb = clamp(outRgb, 0.0, outA);\n"
           + "    return half4(outRgb, outA);\n"
@@ -441,6 +447,30 @@ public final class LiquidGlassEngine {
             return false;
         }
 
+        drawGlassOverlay(canvas, container, boundsPath, rect, cornerRadius, density, isCollapsed,
+                tintColor, refractionMul, edgeMul, dispersionMul, rimMul, isMain, true);
+        return true;
+    }
+
+    public void drawGlassOverlay(
+            Canvas canvas,
+            View container,
+            Path boundsPath,
+            RectF rect,
+            float cornerRadius,
+            float density,
+            boolean isCollapsed,
+            int tintColor,
+            float refractionMul,
+            float edgeMul,
+            float dispersionMul,
+            float rimMul,
+            boolean isMain,
+            boolean drawBody
+    ) {
+        if (Build.VERSION.SDK_INT < 33 || !canvas.isHardwareAccelerated()) return;
+        if (rect.width() < 10f || rect.height() < 10f) return;
+        ensureSensor(container.getContext());
         if (!nativeShaderTried) {
             nativeShaderTried = true;
             try {
@@ -455,8 +485,10 @@ public final class LiquidGlassEngine {
         }
         RuntimeShader sh = isMain ? nativeGlassShader : subNativeGlassShader;
         Paint pt = isMain ? nativeGlassPaint : subNativeGlassPaint;
-        if (sh == null || pt == null) return true;
+        if (sh == null || pt == null) return;
 
+        float minDim = Math.min(rect.width(), rect.height());
+        float clampedR = Math.min(cornerRadius, minDim * 0.5f);
         float safeEdgeMul = Math.max(0.35f, Math.min(2.2f, edgeMul));
         float safeRefMul = Math.max(0f, Math.min(2.2f, refractionMul));
         float bevelW = Math.min(minDim * 0.45f, (isCollapsed ? 12f : 22f) * density * safeEdgeMul);
@@ -485,6 +517,7 @@ public final class LiquidGlassEngine {
         sh.setFloatUniform("causticsAmt", causticsVal);
         sh.setFloatUniform("grainAmt", grainVal);
         sh.setFloatUniform("timeSec", (SystemClock.uptimeMillis() % 600000L) / 1000f);
+        sh.setFloatUniform("drawBody", drawBody ? 1f : 0f);
         sh.setFloatUniform(
                 "dim",
                 Color.red(tintColor) / 255f,
@@ -494,7 +527,6 @@ public final class LiquidGlassEngine {
         );
         pt.setShader(sh);
         canvas.drawPath(boundsPath, pt);
-        return true;
     }
     private float cachedBlurRadius = -1f;
     private volatile float causticsVal = 0f;
