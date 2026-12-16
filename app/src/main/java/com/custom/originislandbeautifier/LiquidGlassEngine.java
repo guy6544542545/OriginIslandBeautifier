@@ -43,10 +43,9 @@ import de.robv.android.xposed.XposedHelpers;
 public final class LiquidGlassEngine {
 
     private static final String LOG_TAG = "[OIB_LG] ";
-    private static final float CAPTURE_SCALE = 0.5f;
-    private static final int CAPTURE_MARGIN_PX = 180;
-    private static final long CAPTURE_INTERVAL_MS = 28L;
-    private static final long CAPTURE_TIMEOUT_MS = 1000L;
+    private static final float CAPTURE_SCALE = 0.80f;
+    private static final long CAPTURE_INTERVAL_MS = 7L;
+    private static final long CAPTURE_TIMEOUT_MS = 400L;
 
     // Exact iOS 26 optical lens shader adapted from Kyant0/AndroidLiquidGlass (Apache-2.0)
     // + OriginOS 7 atmospheric touch aura wave (caustic wavefront, rim light-catch, refraction ripple).
@@ -69,6 +68,9 @@ public final class LiquidGlassEngine {
           + "uniform float auraHold;\n"
           + "uniform float4 auraCol1;\n"
           + "uniform float4 auraCol2;\n"
+          + "uniform float causticsAmt;\n"
+          + "uniform float grainAmt;\n"
+          + "uniform float timeSec;\n"
           + "float sdRoundedRect(float2 p, float2 halfSize, float r) {\n"
           + "    float2 q = abs(p) - (halfSize - float2(r));\n"
           + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
@@ -153,17 +155,34 @@ public final class LiquidGlassEngine {
           + "    color.rgb = clamp(mix(half3(luma), color.rgb, half(saturation)), 0.0, 1.0);\n"
           + "    color.rgb = mix(color.rgb, half3(dim.rgb), half(dim.a));\n"
           + "    float rimBand = smoothstep(-rimWidth, 0.0, sd);\n"
-          + "    float bevelBand = smoothstep(-max(rimWidth * 5.0, refractionHeight * 0.72), 0.0, sd);\n"
-          + "    float spec = pow(abs(dot(rawGrad, lightDir)), 1.35);\n"
-          + "    float rimLit = rim * rimBand * (0.14 + 0.58 * spec);\n"
+          + "    float innerLip = smoothstep(-rimWidth * 2.8, -rimWidth * 0.5, sd) * (1.0 - rimBand);\n"
+          + "    float bevelBand = smoothstep(-max(rimWidth * 5.5, refractionHeight * 0.78), 0.0, sd);\n"
+          + "    float dotL = dot(rawGrad, lightDir);\n"
+          + "    float spec = pow(abs(dotL), 2.75);\n"
+          + "    half3 glassTint = clamp(color.rgb * half(1.32) + half3(0.20), 0.0, 1.0);\n"
+          + "    half3 specCol = mix(glassTint, half3(1.0), half(0.56));\n"
+          + "    float rimAmt = rim * rimBand * (0.055 + 0.50 * spec);\n"
+          + "    float shadowLip = innerLip * clamp(-dotL, 0.0, 1.0) * 0.085 * rim;\n"
+          + "    float caustVal = 0.0;\n"
+          + "    if (causticsAmt > 0.01) {\n"
+          + "        float2 cuv = ((coord - origin) / max(size, float2(1.0))) * float2(6.5, 4.2);\n"
+          + "        float c1 = sin(cuv.x + timeSec * 1.15 + sin(cuv.y * 1.3 - timeSec * 0.7));\n"
+          + "        float c2 = cos(cuv.x * 0.85 - cuv.y * 1.15 - timeSec * 0.92);\n"
+          + "        float rib = pow(max(0.0, 0.5 + 0.5 * (c1 * c2)), 2.6);\n"
+          + "        caustVal = rib * causticsAmt * (0.06 + 0.22 * bevelBand);\n"
+          + "    }\n"
           + "    float bodyAmt = clamp(wave * 0.13 + holdSpot * 0.15, 0.0, 0.20);\n"
           + "    float bevelAmt = bevelBand * clamp(wave * 0.20 + rimFocus * 0.22, 0.0, 0.28);\n"
           + "    float rimAura = rimBand * clamp(wave * 0.62 + rimFocus * 0.72, 0.0, 0.85);\n"
-          + "    half3 sheen = auraTint * half(bodyAmt + bevelAmt);\n"
+          + "    half3 sheen = auraTint * half(bodyAmt + bevelAmt + caustVal);\n"
           + "    color.rgb = 1.0 - (1.0 - color.rgb) * (1.0 - sheen);\n"
           + "    half3 edgeAura = mix(auraTint, half3(1.0), half(0.55)) * half(rimAura);\n"
-          + "    color.rgb = clamp(color.rgb + half3(rimLit) + edgeAura, 0.0, 1.0);\n"
-          + "    color.a = clamp(max(color.a, half(rimLit + rimAura * 0.65 + bodyAmt)), 0.0, 1.0);\n"
+          + "    color.rgb = clamp(color.rgb * half(1.0 - shadowLip) + specCol * half(rimAmt) + edgeAura, 0.0, 1.0);\n"
+          + "    if (grainAmt > 0.001) {\n"
+          + "        float g = fract(sin(dot(coord, float2(12.9898, 78.233))) * 43758.5453) - 0.5;\n"
+          + "        color.rgb = clamp(color.rgb + half3(g * grainAmt), 0.0, 1.0);\n"
+          + "    }\n"
+          + "    color.a = clamp(max(color.a, half(rimAmt + rimAura * 0.65 + bodyAmt)), 0.0, 1.0);\n"
           + "    return color;\n"
           + "}\n";
 
@@ -203,6 +222,17 @@ public final class LiquidGlassEngine {
     private Paint bitmapPaint;
     private Matrix shaderMatrix;
     private Bitmap boundBitmap;
+    private RenderEffect cachedBlurEffect;
+    private float cachedBlurRadius = -1f;
+    private volatile float causticsVal = 0f;
+    private volatile float grainVal = 0f;
+    private volatile boolean gyroBoost = false;
+
+    public void setExtraEffects(float caustics, float grain, boolean gyro) {
+        causticsVal = Math.max(0f, Math.min(1.5f, caustics));
+        grainVal = Math.max(0f, Math.min(0.08f, grain));
+        gyroBoost = gyro;
+    }
 
     private volatile float lightX = 0.707f;
     private volatile float lightY = 0.707f;
@@ -289,12 +319,17 @@ public final class LiquidGlassEngine {
                 @Override
                 public void onSensorChanged(SensorEvent ev) {
                     if (ev == null || ev.values == null || ev.values.length < 2) return;
-                    float tx = Math.max(-1f, Math.min(1f, -ev.values[0] / 7.5f));
-                    float ty = Math.max(-1f, Math.min(1f, -0.78f + (ev.values[1] - 5.5f) / 12f));
+                    if (!gyroBoost) {
+                        lightX = lightX * 0.9f + 0.707f * 0.1f;
+                        lightY = lightY * 0.9f + 0.707f * 0.1f;
+                        return;
+                    }
+                    float tx = Math.max(-1f, Math.min(1f, -ev.values[0] / 4.2f));
+                    float ty = Math.max(-1f, Math.min(1f, -0.65f + (ev.values[1] - 5.2f) / 6.5f));
                     float len = (float) Math.hypot(tx, ty);
                     if (len > 0.05f) {
-                        lightX = lightX * 0.85f + (tx / len) * 0.15f;
-                        lightY = lightY * 0.85f + (ty / len) * 0.15f;
+                        lightX = lightX * 0.78f + (tx / len) * 0.22f;
+                        lightY = lightY * 0.78f + (ty / len) * 0.22f;
                     }
                 }
 
@@ -334,8 +369,8 @@ public final class LiquidGlassEngine {
         final int left = 0;
         final int top = 0;
         final int right = maxW;
-        int minExpandBottom = Math.min(maxH, Math.round(maxH * 0.38f));
-        int reqBottom = Math.round(viewScreenLoc[1] + pillRect.bottom) + 240;
+        int minExpandBottom = Math.min(maxH, Math.round(maxH * 0.34f));
+        int reqBottom = Math.round(viewScreenLoc[1] + pillRect.bottom) + 120;
         final int bottom = Math.max(top + 2, Math.min(maxH, Math.max(minExpandBottom, reqBottom)));
         if (right <= left || bottom <= top) return;
 
@@ -402,7 +437,7 @@ public final class LiquidGlassEngine {
                                         XposedBridge.log(LOG_TAG + "captureDisplay OK "
                                                 + ((Bitmap) bmpObj).getWidth() + "x" + ((Bitmap) bmpObj).getHeight());
                                     }
-                                    container.postInvalidate();
+                                    container.postInvalidateOnAnimation();
                                 }
                             } catch (Throwable t) {
                                 if (!loggedCaptureErr) {
@@ -537,7 +572,7 @@ public final class LiquidGlassEngine {
         float safeDisp = Math.max(0f, Math.min(2.5f, dispersionMul));
         float safeRim = Math.max(0f, Math.min(2.2f, rimMul));
         float safeSat = Math.max(0.5f, Math.min(2.0f, saturationVal));
-        float crispRimPx = Math.max(1.2f, (isCollapsed ? 1.15f : 1.35f) * density);
+        float crispRimPx = Math.max(1.0f, (isCollapsed ? 0.85f : 0.95f) * density);
 
         activeShader.setFloatUniform("origin", (float) pad, (float) pad);
         activeShader.setFloatUniform("size", width, height);
@@ -561,6 +596,9 @@ public final class LiquidGlassEngine {
                 Color.red(auraColor2) / 255f,
                 Color.green(auraColor2) / 255f,
                 Color.blue(auraColor2) / 255f, 1f);
+        activeShader.setFloatUniform("causticsAmt", causticsVal);
+        activeShader.setFloatUniform("grainAmt", grainVal);
+        activeShader.setFloatUniform("timeSec", (SystemClock.uptimeMillis() % 600000L) / 1000f);
         activeShader.setFloatUniform(
                 "dim",
                 Color.red(tintColor) / 255f,
@@ -570,11 +608,16 @@ public final class LiquidGlassEngine {
         );
 
         RenderEffect glassFx = RenderEffect.createRuntimeShaderEffect(activeShader, "image");
-        RenderEffect chained = (blurRadius > 0.5f)
-                ? RenderEffect.createChainEffect(
-                        glassFx,
-                        RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP))
-                : glassFx;
+        RenderEffect chained;
+        if (blurRadius > 0.5f) {
+            if (cachedBlurEffect == null || Math.abs(cachedBlurRadius - blurRadius) > 0.25f) {
+                cachedBlurRadius = blurRadius;
+                cachedBlurEffect = RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP);
+            }
+            chained = RenderEffect.createChainEffect(glassFx, cachedBlurEffect);
+        } else {
+            chained = glassFx;
+        }
         activeNode.setRenderEffect(chained);
         activeNode.setAlpha(1f);
 

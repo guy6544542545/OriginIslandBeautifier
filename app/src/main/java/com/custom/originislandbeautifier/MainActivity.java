@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     private ScrollView mainScroll;
 
     private static final String[] ALL_BOOL_KEYS = new String[]{
-            PrefsConfig.KEY_LIQUID_GLASS, PrefsConfig.KEY_LG_AURA_GLOW, PrefsConfig.KEY_LG_PHYSICS, PrefsConfig.KEY_GLOW_ENABLED, PrefsConfig.KEY_GLASS_RIM, PrefsConfig.KEY_COMPACT_SHADOW,
+            PrefsConfig.KEY_LIQUID_GLASS, PrefsConfig.KEY_LG_AURA_GLOW, PrefsConfig.KEY_LG_CAUSTICS, PrefsConfig.KEY_LG_GRAIN, PrefsConfig.KEY_LG_GYRO_SPEC, PrefsConfig.KEY_LG_PHYSICS, PrefsConfig.KEY_GLOW_ENABLED, PrefsConfig.KEY_GLASS_RIM, PrefsConfig.KEY_COMPACT_SHADOW,
             PrefsConfig.KEY_SPOT_GLOW, PrefsConfig.KEY_BEAT_RUNNER, PrefsConfig.KEY_DUAL_COMET,
             PrefsConfig.KEY_COMET_RHYTHM_MODE, PrefsConfig.KEY_RAINBOW_BORDER, PrefsConfig.KEY_CYBER_SCANLINE,
             PrefsConfig.KEY_CHARGING_GLOW, PrefsConfig.KEY_EXPANDED_TINT, PrefsConfig.KEY_PIXEL_WAVE_EXPANDED,
@@ -298,6 +298,9 @@ public class MainActivity extends Activity {
         final Switch[] lgSwitchRef = new Switch[1];
         lgSwitchRef[0] = addSwitchRowRef(secGlass, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Объёмная 3D-линза iOS 26 с живым преломлением и бликом");
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_AURA_GLOW, "Ауросвечение при нажатии (OS 7)", "Атмосферная световая волна и ореол от точки касания");
+        addSwitchRow(secGlass, PrefsConfig.KEY_LG_CAUSTICS, "Жидкие каустики стекла", "Мягкие переливы преломлённого света по фаске островка");
+        addSwitchRow(secGlass, PrefsConfig.KEY_LG_GRAIN, "Сатиновое микрозерно", "Благородная текстура матового сапфирового стекла без бандинга");
+        addSwitchRow(secGlass, PrefsConfig.KEY_LG_GYRO_SPEC, "3D-блик от наклона (Гироскоп)", "Живое смещение бликов на гранях при повороте телефона");
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_PHYSICS, "Физика растягивания", "Эластичное сжатие и упругий отскок поверх анимации островка");
         final Switch[] darkToneRef = new Switch[1];
         final Runnable[] syncSliders = new Runnable[7];

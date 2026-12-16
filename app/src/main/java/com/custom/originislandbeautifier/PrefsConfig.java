@@ -83,6 +83,9 @@ public final class PrefsConfig {
     public static final String KEY_LG_PRESET = "lg_preset";
     public static final String KEY_LG_PHYSICS = "lg_physics";
     public static final String KEY_LG_AURA_GLOW = "lg_aura_glow";
+    public static final String KEY_LG_CAUSTICS = "lg_caustics";
+    public static final String KEY_LG_GRAIN = "lg_grain";
+    public static final String KEY_LG_GYRO_SPEC = "lg_gyro_spec";
 
     public static Bundle toBundle(SharedPreferences sp) {
         Bundle b = new Bundle();
@@ -161,6 +164,9 @@ public final class PrefsConfig {
         b.putInt(KEY_LG_PRESET, sp.getInt(KEY_LG_PRESET, 0));
         b.putBoolean(KEY_LG_PHYSICS, sp.getBoolean(KEY_LG_PHYSICS, false));
         b.putBoolean(KEY_LG_AURA_GLOW, sp.getBoolean(KEY_LG_AURA_GLOW, true));
+        b.putBoolean(KEY_LG_CAUSTICS, sp.getBoolean(KEY_LG_CAUSTICS, false));
+        b.putBoolean(KEY_LG_GRAIN, sp.getBoolean(KEY_LG_GRAIN, false));
+        b.putBoolean(KEY_LG_GYRO_SPEC, sp.getBoolean(KEY_LG_GYRO_SPEC, false));
         return b;
     }
 }

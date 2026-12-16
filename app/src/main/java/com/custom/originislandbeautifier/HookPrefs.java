@@ -86,6 +86,9 @@ public final class HookPrefs {
     public static volatile boolean lgDarkTone = false;
     public static volatile boolean lgPhysics = false;
     public static volatile boolean lgAuraGlow = true;
+    public static volatile boolean lgCaustics = false;
+    public static volatile boolean lgGrain = false;
+    public static volatile boolean lgGyroSpec = false;
 
     private static volatile boolean receiverRegistered = false;
     private static volatile long lastFetchMs = 0L;
@@ -227,6 +230,9 @@ public final class HookPrefs {
                 lgDarkTone = b.getBoolean(PrefsConfig.KEY_LG_DARK_TONE, false);
                 lgPhysics = b.getBoolean(PrefsConfig.KEY_LG_PHYSICS, false);
                 lgAuraGlow = b.getBoolean(PrefsConfig.KEY_LG_AURA_GLOW, true);
+                lgCaustics = b.getBoolean(PrefsConfig.KEY_LG_CAUSTICS, false);
+                lgGrain = b.getBoolean(PrefsConfig.KEY_LG_GRAIN, false);
+                lgGyroSpec = b.getBoolean(PrefsConfig.KEY_LG_GYRO_SPEC, false);
             }
         } catch (Throwable ignored) {}
     }

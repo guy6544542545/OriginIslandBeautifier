@@ -2737,6 +2737,9 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             int lgTint = HookPrefs.lgDarkTone
                                     ? ((tintAlpha << 24) | 0x0E121A)
                                     : ((tintAlpha << 24) | 0xFFFFFF);
+                            float caustLevel = HookPrefs.lgCaustics ? (0.85f + Math.min(0.55f, bass * 0.65f)) : 0f;
+                            float grainLevel = HookPrefs.lgGrain ? 0.032f : 0.006f;
+                            liquidGlassEngine.setExtraEffects(caustLevel, grainLevel, HookPrefs.lgGyroSpec);
                             liquidGlassEngine.setTouchAura(
                                     lgTouchLocalX - rect.left, lgTouchLocalY - rect.top,
                                     auraProgress, auraAlpha, auraHold, auraCol1, auraCol2);
@@ -2757,10 +2760,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 canvas.drawPath(boundsPath, spotPaint);
                             }
 
-                            rimPaint.setShader(null);
-                            rimPaint.setStrokeWidth(0.55f * density);
-                            rimPaint.setColor(0x28000000);
-                            canvas.drawPath(boundsPath, rimPaint);
 
                             // Also render Liquid Glass on secondary capsule (circular dot on left/right when 2 islands active)
                             if (!extraCapScanned[0]) {
@@ -2821,16 +2820,12 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                             spotPaint.setColor(0x24FFFFFF);
                                             canvas.drawPath(subPath, spotPaint);
                                         }
-                                        rimPaint.setShader(null);
-                                        rimPaint.setStrokeWidth(0.55f * density);
-                                        rimPaint.setColor(0x28000000);
-                                        canvas.drawPath(subPath, rimPaint);
                                     } catch (Throwable ignored) {}
                                 }
                             }
 
                             if (viewVisible) {
-                                container.postInvalidateDelayed(32L);
+                                container.postInvalidateOnAnimation();
                             }
                         } else if (!isCollapsed) {
                             stripExpandedCardOpaqueBg(container, false, rect.width(), rect.height(), 0);
