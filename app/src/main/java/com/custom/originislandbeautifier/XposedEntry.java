@@ -2441,7 +2441,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         Object mainCap = XposedHelpers.getObjectField(param.thisObject, "mMainCapsule");
                         Object containerObj = XposedHelpers.getObjectField(param.thisObject, "mContainer");
                         Object bean = XposedHelpers.getObjectField(param.thisObject, "mainIslandInfo");
-                        if (mainCap == null || !(containerObj instanceof View)) return;
+                        if (mainCap == null || !(containerObj instanceof View)) {
+                            liquidGlassEngine.hideNativeBlur();
+                            return;
+                        }
 
                         View container = (View) containerObj;
                         Context ctx = container.getContext();
@@ -2452,6 +2455,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         Path boundsPath = (Path) XposedHelpers.callMethod(mainCap, "getBoundsPath");
                         RectF rect = (RectF) XposedHelpers.callMethod(mainCap, "getDisplayRect");
                         if (boundsPath == null || rect == null || rect.width() < 12f || rect.height() < 12f) {
+                            liquidGlassEngine.hideNativeBlur();
                             return;
                         }
 
@@ -2744,15 +2748,32 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                     lgTouchLocalX - rect.left, lgTouchLocalY - rect.top,
                                     auraProgress, auraAlpha, auraHold, auraCol1, auraCol2);
                             float effRefMul = (HookPrefs.lgRefraction / 100f) * lgStretchBoost;
-                            boolean drewRealGlass = liquidGlassEngine.draw(
-                                    canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
-                                    (float) HookPrefs.lgBlur,
-                                    effRefMul,
-                                    HookPrefs.lgEdgeWidth / 100f,
-                                    HookPrefs.lgDispersion / 100f,
-                                    HookPrefs.lgRim / 100f,
-                                    HookPrefs.lgSaturation / 100f,
-                                    true);
+                            boolean drewRealGlass = false;
+                            boolean usedNativeBlur = false;
+                            if (!HookPrefs.lgRefractLive) {
+                                drewRealGlass = liquidGlassEngine.drawNative(
+                                        canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
+                                        (float) HookPrefs.lgBlur,
+                                        effRefMul,
+                                        HookPrefs.lgEdgeWidth / 100f,
+                                        HookPrefs.lgDispersion / 100f,
+                                        HookPrefs.lgRim / 100f,
+                                        true);
+                                usedNativeBlur = drewRealGlass;
+                            } else {
+                                liquidGlassEngine.hideNativeBlur();
+                            }
+                            if (!drewRealGlass) {
+                                drewRealGlass = liquidGlassEngine.draw(
+                                        canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
+                                        (float) HookPrefs.lgBlur,
+                                        effRefMul,
+                                        HookPrefs.lgEdgeWidth / 100f,
+                                        HookPrefs.lgDispersion / 100f,
+                                        HookPrefs.lgRim / 100f,
+                                        HookPrefs.lgSaturation / 100f,
+                                        true);
+                            }
                             if (!drewRealGlass) {
                                 spotPaint.setMaskFilter(null);
                                 spotPaint.setShader(null);
@@ -2779,6 +2800,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 }
                                 extraCapFieldsHolder[0] = found.toArray(new java.lang.reflect.Field[0]);
                             }
+                            boolean drewAnySub = false;
                             java.lang.reflect.Field[] extraCaps = extraCapFieldsHolder[0];
                             if (extraCaps != null) {
                                 for (java.lang.reflect.Field cf : extraCaps) {
@@ -2805,15 +2827,26 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                                 lgTouchLocalX - subRect.left, lgTouchLocalY - subRect.top,
                                                 auraProgress, subTouched ? auraAlpha : 0f, subTouched ? auraHold : 0f,
                                                 auraCol1, auraCol2);
-                                        boolean drewSub = liquidGlassEngine.draw(
+                                        drewAnySub = true;
+                                        boolean drewSub = usedNativeBlur && liquidGlassEngine.drawNative(
                                                 canvas, container, subPath, subRect, subRad, density, true, lgTint,
                                                 (float) HookPrefs.lgBlur,
                                                 effRefMul,
                                                 HookPrefs.lgEdgeWidth / 100f,
                                                 HookPrefs.lgDispersion / 100f,
                                                 HookPrefs.lgRim / 100f,
-                                                HookPrefs.lgSaturation / 100f,
                                                 false);
+                                        if (!drewSub) {
+                                            drewSub = liquidGlassEngine.draw(
+                                                    canvas, container, subPath, subRect, subRad, density, true, lgTint,
+                                                    (float) HookPrefs.lgBlur,
+                                                    effRefMul,
+                                                    HookPrefs.lgEdgeWidth / 100f,
+                                                    HookPrefs.lgDispersion / 100f,
+                                                    HookPrefs.lgRim / 100f,
+                                                    HookPrefs.lgSaturation / 100f,
+                                                    false);
+                                        }
                                         if (!drewSub) {
                                             spotPaint.setMaskFilter(null);
                                             spotPaint.setShader(null);
@@ -2824,11 +2857,17 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 }
                             }
 
-                            if (viewVisible) {
+                            if (!drewAnySub) {
+                                liquidGlassEngine.hideSubNativeBlur();
+                            }
+                            if (viewVisible && (!usedNativeBlur || HookPrefs.lgCaustics || HookPrefs.lgGyroSpec)) {
                                 container.postInvalidateOnAnimation();
                             }
-                        } else if (!isCollapsed) {
-                            stripExpandedCardOpaqueBg(container, false, rect.width(), rect.height(), 0);
+                        } else {
+                            liquidGlassEngine.hideNativeBlur();
+                            if (!isCollapsed) {
+                                stripExpandedCardOpaqueBg(container, false, rect.width(), rect.height(), 0);
+                            }
                         }
                         if (HookPrefs.compactShadow) {
                             float csBlur = Math.min(isCollapsed ? 3.8f * density : 8.5f * density, Math.max(1.5f * density, availEdge * 0.52f));

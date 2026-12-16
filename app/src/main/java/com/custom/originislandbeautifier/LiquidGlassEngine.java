@@ -14,6 +14,7 @@ import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.hardware.HardwareBuffer;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -186,6 +187,128 @@ public final class LiquidGlassEngine {
           + "    return color;\n"
           + "}\n";
 
+    // Zero-lag 120 FPS crystal glass optical overlay (drawn over native SurfaceFlinger BackgroundBlurDrawable).
+    // Strict premultiplied alpha output: sleek obsidian/clear glass depth + curved Fresnel bevel + prismatic corner shimmer + precision hairline specular rim + OS7 touch aura.
+    private static final String NATIVE_GLASS_SHADER =
+            "uniform float2 origin;\n"
+          + "uniform float2 size;\n"
+          + "uniform float radius;\n"
+          + "uniform float bevelWidth;\n"
+          + "uniform float bevelStrength;\n"
+          + "uniform float chromaticAberration;\n"
+          + "uniform float rim;\n"
+          + "uniform float rimWidth;\n"
+          + "uniform float4 dim;\n"
+          + "uniform float2 lightDir;\n"
+          + "uniform float2 touchPos;\n"
+          + "uniform float auraProgress;\n"
+          + "uniform float auraAlpha;\n"
+          + "uniform float auraHold;\n"
+          + "uniform float4 auraCol1;\n"
+          + "uniform float4 auraCol2;\n"
+          + "uniform float causticsAmt;\n"
+          + "uniform float grainAmt;\n"
+          + "uniform float timeSec;\n"
+          + "float sdRoundedRect(float2 p, float2 halfSize, float r) {\n"
+          + "    float2 q = abs(p) - (halfSize - float2(r));\n"
+          + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
+          + "}\n"
+          + "float2 gradSdRoundedRect(float2 p, float2 halfSize, float r) {\n"
+          + "    float2 q = abs(p) - (halfSize - float2(r));\n"
+          + "    if (q.x >= 0.0 || q.y >= 0.0) {\n"
+          + "        float2 mq = max(q, 0.0);\n"
+          + "        return sign(p) * (mq / max(length(mq), 0.0001));\n"
+          + "    } else {\n"
+          + "        float gx = step(q.y, q.x);\n"
+          + "        return sign(p) * float2(gx, 1.0 - gx);\n"
+          + "    }\n"
+          + "}\n"
+          + "half4 main(float2 coord) {\n"
+          + "    float2 halfSize = max(size * 0.5, float2(1.0));\n"
+          + "    float2 local = coord - origin;\n"
+          + "    float2 centered = local - halfSize;\n"
+          + "    float2 uv = clamp(local / max(size, float2(1.0)), 0.0, 1.0);\n"
+          + "    float r = min(radius, min(halfSize.x, halfSize.y));\n"
+          + "    float sd = sdRoundedRect(centered, halfSize, r);\n"
+          + "    if (sd > 1.0) return half4(0.0);\n"
+          + "    float gradRadius = min(r * 1.45, min(halfSize.x, halfSize.y));\n"
+          + "    float2 rawGrad = gradSdRoundedRect(centered, halfSize, gradRadius);\n"
+          + "    float dotL = dot(rawGrad, lightDir);\n"
+          + "    float bw = max(bevelWidth, 4.0);\n"
+          + "    float bevel = pow(1.0 - clamp(-sd / bw, 0.0, 1.0), 2.35);\n"
+          + "    float rimBand = smoothstep(-rimWidth, 0.0, sd);\n"
+          + "    float innerLip = smoothstep(-rimWidth * 3.0, -rimWidth * 0.5, sd) * (1.0 - rimBand);\n"
+          + "    float darkMode = step(dim.r, 0.5);\n"
+          + "    half3 bodyCol = mix(half3(0.94, 0.96, 1.0), half3(0.05, 0.06, 0.09), half(darkMode));\n"
+          + "    float bodyA = clamp(dim.a * mix(0.65, 1.15, darkMode) + mix(0.03, 0.14, darkMode), 0.0, 0.72);\n"
+          + "    // Subtle vertical skylight glass reflection (stronger at top curve)\n"
+          + "    float topSheen = pow(1.0 - uv.y, 2.6) * mix(0.09, 0.045, darkMode) * bevelStrength;\n"
+          + "    float bevelLight = bevel * (0.04 + 0.10 * max(0.0, dotL)) * bevelStrength;\n"
+          + "    float bevelShadow = innerLip * clamp(-dotL, 0.0, 1.0) * 0.14 * rim;\n"
+          + "    half3 outRgb = bodyCol * half(bodyA);\n"
+          + "    half outA = half(bodyA);\n"
+          + "    // Add subtle inner glass depth shadow opposite light\n"
+          + "    outA = clamp(outA + half(bevelShadow), 0.0, 1.0);\n"
+          + "    // Prismatic corner dispersion shimmer inside bevel\n"
+          + "    if (chromaticAberration > 0.02) {\n"
+          + "        float cornerFac = abs((centered.x * centered.y) / max(halfSize.x * halfSize.y, 1.0));\n"
+          + "        float prism = bevel * cornerFac * chromaticAberration * 0.14;\n"
+          + "        half3 prismCol = mix(half3(0.45, 0.82, 1.0), half3(1.0, 0.68, 0.92), half(clamp(uv.x, 0.0, 1.0)));\n"
+          + "        outRgb += prismCol * half(prism);\n"
+          + "        outA = clamp(outA + half(prism * 0.55), 0.0, 1.0);\n"
+          + "    }\n"
+          + "    // Specular skylight + curved bevel sheen\n"
+          + "    float glassSheen = topSheen + bevelLight;\n"
+          + "    outRgb += half3(0.96, 0.98, 1.0) * half(glassSheen);\n"
+          + "    outA = clamp(outA + half(glassSheen * 0.65), 0.0, 1.0);\n"
+          + "    // Precision hairline diagonal Fresnel rim (matches OriginOS 7 / iOS 26 crystal widgets)\n"
+          + "    float spec = pow(abs(dotL), 3.1);\n"
+          + "    float rimAmt = clamp(rim * rimBand * (0.075 + 0.52 * spec), 0.0, 0.82);\n"
+          + "    outRgb += half3(0.97, 0.98, 1.0) * half(rimAmt);\n"
+          + "    outA = clamp(outA + half(rimAmt), 0.0, 1.0);\n"
+          + "    // Optional Liquid Caustics along bevel\n"
+          + "    if (causticsAmt > 0.01) {\n"
+          + "        float2 cuv = uv * float2(6.5, 4.2);\n"
+          + "        float c1 = sin(cuv.x + timeSec * 1.15 + sin(cuv.y * 1.3 - timeSec * 0.7));\n"
+          + "        float c2 = cos(cuv.x * 0.85 - cuv.y * 1.15 - timeSec * 0.92);\n"
+          + "        float rib = pow(max(0.0, 0.5 + 0.5 * (c1 * c2)), 2.6);\n"
+          + "        float cv = rib * causticsAmt * (0.04 + 0.16 * bevel);\n"
+          + "        half3 cCol = mix(half3(auraCol1.rgb), half3(auraCol2.rgb), half(uv.x));\n"
+          + "        outRgb += mix(cCol, half3(1.0), half(0.35)) * half(cv);\n"
+          + "        outA = clamp(outA + half(cv * 0.6), 0.0, 1.0);\n"
+          + "    }\n"
+          + "    // OriginOS 7 Touch Aura Wave + Hold Glow\n"
+          + "    if (auraAlpha > 0.004 || auraHold > 0.004) {\n"
+          + "        float2 relT = local - touchPos;\n"
+          + "        float tDist = length(relT);\n"
+          + "        float maxR = max(length(size) * 0.92, 42.0);\n"
+          + "        float minD = max(min(size.x, size.y), 24.0);\n"
+          + "        float waveR = mix(minD * 0.14, maxR * 1.08, auraProgress);\n"
+          + "        float bandW = max(28.0, maxR * 0.26);\n"
+          + "        float ringU = (tDist - waveR) / bandW;\n"
+          + "        float wave = exp(-ringU * ringU * 2.0) * auraAlpha;\n"
+          + "        float holdR = max(minD * 1.15, maxR * 0.38);\n"
+          + "        float hU = tDist / holdR;\n"
+          + "        float holdSpot = exp(-hU * hU * 1.35) * auraHold;\n"
+          + "        float rimR = max(minD * 1.55, maxR * 0.56);\n"
+          + "        float rU = tDist / rimR;\n"
+          + "        float rimFocus = exp(-rU * rU * 1.25) * auraHold;\n"
+          + "        float cMix = clamp(uv.x * 0.65 + uv.y * 0.35 + 0.15 * sin(auraProgress * 6.28318), 0.0, 1.0);\n"
+          + "        half3 auraTint = mix(mix(half3(auraCol1.rgb), half3(auraCol2.rgb), half(cMix)), half3(1.0), half(0.38));\n"
+          + "        float bodyAmt = clamp(wave * 0.12 + holdSpot * 0.14, 0.0, 0.19);\n"
+          + "        float bevelAmt = bevel * clamp(wave * 0.18 + rimFocus * 0.20, 0.0, 0.26);\n"
+          + "        float rimAura = rimBand * clamp(wave * 0.58 + rimFocus * 0.68, 0.0, 0.80);\n"
+          + "        outRgb += auraTint * half(bodyAmt + bevelAmt) + mix(auraTint, half3(1.0), half(0.55)) * half(rimAura);\n"
+          + "        outA = clamp(outA + half(bodyAmt * 0.55 + bevelAmt * 0.65 + rimAura), 0.0, 1.0);\n"
+          + "    }\n"
+          + "    if (grainAmt > 0.001) {\n"
+          + "        float g = fract(sin(dot(coord, float2(12.9898, 78.233))) * 43758.5453) - 0.5;\n"
+          + "        outRgb += half3(g * grainAmt);\n"
+          + "    }\n"
+          + "    outRgb = clamp(outRgb, 0.0, outA);\n"
+          + "    return half4(outRgb, outA);\n"
+          + "}\n";
+
     private static final class Frame {
         final Bitmap bitmap;
         final Rect screenRect;
@@ -223,6 +346,156 @@ public final class LiquidGlassEngine {
     private Matrix shaderMatrix;
     private Bitmap boundBitmap;
     private RenderEffect cachedBlurEffect;
+    private RuntimeShader nativeGlassShader;
+    private RuntimeShader subNativeGlassShader;
+    private Paint nativeGlassPaint;
+    private Paint subNativeGlassPaint;
+    private boolean nativeShaderTried = false;
+    private Object lastBlurVri = null;
+    private Drawable mainNativeBlur = null;
+    private Drawable subNativeBlur = null;
+    private boolean loggedNativeBlurOk = false;
+
+    private Drawable getOrCreateNativeBlur(View container, boolean isMain) {
+        try {
+            Object vri = XposedHelpers.callMethod(container, "getViewRootImpl");
+            if (vri == null) return null;
+            if (vri != lastBlurVri) {
+                hideNativeBlur();
+                lastBlurVri = vri;
+                mainNativeBlur = null;
+                subNativeBlur = null;
+            }
+            Drawable d = isMain ? mainNativeBlur : subNativeBlur;
+            if (d == null) {
+                Object obj = XposedHelpers.callMethod(vri, "createBackgroundBlurDrawable");
+                if (obj instanceof Drawable) {
+                    d = (Drawable) obj;
+                    if (isMain) mainNativeBlur = d; else subNativeBlur = d;
+                    if (!loggedNativeBlurOk) {
+                        loggedNativeBlurOk = true;
+                        XposedBridge.log(LOG_TAG + "Native SurfaceFlinger BackgroundBlurDrawable OK");
+                    }
+                }
+            }
+            return d;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void clearBlurDrawable(Drawable d) {
+        if (d == null) return;
+        try {
+            XposedHelpers.callMethod(d, "setBlurRadius", 0);
+            d.setAlpha(0);
+            d.setVisible(false, false);
+        } catch (Throwable ignored) {}
+    }
+
+    public void hideSubNativeBlur() {
+        clearBlurDrawable(subNativeBlur);
+    }
+
+    public void hideNativeBlur() {
+        clearBlurDrawable(mainNativeBlur);
+        clearBlurDrawable(subNativeBlur);
+    }
+
+    public boolean drawNative(
+            Canvas canvas,
+            View container,
+            Path boundsPath,
+            RectF rect,
+            float cornerRadius,
+            float density,
+            boolean isCollapsed,
+            int tintColor,
+            float blurDp,
+            float refractionMul,
+            float edgeMul,
+            float dispersionMul,
+            float rimMul,
+            boolean isMain
+    ) {
+        if (Build.VERSION.SDK_INT < 33 || !canvas.isHardwareAccelerated()) return false;
+        if (rect.width() < 10f || rect.height() < 10f) return false;
+        ensureSensor(container.getContext());
+        Drawable blurD = getOrCreateNativeBlur(container, isMain);
+        if (blurD == null) return false;
+
+        float minDim = Math.min(rect.width(), rect.height());
+        float clampedR = Math.min(cornerRadius, minDim * 0.5f);
+        int blurPx = Math.max(0, Math.min(220, Math.round(blurDp * density * 2.15f)));
+        try {
+            blurD.setVisible(true, false);
+            blurD.setAlpha(255);
+            XposedHelpers.callMethod(blurD, "setBlurRadius", blurPx);
+            XposedHelpers.callMethod(blurD, "setCornerRadius", clampedR);
+            XposedHelpers.callMethod(blurD, "setColor", 0x00000000);
+            blurD.setBounds(
+                    Math.round(rect.left), Math.round(rect.top),
+                    Math.round(rect.right), Math.round(rect.bottom));
+            blurD.draw(canvas);
+        } catch (Throwable t) {
+            return false;
+        }
+
+        if (!nativeShaderTried) {
+            nativeShaderTried = true;
+            try {
+                nativeGlassShader = new RuntimeShader(NATIVE_GLASS_SHADER);
+                subNativeGlassShader = new RuntimeShader(NATIVE_GLASS_SHADER);
+                nativeGlassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                subNativeGlassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            } catch (Throwable t) {
+                XposedBridge.log(LOG_TAG + "NativeGlassShader init err: " + t);
+                nativeGlassShader = null;
+            }
+        }
+        RuntimeShader sh = isMain ? nativeGlassShader : subNativeGlassShader;
+        Paint pt = isMain ? nativeGlassPaint : subNativeGlassPaint;
+        if (sh == null || pt == null) return true;
+
+        float safeEdgeMul = Math.max(0.35f, Math.min(2.2f, edgeMul));
+        float safeRefMul = Math.max(0f, Math.min(2.2f, refractionMul));
+        float bevelW = Math.min(minDim * 0.45f, (isCollapsed ? 12f : 22f) * density * safeEdgeMul);
+        float crispRimPx = Math.max(1.0f, (isCollapsed ? 0.85f : 0.95f) * density);
+        sh.setFloatUniform("origin", rect.left, rect.top);
+        sh.setFloatUniform("size", rect.width(), rect.height());
+        sh.setFloatUniform("radius", clampedR);
+        sh.setFloatUniform("bevelWidth", bevelW);
+        sh.setFloatUniform("bevelStrength", safeRefMul);
+        sh.setFloatUniform("chromaticAberration", Math.max(0f, Math.min(2.5f, dispersionMul)));
+        sh.setFloatUniform("rim", Math.max(0f, Math.min(2.2f, rimMul)));
+        sh.setFloatUniform("rimWidth", crispRimPx);
+        sh.setFloatUniform("lightDir", lightX, lightY);
+        sh.setFloatUniform("touchPos", touchLocalX, touchLocalY);
+        sh.setFloatUniform("auraProgress", auraProgressVal);
+        sh.setFloatUniform("auraAlpha", auraAlphaVal);
+        sh.setFloatUniform("auraHold", auraHoldVal);
+        sh.setFloatUniform("auraCol1",
+                Color.red(auraColor1) / 255f,
+                Color.green(auraColor1) / 255f,
+                Color.blue(auraColor1) / 255f, 1f);
+        sh.setFloatUniform("auraCol2",
+                Color.red(auraColor2) / 255f,
+                Color.green(auraColor2) / 255f,
+                Color.blue(auraColor2) / 255f, 1f);
+        sh.setFloatUniform("causticsAmt", causticsVal);
+        sh.setFloatUniform("grainAmt", grainVal);
+        sh.setFloatUniform("timeSec", (SystemClock.uptimeMillis() % 600000L) / 1000f);
+        sh.setFloatUniform(
+                "dim",
+                Color.red(tintColor) / 255f,
+                Color.green(tintColor) / 255f,
+                Color.blue(tintColor) / 255f,
+                Color.alpha(tintColor) / 255f
+        );
+        pt.setShader(sh);
+        canvas.drawPath(boundsPath, pt);
+        return true;
+    }
     private float cachedBlurRadius = -1f;
     private volatile float causticsVal = 0f;
     private volatile float grainVal = 0f;

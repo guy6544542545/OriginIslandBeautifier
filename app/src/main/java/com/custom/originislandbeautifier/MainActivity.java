@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     private ScrollView mainScroll;
 
     private static final String[] ALL_BOOL_KEYS = new String[]{
-            PrefsConfig.KEY_LIQUID_GLASS, PrefsConfig.KEY_LG_AURA_GLOW, PrefsConfig.KEY_LG_CAUSTICS, PrefsConfig.KEY_LG_GRAIN, PrefsConfig.KEY_LG_GYRO_SPEC, PrefsConfig.KEY_LG_PHYSICS, PrefsConfig.KEY_GLOW_ENABLED, PrefsConfig.KEY_GLASS_RIM, PrefsConfig.KEY_COMPACT_SHADOW,
+            PrefsConfig.KEY_LIQUID_GLASS, PrefsConfig.KEY_LG_AURA_GLOW, PrefsConfig.KEY_LG_CAUSTICS, PrefsConfig.KEY_LG_GRAIN, PrefsConfig.KEY_LG_GYRO_SPEC, PrefsConfig.KEY_LG_REFRACT_LIVE, PrefsConfig.KEY_LG_PHYSICS, PrefsConfig.KEY_GLOW_ENABLED, PrefsConfig.KEY_GLASS_RIM, PrefsConfig.KEY_COMPACT_SHADOW,
             PrefsConfig.KEY_SPOT_GLOW, PrefsConfig.KEY_BEAT_RUNNER, PrefsConfig.KEY_DUAL_COMET,
             PrefsConfig.KEY_COMET_RHYTHM_MODE, PrefsConfig.KEY_RAINBOW_BORDER, PrefsConfig.KEY_CYBER_SCANLINE,
             PrefsConfig.KEY_CHARGING_GLOW, PrefsConfig.KEY_EXPANDED_TINT, PrefsConfig.KEY_PIXEL_WAVE_EXPANDED,
@@ -296,7 +296,8 @@ public class MainActivity extends Activity {
     private void buildTabLightAndBeat(LinearLayout page) {
         LinearLayout secGlass = addSectionCard(page, "Жидкое стекло (Liquid Glass)", "◈", 0xFF38BDF8);
         final Switch[] lgSwitchRef = new Switch[1];
-        lgSwitchRef[0] = addSwitchRowRef(secGlass, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Объёмная 3D-линза iOS 26 с живым преломлением и бликом");
+        lgSwitchRef[0] = addSwitchRowRef(secGlass, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Нативный SurfaceFlinger блюр 120 FPS (0 мс) + оптика стекла");
+        addSwitchRow(secGlass, PrefsConfig.KEY_LG_REFRACT_LIVE, "Режим 3D-линзы (преломление фона)", "Искажать фон по краям через ScreenCapture (может быть задержка)");
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_AURA_GLOW, "Ауросвечение при нажатии (OS 7)", "Атмосферная световая волна и ореол от точки касания");
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_CAUSTICS, "Жидкие каустики стекла", "Мягкие переливы преломлённого света по фаске островка");
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_GRAIN, "Сатиновое микрозерно", "Благородная текстура матового сапфирового стекла без бандинга");
@@ -304,16 +305,16 @@ public class MainActivity extends Activity {
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_PHYSICS, "Физика растягивания", "Эластичное сжатие и упругий отскок поверх анимации островка");
         final Switch[] darkToneRef = new Switch[1];
         final Runnable[] syncSliders = new Runnable[7];
-        // Presets calibrated to Kyant0/iOS 26 optics: {blur, refraction, edgeWidth, dispersion, rim, tintAlpha, saturation, darkTone(0/1)}
+        // Presets calibrated for native 120 FPS crystal glass: {blur, refraction, edgeWidth, dispersion, rim, tintAlpha, saturation, darkTone(0/1)}
         final int[][] lgPresets = new int[][]{
-                {3, 135, 115, 85, 115, 8, 122, 0},    // iOS 26
-                {0, 165, 130, 120, 135, 3, 128, 0},   // Кристалл
-                {4, 130, 115, 75, 110, 28, 118, 1},   // Тёмное
-                {12, 95, 100, 40, 95, 14, 115, 0},    // Матовое
-                {1, 185, 145, 220, 145, 4, 138, 0}    // Призма
+                {14, 115, 110, 55, 115, 26, 118, 1},  // OriginOS 7
+                {10, 135, 120, 85, 125, 10, 122, 0},  // iOS 26
+                {18, 105, 100, 35, 105, 38, 115, 1},  // Обсидиан
+                {4, 155, 130, 115, 135, 6, 125, 0},   // Кристалл
+                {24, 95, 100, 30, 95, 18, 112, 0}     // Сатин
         };
         addChipPicker(secGlass, PrefsConfig.KEY_LG_PRESET, "Готовые пресеты", new String[]{
-                "iOS 26", "Кристалл", "Тёмное", "Матовое", "Призма"
+                "OriginOS 7", "iOS 26", "Обсидиан", "Кристалл", "Сатин"
         }, new OnChipSelected() {
             @Override public void onSelected(int idx) {
                 if (idx < 0 || idx >= lgPresets.length) return;
@@ -339,13 +340,13 @@ public class MainActivity extends Activity {
             }
         });
         darkToneRef[0] = addSwitchRowRef(secGlass, PrefsConfig.KEY_LG_DARK_TONE, "Тёмное дымчатое стекло", "Затемнённая подложка вместо светлого кристалла");
-        syncSliders[0] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_BLUR, "Размытие фона", 0, 30, 3, " dp");
-        syncSliders[1] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_REFRACTION, "Преломление краёв", 0, 200, 135, "%");
-        syncSliders[2] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_EDGE_WIDTH, "Ширина линзы", 40, 200, 115, "%");
-        syncSliders[3] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_DISPERSION, "Радужная дисперсия (RGB)", 0, 250, 85, "%");
+        syncSliders[0] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_BLUR, "Размытие фона", 0, 30, 14, " dp");
+        syncSliders[1] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_REFRACTION, "Глубина фаски / линзы", 0, 200, 115, "%");
+        syncSliders[2] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_EDGE_WIDTH, "Ширина фаски", 40, 200, 110, "%");
+        syncSliders[3] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_DISPERSION, "Призма по углам (RGB)", 0, 250, 55, "%");
         syncSliders[4] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_RIM, "Блик и кромка", 0, 200, 115, "%");
-        syncSliders[5] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_TINT_ALPHA, "Плотность тонировки", 0, 60, 8, "%");
-        syncSliders[6] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_SATURATION, "Насыщенность через стекло", 80, 180, 122, "%");
+        syncSliders[5] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_TINT_ALPHA, "Плотность тонировки", 0, 60, 26, "%");
+        syncSliders[6] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_SATURATION, "Насыщенность (3D-линза)", 80, 180, 118, "%");
 
         LinearLayout secGlow = addSectionCard(page, "Свечение и рамка", "✦", 0xFF60A5FA);
         addSwitchRow(secGlow, PrefsConfig.KEY_GLOW_ENABLED, "Внешнее свечение в цвет обложки", "Мягкий двухцветный ореол без обрезки по краям");
@@ -586,7 +587,7 @@ public class MainActivity extends Activity {
         row.addView(textCol, tlp);
 
         final Switch sw = new Switch(this);
-        sw.setChecked(sp.getBoolean(key, PrefsConfig.KEY_LG_AURA_GLOW.equals(key)));
+        sw.setChecked(sp.getBoolean(key, PrefsConfig.KEY_LG_AURA_GLOW.equals(key) || PrefsConfig.KEY_LG_DARK_TONE.equals(key)));
         int[][] states = new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}};
         sw.setThumbTintList(new ColorStateList(states, new int[]{cOnAccent, cTextSecondary}));
         sw.setTrackTintList(new ColorStateList(states, new int[]{cAccent, cSurfaceHigh}));
