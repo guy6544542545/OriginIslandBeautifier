@@ -2654,20 +2654,19 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         int auraCol2 = isMusic ? liftAuraColor(accent2) : 0xFFC4B5FD;
                         if (HookPrefs.lgAuraGlow) {
                             long auraAge = (lgAuraStartMs > 0L) ? Math.max(0L, frameNowMs - lgAuraStartMs) : 9999L;
-                            if (auraAge < 740L) {
-                                float linT = auraAge / 740f;
-                                auraProgress = 1f - (float) Math.pow(1f - linT, 2.35);
-                                float attack = Math.min(1f, auraAge / 55f);
-                                float decay = (float) Math.pow(Math.max(0f, 1f - linT), 1.55);
+                            if (auraAge < 600L) {
+                                float linT = auraAge / 600f;
+                                auraProgress = 1f - (float) Math.pow(1f - linT, 2.4);
+                                float attack = Math.min(1f, auraAge / 45f);
+                                float decay = (float) Math.pow(Math.max(0f, 1f - linT), 1.65);
                                 auraAlpha = attack * decay;
                             } else if (lgTouchActive) {
-                                // Slowly rotate harmonic aura colors while holding
-                                auraProgress = ((frameNowMs - lgTouchDownMs) % 2400L) / 2400f;
+                                auraProgress = ((frameNowMs - lgTouchDownMs) % 3200L) / 3200f;
                             }
                             float holdTarget = lgTouchActive ? 1f : 0f;
-                            physState[4] += (holdTarget - physState[4]) * (lgTouchActive ? 0.26f : 0.11f);
+                            physState[4] += (holdTarget - physState[4]) * (lgTouchActive ? 0.24f : 0.14f);
                             if (Math.abs(holdTarget - physState[4]) < 0.004f) physState[4] = holdTarget;
-                            float breath = lgTouchActive ? (0.88f + 0.12f * (float) Math.sin((frameNowMs - lgTouchDownMs) * 0.0045)) : 1f;
+                            float breath = lgTouchActive ? (0.92f + 0.08f * (float) Math.sin((frameNowMs - lgTouchDownMs) * 0.0038)) : 1f;
                             auraHold = physState[4] * breath;
                             if (viewVisible && (auraAlpha > 0.004f || auraHold > 0.004f || lgTouchActive)) {
                                 container.postInvalidateOnAnimation();
@@ -2676,23 +2675,23 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             physState[4] = 0f;
                         }
 
-                        // Atmospheric outer aura halo around capsule on touch & hold (OriginOS 7 Dynamic Glow)
+                        // Subtle unclipped outer edge glow around capsule on touch & hold
                         if (HookPrefs.lgAuraGlow && (auraAlpha > 0.01f || auraHold > 0.01f)) {
-                            float auraEnv = Math.min(1f, auraAlpha * 0.92f + auraHold * 0.85f);
-                            float outerBlur = Math.min(isCollapsed ? 9.5f * density : 14f * density, Math.max(2.5f * density, availEdge * 0.58f));
-                            float spreadT = Math.max(auraProgress, auraHold * 0.72f);
-                            float maxR = Math.max(rect.width(), rect.height()) * (0.55f + 0.65f * spreadT);
+                            float auraEnv = Math.min(1f, auraAlpha * 0.72f + auraHold * 0.62f);
+                            float outerBlur = Math.min(isCollapsed ? 5.5f * density : 7.5f * density, Math.max(1.8f * density, availEdge * 0.42f));
+                            float spreadT = Math.max(auraProgress, auraHold * 0.65f);
+                            float maxR = Math.max(rect.width(), rect.height()) * (0.42f + 0.48f * spreadT);
                             float ax = Math.max(rect.left, Math.min(rect.right, lgTouchLocalX));
                             float ay = Math.max(rect.top, Math.min(rect.bottom, lgTouchLocalY));
-                            int cCore = ColorUtils.withAlpha(0xFFFFFFFF, Math.round(215f * auraEnv));
-                            int cMid = ColorUtils.withAlpha(auraCol1, Math.round(225f * auraEnv));
-                            int cFar = ColorUtils.withAlpha(auraCol2, Math.round(150f * auraEnv));
+                            int cCore = ColorUtils.withAlpha(0xFFFFFFFF, Math.round(92f * auraEnv));
+                            int cMid = ColorUtils.withAlpha(auraCol1, Math.round(108f * auraEnv));
+                            int cFar = ColorUtils.withAlpha(auraCol2, Math.round(58f * auraEnv));
                             glowPaint.setShader(new RadialGradient(
                                     ax, ay, Math.max(24f, maxR),
                                     new int[]{cCore, cMid, cFar, 0x00000000},
-                                    new float[]{0f, 0.38f, 0.76f, 1f},
+                                    new float[]{0f, 0.42f, 0.78f, 1f},
                                     Shader.TileMode.CLAMP));
-                            glowPaint.setStrokeWidth((isCollapsed ? 6.2f : 8.5f) * density);
+                            glowPaint.setStrokeWidth((isCollapsed ? 2.4f : 3.2f) * density);
                             glowPaint.setMaskFilter(getCachedBlur(blurCache, outerBlur, false));
                             canvas.drawPath(boundsPath, glowPaint);
                             glowPaint.setMaskFilter(null);
