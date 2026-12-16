@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     private ScrollView mainScroll;
 
     private static final String[] ALL_BOOL_KEYS = new String[]{
-            PrefsConfig.KEY_LIQUID_GLASS, PrefsConfig.KEY_GLOW_ENABLED, PrefsConfig.KEY_GLASS_RIM, PrefsConfig.KEY_COMPACT_SHADOW,
+            PrefsConfig.KEY_LIQUID_GLASS, PrefsConfig.KEY_LG_PHYSICS, PrefsConfig.KEY_GLOW_ENABLED, PrefsConfig.KEY_GLASS_RIM, PrefsConfig.KEY_COMPACT_SHADOW,
             PrefsConfig.KEY_SPOT_GLOW, PrefsConfig.KEY_BEAT_RUNNER, PrefsConfig.KEY_DUAL_COMET,
             PrefsConfig.KEY_COMET_RHYTHM_MODE, PrefsConfig.KEY_RAINBOW_BORDER, PrefsConfig.KEY_CYBER_SCANLINE,
             PrefsConfig.KEY_CHARGING_GLOW, PrefsConfig.KEY_EXPANDED_TINT, PrefsConfig.KEY_PIXEL_WAVE_EXPANDED,
@@ -259,15 +259,51 @@ public class MainActivity extends Activity {
 
     private void buildTabLightAndBeat(LinearLayout page) {
         LinearLayout secGlass = addSectionCard(page, "Жидкое стекло (Liquid Glass)", "◈", 0xFF38BDF8);
-        addSwitchRow(secGlass, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Реальное преломление фона iOS 26 с живой кромкой (нажмите на число для сброса)");
-        addSwitchRow(secGlass, PrefsConfig.KEY_LG_DARK_TONE, "Тёмное дымчатое стекло", "Затемнённая подложка вместо светлого кристалла");
-        addSliderRow(secGlass, PrefsConfig.KEY_LG_BLUR, "Размытие фона", 0, 30, 8, " dp");
-        addSliderRow(secGlass, PrefsConfig.KEY_LG_REFRACTION, "Преломление краёв", 0, 200, 115, "%");
-        addSliderRow(secGlass, PrefsConfig.KEY_LG_EDGE_WIDTH, "Ширина линзы", 40, 200, 100, "%");
-        addSliderRow(secGlass, PrefsConfig.KEY_LG_DISPERSION, "Радужная дисперсия (RGB)", 0, 250, 100, "%");
-        addSliderRow(secGlass, PrefsConfig.KEY_LG_RIM, "Блик и кромка", 0, 200, 120, "%");
-        addSliderRow(secGlass, PrefsConfig.KEY_LG_TINT_ALPHA, "Плотность тонировки", 0, 60, 14, "%");
-        addSliderRow(secGlass, PrefsConfig.KEY_LG_SATURATION, "Насыщенность через стекло", 80, 180, 118, "%");
+        addSwitchRow(secGlass, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Объёмная 3D-линза iOS 26 с живым преломлением и бликом");
+        addSwitchRow(secGlass, PrefsConfig.KEY_LG_PHYSICS, "Физика растягивания", "Эластичное сжатие и упругий отскок поверх анимации островка");
+        final Switch[] darkToneRef = new Switch[1];
+        final Runnable[] syncSliders = new Runnable[7];
+        // Presets: {blur, refraction, edgeWidth, dispersion, rim, tintAlpha, saturation, darkTone(0/1)}
+        final int[][] lgPresets = new int[][]{
+                {7, 135, 115, 115, 140, 12, 124, 0},  // iOS 26
+                {2, 165, 130, 150, 165, 6, 132, 0},   // Кристалл
+                {10, 125, 110, 95, 135, 28, 118, 1},  // Дымка
+                {20, 85, 95, 60, 110, 22, 112, 0},    // Матовый
+                {5, 180, 140, 220, 175, 10, 145, 0}   // Неон
+        };
+        addChipPicker(secGlass, PrefsConfig.KEY_LG_PRESET, "Готовые пресеты", new String[]{
+                "iOS 26", "Кристалл", "Дымка", "Матовый", "Неон"
+        }, new OnChipSelected() {
+            @Override public void onSelected(int idx) {
+                if (idx < 0 || idx >= lgPresets.length) return;
+                int[] pr = lgPresets[idx];
+                sp.edit()
+                        .putBoolean(PrefsConfig.KEY_LIQUID_GLASS, true)
+                        .putInt(PrefsConfig.KEY_LG_BLUR, pr[0])
+                        .putInt(PrefsConfig.KEY_LG_REFRACTION, pr[1])
+                        .putInt(PrefsConfig.KEY_LG_EDGE_WIDTH, pr[2])
+                        .putInt(PrefsConfig.KEY_LG_DISPERSION, pr[3])
+                        .putInt(PrefsConfig.KEY_LG_RIM, pr[4])
+                        .putInt(PrefsConfig.KEY_LG_TINT_ALPHA, pr[5])
+                        .putInt(PrefsConfig.KEY_LG_SATURATION, pr[6])
+                        .putBoolean(PrefsConfig.KEY_LG_DARK_TONE, pr[7] != 0)
+                        .apply();
+                if (darkToneRef[0] != null) darkToneRef[0].setChecked(pr[7] != 0);
+                for (Runnable r : syncSliders) {
+                    if (r != null) r.run();
+                }
+                updateActiveCount();
+                notifyUpdated();
+            }
+        });
+        darkToneRef[0] = addSwitchRowRef(secGlass, PrefsConfig.KEY_LG_DARK_TONE, "Тёмное дымчатое стекло", "Затемнённая подложка вместо светлого кристалла");
+        syncSliders[0] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_BLUR, "Размытие фона", 0, 30, 8, " dp");
+        syncSliders[1] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_REFRACTION, "Преломление краёв", 0, 200, 115, "%");
+        syncSliders[2] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_EDGE_WIDTH, "Ширина линзы", 40, 200, 100, "%");
+        syncSliders[3] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_DISPERSION, "Радужная дисперсия (RGB)", 0, 250, 100, "%");
+        syncSliders[4] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_RIM, "Блик и кромка", 0, 200, 120, "%");
+        syncSliders[5] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_TINT_ALPHA, "Плотность тонировки", 0, 60, 14, "%");
+        syncSliders[6] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_SATURATION, "Насыщенность через стекло", 80, 180, 118, "%");
 
         LinearLayout secGlow = addSectionCard(page, "Свечение и рамка", "✦", 0xFF60A5FA);
         addSwitchRow(secGlow, PrefsConfig.KEY_GLOW_ENABLED, "Внешнее свечение в цвет обложки", "Мягкий двухцветный ореол без обрезки по краям");
@@ -448,6 +484,10 @@ public class MainActivity extends Activity {
     }
 
     private void addSwitchRow(LinearLayout parent, final String key, String title, String subtitle) {
+        addSwitchRowRef(parent, key, title, subtitle);
+    }
+
+    private Switch addSwitchRowRef(LinearLayout parent, final String key, String title, String subtitle) {
         if (parent.getChildCount() > 0) addDivider(parent);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -494,6 +534,7 @@ public class MainActivity extends Activity {
             @Override public void onClick(View v) { sw.toggle(); }
         });
         parent.addView(row);
+        return sw;
     }
 
     private void addChipPicker(LinearLayout parent, final String key, String title, String[] options, final OnChipSelected extra) {
@@ -557,6 +598,10 @@ public class MainActivity extends Activity {
     }
 
     private void addSliderRow(LinearLayout parent, final String key, String title, final int min, int max, final int def, final String suffix) {
+        addSliderRowSync(parent, key, title, min, max, def, suffix);
+    }
+
+    private Runnable addSliderRowSync(LinearLayout parent, final String key, String title, final int min, int max, final int def, final String suffix) {
         if (parent.getChildCount() > 0) addDivider(parent);
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
@@ -614,6 +659,13 @@ public class MainActivity extends Activity {
         slp.topMargin = dp(6);
         wrap.addView(sb, slp);
         parent.addView(wrap);
+        return new Runnable() {
+            @Override public void run() {
+                int v = Math.max(min, Math.min(max, sp.getInt(key, def)));
+                sb.setProgress(v - min);
+                tvVal.setText(v + suffix);
+            }
+        };
     }
 
     private void addOffsetSliderRow(LinearLayout parent, final String key, String title, String subtitle, final int defMs) {

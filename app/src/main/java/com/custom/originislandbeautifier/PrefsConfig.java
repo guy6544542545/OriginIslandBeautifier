@@ -80,6 +80,8 @@ public final class PrefsConfig {
     public static final String KEY_LG_TINT_ALPHA = "lg_tint_alpha"; // 0..60 (%)
     public static final String KEY_LG_SATURATION = "lg_saturation"; // 80..180 (%)
     public static final String KEY_LG_DARK_TONE = "lg_dark_tone";
+    public static final String KEY_LG_PRESET = "lg_preset";
+    public static final String KEY_LG_PHYSICS = "lg_physics";
 
     public static Bundle toBundle(SharedPreferences sp) {
         Bundle b = new Bundle();
@@ -155,6 +157,8 @@ public final class PrefsConfig {
         b.putInt(KEY_LG_TINT_ALPHA, sp.getInt(KEY_LG_TINT_ALPHA, 14));
         b.putInt(KEY_LG_SATURATION, sp.getInt(KEY_LG_SATURATION, 118));
         b.putBoolean(KEY_LG_DARK_TONE, sp.getBoolean(KEY_LG_DARK_TONE, false));
+        b.putInt(KEY_LG_PRESET, sp.getInt(KEY_LG_PRESET, 0));
+        b.putBoolean(KEY_LG_PHYSICS, sp.getBoolean(KEY_LG_PHYSICS, false));
         return b;
     }
 }

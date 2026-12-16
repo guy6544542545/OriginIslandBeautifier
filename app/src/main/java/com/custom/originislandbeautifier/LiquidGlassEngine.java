@@ -49,7 +49,7 @@ public final class LiquidGlassEngine {
     private static final float SATURATION = 1.18f;
     private static final float RIM_WIDTH = 2.6f;
     private static final float CAPTURE_SCALE = 0.5f;
-    private static final int CAPTURE_MARGIN_PX = 96;
+    private static final int CAPTURE_MARGIN_PX = 180;
     private static final long CAPTURE_INTERVAL_MS = 28L;
     private static final long CAPTURE_TIMEOUT_MS = 1000L;
 
@@ -92,11 +92,22 @@ public final class LiquidGlassEngine {
           + "    normal = normal / max(length(normal), 0.0001);\n"
           + "    float band = clamp(1.0 + d / max(edge, 1.0), 0.0, 1.0);\n"
           + "    float bend = band * band * band;\n"
-          + "    float2 offset = -normal * refraction * bend;\n"
+          + "    float2 rel = coord - origin;\n"
+          + "    float minDim = max(1.0, min(size.x, size.y));\n"
+          + "    float halfH = 0.5 * minDim;\n"
+          + "    float2 spineP = clamp(rel, float2(halfH), size - float2(halfH));\n"
+          + "    float2 domeVec = (rel - spineP) / max(halfH, 1.0);\n"
+          + "    float domeR2 = clamp(dot(domeVec, domeVec), 0.0, 1.0);\n"
+          + "    float domeCurve = 1.0 - sqrt(max(0.0, 1.0 - domeR2 * 0.85));\n"
+          + "    float2 offset = -normal * refraction * bend - domeVec * refraction * (0.16 + 0.14 * domeCurve);\n"
           + "    float rimBand = smoothstep(-rimWidth, 0.0, d);\n"
+          + "    float innerGroove = smoothstep(-rimWidth * 4.2, -rimWidth * 1.15, d) * (1.0 - rimBand);\n"
           + "    float light = clamp(dot(normal, lightDir), 0.0, 1.0);\n"
           + "    float backLight = clamp(dot(normal, -lightDir), 0.0, 1.0);\n"
-          + "    float shade = clamp(dot(normal, normalize(float2(0.5, 0.85))), 0.0, 1.0);\n"
+          + "    float domeLight = clamp(dot(domeVec, lightDir) * 0.5 + 0.5, 0.0, 1.0);\n"
+          + "    float domeSheen = pow(domeLight, 2.8) * (1.0 - domeR2 * 0.45) * 0.13;\n"
+          + "    float topGloss = smoothstep(0.55, -0.55, domeVec.y) * (1.0 - band * 0.4) * 0.075;\n"
+          + "    float shade = clamp(dot(normal, normalize(float2(0.4, 0.92))), 0.0, 1.0);\n"
           + "    half4 color;\n"
           + "    color.r = image.eval(coord + offset * (1.0 + dispersion)).r;\n"
           + "    color.g = image.eval(coord + offset).g;\n"
@@ -104,9 +115,10 @@ public final class LiquidGlassEngine {
           + "    color.a = image.eval(coord + offset).a;\n"
           + "    half luma = dot(color.rgb, half3(0.2126, 0.7152, 0.0722));\n"
           + "    color.rgb = clamp(mix(half3(luma), color.rgb, half(saturation)), 0.0, 1.0);\n"
+          + "    color.rgb = clamp((color.rgb - half3(0.5)) * half(1.06) + half3(0.5), 0.0, 1.0);\n"
           + "    color.rgb = mix(color.rgb, half3(dim.rgb), half(dim.a));\n"
-          + "    half lit = half(clamp(rim * rimBand * (0.22 + 0.56 * light + 0.28 * backLight) + reflection * bend * 0.16 * light, 0.0, 1.0));\n"
-          + "    half dark = half(clamp(shadow * bend * 0.07 * shade, 0.0, 1.0));\n"
+          + "    half lit = half(clamp(rim * rimBand * (0.28 + 0.62 * light + 0.36 * backLight) + reflection * (bend * 0.24 * light + bend * 0.11 * backLight + domeSheen + topGloss), 0.0, 1.0));\n"
+          + "    half dark = half(clamp(shadow * (bend * 0.12 * shade + innerGroove * 0.11 + max(0.0, domeVec.y) * 0.055), 0.0, 1.0));\n"
           + "    color.rgb += half3(lit);\n"
           + "    color.rgb -= half3(dark * color.a);\n"
           + "    color.a = clamp(max(color.a, lit + dark), 0.0, 1.0);\n"
@@ -361,11 +373,32 @@ public final class LiquidGlassEngine {
             float rimMul,
             float saturationVal
     ) {
+        return draw(canvas, container, boundsPath, rect, cornerRadius, density, isCollapsed, tintColor,
+                blurDp, refractionMul, edgeMul, dispersionMul, rimMul, saturationVal, true);
+    }
+
+    public boolean draw(
+            Canvas canvas,
+            View container,
+            Path boundsPath,
+            RectF rect,
+            float cornerRadius,
+            float density,
+            boolean isCollapsed,
+            int tintColor,
+            float blurDp,
+            float refractionMul,
+            float edgeMul,
+            float dispersionMul,
+            float rimMul,
+            float saturationVal,
+            boolean triggerCapture
+    ) {
         if (Build.VERSION.SDK_INT < 33 || !canvas.isHardwareAccelerated()) return false;
-        if (rect.width() < 12f || rect.height() < 12f) return false;
+        if (rect.width() < 10f || rect.height() < 10f) return false;
 
         ensureSensor(container.getContext());
-        if (container.isShown()) {
+        if (triggerCapture && container.isShown()) {
             requestCaptureIfNeeded(container, rect);
         }
 

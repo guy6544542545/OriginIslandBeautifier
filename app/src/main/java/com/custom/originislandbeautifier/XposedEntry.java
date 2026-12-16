@@ -242,6 +242,12 @@ public class XposedEntry implements IXposedHookLoadPackage {
         }
     }
 
+    private static volatile boolean lgTouchActive = false;
+    private static volatile float lgTouchDownX = 0f;
+    private static volatile float lgTouchDownY = 0f;
+    private static volatile float lgTouchDx = 0f;
+    private static volatile float lgTouchDy = 0f;
+
     private static void ensureContainerDispatchHook(View container) {
         if (container != null) {
             View cur = activeIslandContainerRef != null ? activeIslandContainerRef.get() : null;
@@ -274,6 +280,36 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 getExpWaveBgPaint(),
                                 getExpWaveFgPaint(),
                                 getExpWavePath());
+                    } catch (Throwable ignored) {}
+                }
+            });
+            XposedHelpers.findAndHookMethod(View.class, "dispatchTouchEvent", android.view.MotionEvent.class, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        if (!HookPrefs.lgPhysics) return;
+                        java.lang.ref.WeakReference<View> ref = activeIslandContainerRef;
+                        if (ref == null || param.thisObject != ref.get()) return;
+                        android.view.MotionEvent ev = (android.view.MotionEvent) param.args[0];
+                        if (ev == null) return;
+                        int act = ev.getActionMasked();
+                        if (act == android.view.MotionEvent.ACTION_DOWN) {
+                            lgTouchActive = true;
+                            lgTouchDownX = ev.getRawX();
+                            lgTouchDownY = ev.getRawY();
+                            lgTouchDx = 0f;
+                            lgTouchDy = 0f;
+                            ((View) param.thisObject).postInvalidateOnAnimation();
+                        } else if (act == android.view.MotionEvent.ACTION_MOVE && lgTouchActive) {
+                            lgTouchDx = ev.getRawX() - lgTouchDownX;
+                            lgTouchDy = ev.getRawY() - lgTouchDownY;
+                            ((View) param.thisObject).postInvalidateOnAnimation();
+                        } else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
+                            lgTouchActive = false;
+                            lgTouchDx = 0f;
+                            lgTouchDy = 0f;
+                            ((View) param.thisObject).postInvalidateOnAnimation();
+                        }
                     } catch (Throwable ignored) {}
                 }
             });
@@ -2292,6 +2328,52 @@ public class XposedEntry implements IXposedHookLoadPackage {
             final long[] lastGlowEnvMs = new long[]{0L};
 
             final LiquidGlassEngine liquidGlassEngine = new LiquidGlassEngine();
+            final java.lang.reflect.Field[][] extraCapFieldsHolder = new java.lang.reflect.Field[1][];
+            final boolean[] extraCapScanned = new boolean[]{false};
+            // Elastic stretch physics state: [prevW, prevH, jX, vX, jY, vY, pullX, pullY]
+            final float[] physState = new float[]{0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f};
+            final long[] physLastMs = new long[]{0L};
+            final String cometAgsl =
+                    "uniform float4 box;\n"
+                  + "uniform float radius;\n"
+                  + "uniform float2 centerPt;\n"
+                  + "uniform float halfLen;\n"
+                  + "uniform float4 colEdge;\n"
+                  + "uniform float4 colMid;\n"
+                  + "float arcPos(float2 p) {\n"
+                  + "    float L = box.x; float T = box.y; float R = box.z; float B = box.w;\n"
+                  + "    float cy = 0.5 * (T + B);\n"
+                  + "    float r = max(1.0, radius);\n"
+                  + "    float straight = max(0.0, (R - L) - 2.0 * r);\n"
+                  + "    float arc = 3.14159265 * r;\n"
+                  + "    if (p.x > R - r) {\n"
+                  + "        float a = atan(p.y - cy, p.x - (R - r));\n"
+                  + "        return straight + (a + 1.5707963) * r;\n"
+                  + "    } else if (p.x < L + r) {\n"
+                  + "        float a = atan(p.y - cy, p.x - (L + r));\n"
+                  + "        if (a < 0.0) a += 6.2831853;\n"
+                  + "        return 2.0 * straight + arc + (a - 1.5707963) * r;\n"
+                  + "    } else if (p.y <= cy) {\n"
+                  + "        return clamp(p.x - (L + r), 0.0, straight);\n"
+                  + "    } else {\n"
+                  + "        return straight + arc + clamp((R - r) - p.x, 0.0, straight);\n"
+                  + "    }\n"
+                  + "}\n"
+                  + "half4 main(float2 coord) {\n"
+                  + "    float r = max(1.0, radius);\n"
+                  + "    float straight = max(0.0, (box.z - box.x) - 2.0 * r);\n"
+                  + "    float perim = max(1.0, 2.0 * straight + 6.2831853 * r);\n"
+                  + "    float s = arcPos(coord);\n"
+                  + "    float cs = arcPos(centerPt);\n"
+                  + "    float d = mod(s - cs + 0.5 * perim, perim) - 0.5 * perim;\n"
+                  + "    float u = clamp(abs(d) / max(1.0, halfLen), 0.0, 1.0);\n"
+                  + "    float env = pow(max(0.0, cos(u * 1.5707963)), 1.55);\n"
+                  + "    float4 c = mix(colMid, colEdge, smoothstep(0.0, 0.72, u));\n"
+                  + "    float a = c.a * env;\n"
+                  + "    return half4(half3(c.rgb * a), half(a));\n"
+                  + "}\n";
+            final android.graphics.RuntimeShader[] cometShaderHolder = new android.graphics.RuntimeShader[1];
+            final boolean[] cometShaderTried = new boolean[]{false};
 
             XposedHelpers.findAndHookMethod(animCls, "drawBounds", Canvas.class, new XC_MethodHook() {
                 @Override
@@ -2408,17 +2490,93 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                         }
 
-                        // Breathing capsule scale (ONLY collapsed, anchored to pill center so it never jumps upward)
+                        // Harmonized Breathing + Liquid Glass Elastic Stretch Physics (coupled to OriginOS native rect velocity + touch)
+                        float baseBreathS = 1f;
                         if (HookPrefs.breathingCapsule && allowCollapsedRhythm) {
                             float bp = HookPrefs.breathingPower / 100f;
-                            float s = 1f + Math.min(0.085f, 0.055f * bp * Math.min(1.25f, bass));
+                            baseBreathS = 1f + Math.min(0.085f, 0.055f * bp * Math.min(1.25f, bass));
+                        }
+                        float lgStretchBoost = 1f;
+                        if (HookPrefs.lgPhysics) {
+                            float dtP = (physLastMs[0] == 0L) ? 0.016f : Math.min(0.05f, Math.max(0.004f, (frameNowMs - physLastMs[0]) / 1000f));
+                            physLastMs[0] = frameNowMs;
+                            float curW = rect.width();
+                            float curH = rect.height();
+                            if (physState[0] > 8f && physState[1] > 8f) {
+                                float dw = (curW - physState[0]) / Math.max(48f, curW);
+                                float dh = (curH - physState[1]) / Math.max(24f, curH);
+                                if (Math.abs(dw) > 0.002f && Math.abs(dw) < 0.85f) {
+                                    physState[3] += Math.max(-1.1f, Math.min(1.1f, dw * 4.2f));
+                                }
+                                if (Math.abs(dh) > 0.002f && Math.abs(dh) < 0.85f) {
+                                    physState[5] += Math.max(-0.9f, Math.min(0.9f, dh * 3.2f));
+                                }
+                            }
+                            physState[0] = curW;
+                            physState[1] = curH;
+
+                            float tTargetX = 0f;
+                            float tTargetY = 0f;
+                            float pTargetX = 0f;
+                            float pTargetY = 0f;
+                            if (lgTouchActive) {
+                                float normDx = lgTouchDx / Math.max(1f, 75f * density);
+                                float normDy = lgTouchDy / Math.max(1f, 75f * density);
+                                float dragMagX = normDx / (1f + Math.abs(normDx));
+                                float dragMagY = normDy / (1f + Math.abs(normDy));
+                                tTargetX = 0.036f + Math.abs(dragMagX) * 0.045f - Math.abs(dragMagY) * 0.020f;
+                                tTargetY = -0.022f + Math.abs(dragMagY) * 0.042f;
+                                pTargetX = dragMagX * 4.2f * density;
+                                pTargetY = dragMagY * 3.0f * density;
+                            }
+
+                            // Underdamped liquid spring (k=230, c=15.5) — smooth 1-bounce settle atop OriginOS physics
+                            float ax = 230f * (tTargetX - physState[2]) - 15.5f * physState[3];
+                            float ay = 230f * (tTargetY - physState[4]) - 15.5f * physState[5];
+                            physState[3] += ax * dtP;
+                            physState[2] = Math.max(-0.085f, Math.min(0.095f, physState[2] + physState[3] * dtP));
+                            physState[5] += ay * dtP;
+                            physState[4] = Math.max(-0.075f, Math.min(0.085f, physState[4] + physState[5] * dtP));
+                            physState[6] += (pTargetX - physState[6]) * Math.min(1f, dtP * 18f);
+                            physState[7] += (pTargetY - physState[7]) * Math.min(1f, dtP * 18f);
+
+                            float sx = baseBreathS * (1f + physState[2]);
+                            float sy = baseBreathS * ((1f / Math.max(0.90f, 1f + physState[2] * 0.72f)) + physState[4] * 0.65f);
+                            sx = Math.max(0.91f, Math.min(1.11f, sx));
+                            sy = Math.max(0.91f, Math.min(1.11f, sy));
                             container.setPivotX(rect.centerX());
-                            container.setPivotY(rect.centerY());
-                            container.setScaleX(s);
-                            container.setScaleY(s);
-                        } else if (container.getScaleX() != 1f || container.getScaleY() != 1f) {
-                            container.setScaleX(1f);
-                            container.setScaleY(1f);
+                            container.setPivotY(isCollapsed ? rect.centerY() : (rect.top + rect.height() * 0.25f));
+                            container.setScaleX(sx);
+                            container.setScaleY(sy);
+                            container.setTranslationX(physState[6]);
+                            container.setTranslationY(physState[7]);
+
+                            float energy = Math.abs(physState[2]) + Math.abs(physState[4]) + (Math.abs(physState[3]) + Math.abs(physState[5])) * 0.06f;
+                            lgStretchBoost = 1f + Math.min(0.55f, energy * 4.0f);
+                            if (viewVisible && (lgTouchActive || energy > 0.0025f || Math.abs(physState[6]) > 0.15f || Math.abs(physState[7]) > 0.15f)) {
+                                container.postInvalidateOnAnimation();
+                            }
+                        } else {
+                            physState[0] = 0f;
+                            physState[1] = 0f;
+                            physState[2] = 0f;
+                            physState[3] = 0f;
+                            physState[4] = 0f;
+                            physState[5] = 0f;
+                            physState[6] = 0f;
+                            physState[7] = 0f;
+                            physLastMs[0] = 0L;
+                            if (baseBreathS != 1f) {
+                                container.setPivotX(rect.centerX());
+                                container.setPivotY(rect.centerY());
+                                container.setScaleX(baseBreathS);
+                                container.setScaleY(baseBreathS);
+                            } else if (container.getScaleX() != 1f || container.getScaleY() != 1f) {
+                                container.setScaleX(1f);
+                                container.setScaleY(1f);
+                            }
+                            if (container.getTranslationX() != 0f) container.setTranslationX(0f);
+                            if (container.getTranslationY() != 0f) container.setTranslationY(0f);
                         }
 
                         if (HookPrefs.liquidGlass || HookPrefs.glowEnabled || HookPrefs.beatGlowPulse || HookPrefs.compactShadow || HookPrefs.beatRunner || HookPrefs.rainbowBorder) {
@@ -2468,14 +2626,16 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             int lgTint = HookPrefs.lgDarkTone
                                     ? ((tintAlpha << 24) | 0x0E121A)
                                     : ((tintAlpha << 24) | 0xFFFFFF);
+                            float effRefMul = (HookPrefs.lgRefraction / 100f) * lgStretchBoost;
                             boolean drewRealGlass = liquidGlassEngine.draw(
                                     canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
                                     (float) HookPrefs.lgBlur,
-                                    HookPrefs.lgRefraction / 100f,
+                                    effRefMul,
                                     HookPrefs.lgEdgeWidth / 100f,
                                     HookPrefs.lgDispersion / 100f,
                                     HookPrefs.lgRim / 100f,
-                                    HookPrefs.lgSaturation / 100f);
+                                    HookPrefs.lgSaturation / 100f,
+                                    true);
                             if (!drewRealGlass) {
                                 spotPaint.setMaskFilter(null);
                                 spotPaint.setShader(null);
@@ -2487,6 +2647,64 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             rimPaint.setStrokeWidth(0.55f * density);
                             rimPaint.setColor(0x28000000);
                             canvas.drawPath(boundsPath, rimPaint);
+
+                            // Also render Liquid Glass on secondary capsule (circular dot on left/right when 2 islands active)
+                            if (!extraCapScanned[0]) {
+                                extraCapScanned[0] = true;
+                                java.util.ArrayList<java.lang.reflect.Field> found = new java.util.ArrayList<>();
+                                Class<?> scanCls = param.thisObject.getClass();
+                                Class<?> capCls = mainCap.getClass();
+                                while (scanCls != null && scanCls != Object.class) {
+                                    for (java.lang.reflect.Field f : scanCls.getDeclaredFields()) {
+                                        if ("mMainCapsule".equals(f.getName())) continue;
+                                        if (capCls.isAssignableFrom(f.getType())) {
+                                            f.setAccessible(true);
+                                            found.add(f);
+                                        }
+                                    }
+                                    scanCls = scanCls.getSuperclass();
+                                }
+                                extraCapFieldsHolder[0] = found.toArray(new java.lang.reflect.Field[0]);
+                            }
+                            java.lang.reflect.Field[] extraCaps = extraCapFieldsHolder[0];
+                            if (extraCaps != null) {
+                                for (java.lang.reflect.Field cf : extraCaps) {
+                                    try {
+                                        Object subCap = cf.get(param.thisObject);
+                                        if (subCap == null || subCap == mainCap) continue;
+                                        Path subPath = (Path) XposedHelpers.callMethod(subCap, "getBoundsPath");
+                                        RectF subRect = (RectF) XposedHelpers.callMethod(subCap, "getDisplayRect");
+                                        if (subPath == null || subRect == null || subRect.width() < 10f || subRect.height() < 10f) continue;
+                                        if (Math.abs(subRect.left - rect.left) < 2f && Math.abs(subRect.right - rect.right) < 2f) continue;
+                                        float subRad = Math.min(subRect.width(), subRect.height()) * 0.5f;
+                                        glowPaint.setShader(null);
+                                        glowPaint.setStrokeWidth(2.0f * density);
+                                        glowPaint.setMaskFilter(getCachedBlur(blurCache, shBlur, false));
+                                        glowPaint.setColor(0x22000000);
+                                        canvas.drawPath(subPath, glowPaint);
+                                        glowPaint.setMaskFilter(null);
+                                        boolean drewSub = liquidGlassEngine.draw(
+                                                canvas, container, subPath, subRect, subRad, density, true, lgTint,
+                                                (float) HookPrefs.lgBlur,
+                                                effRefMul,
+                                                HookPrefs.lgEdgeWidth / 100f,
+                                                HookPrefs.lgDispersion / 100f,
+                                                HookPrefs.lgRim / 100f,
+                                                HookPrefs.lgSaturation / 100f,
+                                                false);
+                                        if (!drewSub) {
+                                            spotPaint.setMaskFilter(null);
+                                            spotPaint.setShader(null);
+                                            spotPaint.setColor(0x24FFFFFF);
+                                            canvas.drawPath(subPath, spotPaint);
+                                        }
+                                        rimPaint.setShader(null);
+                                        rimPaint.setStrokeWidth(0.55f * density);
+                                        rimPaint.setColor(0x28000000);
+                                        canvas.drawPath(subPath, rimPaint);
+                                    } catch (Throwable ignored) {}
+                                }
+                            }
 
                             if (viewVisible) {
                                 container.postInvalidateDelayed(32L);
@@ -2654,93 +2872,69 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 runnerPhase = (runnerPhase + dt * baseSpeed * topCurveBoost * cornerDamp) % 1f;
 
                                 float rhythmBoost = HookPrefs.cometRhythmMode ? (0.10f * bassClamped) : 0f;
-                                float segLen = Math.min(len * 0.42f, len * (0.18f + 0.09f * midSurge + rhythmBoost) * lenMul);
-
                                 int cometCount = HookPrefs.dualComet ? 2 : 1;
+                                float maxSegFrac = (cometCount == 2) ? 0.44f : 0.68f;
+                                float segLen = Math.min(len * maxSegFrac, len * (0.18f + 0.08f * midSurge + rhythmBoost) * lenMul);
+
                                 float cometMaxBlur = Math.max(1.5f * density, availEdge * 0.48f);
                                 BlurMaskFilter haloBlur = getCachedBlur(blurCache, Math.min((3.2f + 1.8f * bassClamped) * density, cometMaxBlur), false);
                                 float haloW = (2.8f + 1.2f * bassClamped) * density;
                                 float coreW = (1.5f + 0.5f * bassClamped) * density;
-                                float[] tailTan = new float[2];
-                                float[] headTan = new float[2];
+
+                                if (!cometShaderTried[0] && Build.VERSION.SDK_INT >= 33) {
+                                    cometShaderTried[0] = true;
+                                    try {
+                                        cometShaderHolder[0] = new android.graphics.RuntimeShader(cometAgsl);
+                                    } catch (Throwable ignored) {}
+                                }
+                                android.graphics.RuntimeShader cShader = cometShaderHolder[0];
+                                float pillR = Math.min(insetRect.width(), insetRect.height()) * 0.5f;
 
                                 for (int ci = 0; ci < cometCount; ci++) {
                                     float phaseOff = (ci == 0) ? runnerPhase : ((runnerPhase + 0.5f) % 1f);
                                     float centerDist = (topCenterDist + phaseOff * len) % len;
                                     float startD = centerDist - segLen * 0.5f;
                                     float endD = centerDist + segLen * 0.5f;
-                                    float sWrap = ((startD % len) + len) % len;
-                                    float eWrap = ((endD % len) + len) % len;
                                     int cA = (ci == 0) ? accent : accent2;
                                     int cB = (ci == 0) ? accent2 : accent;
 
                                     drawPathSegmentWrapped(pm, len, startD, endD, runnerSeg);
-                                    boolean gotPos = pm.getPosTan(sWrap, tailPos, tailTan) && pm.getPosTan(eWrap, headPos, headTan);
-                                    float chord = gotPos ? (float) Math.hypot(headPos[0] - tailPos[0], headPos[1] - tailPos[1]) : 0f;
-                                    float dot = gotPos ? (tailTan[0] * headTan[0] + tailTan[1] * headTan[1]) : 1f;
+                                    boolean gotCenter = pm.getPosTan(centerDist, headPos, null);
 
-                                    int[] haloCols = new int[]{
-                                            ColorUtils.withAlpha(cA, 0),
-                                            ColorUtils.withAlpha(cA, Math.round(155 * intensity)),
-                                            ColorUtils.withAlpha(cB, Math.round(225 * intensity)),
-                                            ColorUtils.withAlpha(cA, Math.round(155 * intensity)),
-                                            ColorUtils.withAlpha(cA, 0)
-                                    };
-                                    int[] coreCols = new int[]{
-                                            ColorUtils.withAlpha(cA, 0),
-                                            ColorUtils.withAlpha(cA, Math.round(195 * intensity)),
-                                            ColorUtils.withAlpha(Color.WHITE, Math.round(250 * intensity)),
-                                            ColorUtils.withAlpha(cB, Math.round(195 * intensity)),
-                                            ColorUtils.withAlpha(cB, 0)
-                                    };
-                                    float[] stops = new float[]{0f, 0.25f, 0.5f, 0.75f, 1f};
+                                    if (cShader != null && gotCenter) {
+                                        runnerPaint.setColor(0xFFFFFFFF);
+                                        cShader.setFloatUniform("box", insetRect.left, insetRect.top, insetRect.right, insetRect.bottom);
+                                        cShader.setFloatUniform("radius", pillR);
+                                        cShader.setFloatUniform("centerPt", headPos[0], headPos[1]);
+                                        cShader.setFloatUniform("halfLen", Math.max(4f, segLen * 0.5f));
 
-                                    Shader haloShader;
-                                    Shader coreShader;
-                                    if (gotPos && dot > 0.25f && chord > 6f) {
-                                        haloShader = new LinearGradient(tailPos[0], tailPos[1], headPos[0], headPos[1], haloCols, stops, Shader.TileMode.CLAMP);
-                                        coreShader = new LinearGradient(tailPos[0], tailPos[1], headPos[0], headPos[1], coreCols, stops, Shader.TileMode.CLAMP);
+                                        float haloA = Math.min(1f, 0.88f * intensity);
+                                        cShader.setFloatUniform("colEdge", Color.red(cA) / 255f, Color.green(cA) / 255f, Color.blue(cA) / 255f, haloA * 0.72f);
+                                        cShader.setFloatUniform("colMid", Color.red(cB) / 255f, Color.green(cB) / 255f, Color.blue(cB) / 255f, haloA);
+                                        runnerPaint.setMaskFilter(haloBlur);
+                                        runnerPaint.setStrokeWidth(haloW);
+                                        runnerPaint.setShader(cShader);
+                                        canvas.drawPath(runnerSeg, runnerPaint);
+
+                                        float coreA = Math.min(1f, 0.98f * intensity);
+                                        cShader.setFloatUniform("colEdge", Color.red(cA) / 255f, Color.green(cA) / 255f, Color.blue(cA) / 255f, coreA * 0.82f);
+                                        cShader.setFloatUniform("colMid", 1f, 1f, 1f, coreA);
+                                        runnerPaint.setMaskFilter(null);
+                                        runnerPaint.setStrokeWidth(coreW);
+                                        runnerPaint.setShader(cShader);
+                                        canvas.drawPath(runnerSeg, runnerPaint);
+                                        runnerPaint.setShader(null);
                                     } else {
-                                        float capR = rect.height() * 0.5f;
-                                        float midX = gotPos ? ((tailPos[0] + headPos[0]) * 0.5f) : rect.centerX();
-                                        float arcCx = (midX < rect.centerX()) ? (rect.left + capR) : (rect.right - capR);
-                                        float arcCy = rect.centerY();
-                                        float[] midPt = new float[2];
-                                        pm.getPosTan(centerDist, midPt, null);
-                                        float midDeg = (float) Math.toDegrees(Math.atan2(midPt[1] - arcCy, midPt[0] - arcCx));
-                                        float spanFrac = Math.min(0.46f, Math.max(0.14f, segLen / Math.max(1f, (float) (2.0 * Math.PI * capR))));
-                                        float halfF = spanFrac * 0.5f;
-                                        float[] swStops = new float[]{
-                                                0f,
-                                                Math.max(0.01f, 0.5f - halfF),
-                                                Math.max(0.02f, 0.5f - halfF * 0.5f),
-                                                0.5f,
-                                                Math.min(0.98f, 0.5f + halfF * 0.5f),
-                                                Math.min(0.99f, 0.5f + halfF),
-                                                1f
-                                        };
-                                        int[] swHalo = new int[]{0, 0, haloCols[1], haloCols[2], haloCols[3], 0, 0};
-                                        int[] swCore = new int[]{0, 0, coreCols[1], coreCols[2], coreCols[3], 0, 0};
-                                        rainbowMatrix.reset();
-                                        rainbowMatrix.postRotate(midDeg - 180f, arcCx, arcCy);
-                                        SweepGradient sgH = new SweepGradient(arcCx, arcCy, swHalo, swStops);
-                                        sgH.setLocalMatrix(rainbowMatrix);
-                                        SweepGradient sgC = new SweepGradient(arcCx, arcCy, swCore, swStops);
-                                        sgC.setLocalMatrix(rainbowMatrix);
-                                        haloShader = sgH;
-                                        coreShader = sgC;
+                                        runnerPaint.setShader(null);
+                                        runnerPaint.setMaskFilter(haloBlur);
+                                        runnerPaint.setStrokeWidth(haloW);
+                                        runnerPaint.setColor(ColorUtils.withAlpha(cA, Math.round(180 * intensity)));
+                                        canvas.drawPath(runnerSeg, runnerPaint);
+                                        runnerPaint.setMaskFilter(null);
+                                        runnerPaint.setStrokeWidth(coreW);
+                                        runnerPaint.setColor(ColorUtils.withAlpha(Color.WHITE, Math.round(230 * intensity)));
+                                        canvas.drawPath(runnerSeg, runnerPaint);
                                     }
-
-                                    runnerPaint.setMaskFilter(haloBlur);
-                                    runnerPaint.setStrokeWidth(haloW);
-                                    runnerPaint.setShader(haloShader);
-                                    canvas.drawPath(runnerSeg, runnerPaint);
-
-                                    runnerPaint.setMaskFilter(null);
-                                    runnerPaint.setStrokeWidth(coreW);
-                                    runnerPaint.setShader(coreShader);
-                                    canvas.drawPath(runnerSeg, runnerPaint);
-                                    runnerPaint.setShader(null);
                                 }
                                 runnerPaint.setMaskFilter(null);
                                 container.postInvalidateOnAnimation();
