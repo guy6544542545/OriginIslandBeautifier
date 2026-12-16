@@ -80,6 +80,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static final int TAG_SELF_SWAP = 0x7F0A5009;
     private static final int TAG_COVER_SNAPSHOT = 0x7F0A500A;
     private static final int TAG_LG_ORIG_BG = 0x7F0A501F;
+    private static final int TAG_LG_ORIG_ALPHA = 0x7F0A5020;
     private static final int TAG_LAST_TAP_MS = 0x7F0A500B;
     private static final int TAG_LONG_PRESS_FIRED = 0x7F0A500C;
     private static final int TAG_TEXT_SELF_SET = 0x7F0A500D;
@@ -191,24 +192,43 @@ public class XposedEntry implements IXposedHookLoadPackage {
     }
 
     private static void stripExpandedCardOpaqueBg(View v, boolean strip, float pillW, float pillH, int depth) {
-        if (v == null || depth > 5) return;
-        if (depth > 0 && v instanceof ViewGroup) {
+        if (v == null || depth > 8) return;
+        if (depth > 0) {
             int vw = v.getWidth();
             int vh = v.getHeight();
-            if (vw >= pillW * 0.65f && vh >= pillH * 0.50f) {
-                if (strip) {
-                    Drawable bg = v.getBackground();
-                    if (bg != null) {
-                        if (v.getTag(TAG_LG_ORIG_BG) == null) {
-                            v.setTag(TAG_LG_ORIG_BG, bg);
+            boolean isFullCardLayer = vw >= pillW * 0.65f && vh >= pillH * 0.45f;
+            if (isFullCardLayer) {
+                if (v instanceof ViewGroup) {
+                    if (strip) {
+                        Drawable bg = v.getBackground();
+                        if (bg != null) {
+                            if (v.getTag(TAG_LG_ORIG_BG) == null) {
+                                v.setTag(TAG_LG_ORIG_BG, bg);
+                            }
+                            v.setBackground(null);
                         }
-                        v.setBackground(null);
+                    } else {
+                        Object orig = v.getTag(TAG_LG_ORIG_BG);
+                        if (orig instanceof Drawable) {
+                            v.setBackground((Drawable) orig);
+                            v.setTag(TAG_LG_ORIG_BG, null);
+                        }
                     }
-                } else {
-                    Object orig = v.getTag(TAG_LG_ORIG_BG);
-                    if (orig instanceof Drawable) {
-                        v.setBackground((Drawable) orig);
-                        v.setTag(TAG_LG_ORIG_BG, null);
+                } else if (!(v instanceof TextView) && !(v instanceof ProgressBar)) {
+                    // Full-card backdrop View / ImageView (e.g. Vivo music card dark gradient/blur cover)
+                    if (strip) {
+                        if (v.getAlpha() > 0.01f) {
+                            if (v.getTag(TAG_LG_ORIG_ALPHA) == null) {
+                                v.setTag(TAG_LG_ORIG_ALPHA, v.getAlpha());
+                            }
+                            v.setAlpha(0f);
+                        }
+                    } else {
+                        Object origA = v.getTag(TAG_LG_ORIG_ALPHA);
+                        if (origA instanceof Float) {
+                            v.setAlpha((Float) origA);
+                            v.setTag(TAG_LG_ORIG_ALPHA, null);
+                        }
                     }
                 }
             }
