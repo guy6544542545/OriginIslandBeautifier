@@ -2405,12 +2405,14 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 if (!(recv instanceof View)) return;
                                 Object tracked = lastIslandContainerRef[0] != null ? lastIslandContainerRef[0].get() : null;
                                 if (recv != tracked && !recv.getClass().getSimpleName().contains("DynamicCapsuleContainer")) return;
-                                // args[0]=blurRadius, args[1]=saturation, args[2]=maskColor1, args[3]=maskOpacity1 (>=0.12 so ROM keeps blur ON)
-                                float blurR = HookPrefs.lgBlur <= 0 ? 0f : Math.max(0.05f, (HookPrefs.lgBlur / 30f) * 0.65f);
-                                float sat = Math.max(0.5f, Math.min(2.0f, HookPrefs.lgSaturation / 100f));
-                                int maskCol = HookPrefs.lgDarkTone ? 0xFF0A0D14 : 0xFFFFFFFF;
-                                float maxOp = HookPrefs.lgDarkTone ? 0.72f : 0.42f;
-                                float maskOp = Math.max(0.12f, Math.min(maxOp, HookPrefs.lgTintAlpha / 100f));
+                                // args[0]=blurRadius (Vivo native range ~0.04..0.28), args[1]=saturation, args[2]=maskColor1, args[3]=maskOpacity1 (>=0.12 so ROM keeps blur ON)
+                                float blurR = HookPrefs.lgBlur <= 0 ? 0f : Math.max(0.04f, (HookPrefs.lgBlur / 30f) * 0.28f);
+                                float sat = Math.max(0.8f, Math.min(1.65f, HookPrefs.lgSaturation / 100f));
+                                // Never paint opaque milky white (0xFFFFFFFF): dark obsidian for dark mode, ultra-clear neutral dark at 0.12f floor for crystal mode
+                                int maskCol = HookPrefs.lgDarkTone ? 0xFF07090E : 0xFF0E121B;
+                                float maskOp = HookPrefs.lgDarkTone
+                                        ? Math.max(0.16f, Math.min(0.68f, (HookPrefs.lgTintAlpha / 100f) * 1.15f))
+                                        : Math.max(0.12f, Math.min(0.24f, (HookPrefs.lgTintAlpha / 100f) * 0.55f));
                                 param.args[0] = blurR;
                                 param.args[1] = sat;
                                 param.args[2] = maskCol;
