@@ -72,6 +72,14 @@ public final class PrefsConfig {
     public static final String KEY_CHARGE_WATT_ISLAND = "charge_watt_island";
     public static final String KEY_MIX_MESH_GRADIENT = "mix_mesh_gradient";
     public static final String KEY_LIQUID_GLASS = "liquid_glass";
+    public static final String KEY_LG_BLUR = "lg_blur"; // 0..30 (dp)
+    public static final String KEY_LG_REFRACTION = "lg_refraction"; // 0..200 (%)
+    public static final String KEY_LG_EDGE_WIDTH = "lg_edge_width"; // 40..200 (%)
+    public static final String KEY_LG_DISPERSION = "lg_dispersion"; // 0..250 (%)
+    public static final String KEY_LG_RIM = "lg_rim"; // 0..200 (%)
+    public static final String KEY_LG_TINT_ALPHA = "lg_tint_alpha"; // 0..60 (%)
+    public static final String KEY_LG_SATURATION = "lg_saturation"; // 80..180 (%)
+    public static final String KEY_LG_DARK_TONE = "lg_dark_tone";
 
     public static Bundle toBundle(SharedPreferences sp) {
         Bundle b = new Bundle();
@@ -139,6 +147,14 @@ public final class PrefsConfig {
         b.putBoolean(KEY_CHARGE_WATT_ISLAND, sp.getBoolean(KEY_CHARGE_WATT_ISLAND, false));
         b.putBoolean(KEY_MIX_MESH_GRADIENT, sp.getBoolean(KEY_MIX_MESH_GRADIENT, false));
         b.putBoolean(KEY_LIQUID_GLASS, sp.getBoolean(KEY_LIQUID_GLASS, false));
+        b.putInt(KEY_LG_BLUR, sp.getInt(KEY_LG_BLUR, 8));
+        b.putInt(KEY_LG_REFRACTION, sp.getInt(KEY_LG_REFRACTION, 115));
+        b.putInt(KEY_LG_EDGE_WIDTH, sp.getInt(KEY_LG_EDGE_WIDTH, 100));
+        b.putInt(KEY_LG_DISPERSION, sp.getInt(KEY_LG_DISPERSION, 100));
+        b.putInt(KEY_LG_RIM, sp.getInt(KEY_LG_RIM, 120));
+        b.putInt(KEY_LG_TINT_ALPHA, sp.getInt(KEY_LG_TINT_ALPHA, 14));
+        b.putInt(KEY_LG_SATURATION, sp.getInt(KEY_LG_SATURATION, 118));
+        b.putBoolean(KEY_LG_DARK_TONE, sp.getBoolean(KEY_LG_DARK_TONE, false));
         return b;
     }
 }

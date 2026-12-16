@@ -2282,6 +2282,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
             final Path runnerSeg = new Path();
             final Path insetPath = new Path();
             final RectF insetRect = new RectF();
+            final android.graphics.Rect clipB = new android.graphics.Rect();
             final android.graphics.Matrix rainbowMatrix = new android.graphics.Matrix();
             final PathMeasure pm = new PathMeasure();
             final float[] headPos = new float[2];
@@ -2421,11 +2422,26 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         }
 
                         if (HookPrefs.liquidGlass || HookPrefs.glowEnabled || HookPrefs.beatGlowPulse || HookPrefs.compactShadow || HookPrefs.beatRunner || HookPrefs.rainbowBorder) {
-                            if (container.getParent() instanceof ViewGroup) {
-                                ViewGroup pVg = (ViewGroup) container.getParent();
+                            if (container instanceof ViewGroup) {
+                                ViewGroup cVg = (ViewGroup) container;
+                                if (cVg.getClipChildren()) cVg.setClipChildren(false);
+                                if (cVg.getClipToPadding()) cVg.setClipToPadding(false);
+                            }
+                            android.view.ViewParent vp = container.getParent();
+                            for (int lvl = 0; lvl < 6 && vp instanceof ViewGroup; lvl++) {
+                                ViewGroup pVg = (ViewGroup) vp;
                                 if (pVg.getClipChildren()) pVg.setClipChildren(false);
                                 if (pVg.getClipToPadding()) pVg.setClipToPadding(false);
+                                vp = pVg.getParent();
                             }
+                        }
+
+                        float availEdge = 16f * density;
+                        float availBot = 16f * density;
+                        if (canvas.getClipBounds(clipB) && !clipB.isEmpty()) {
+                            float availTop = Math.max(1f, rect.top - clipB.top);
+                            availBot = Math.max(1f, clipB.bottom - rect.bottom);
+                            availEdge = Math.min(availTop, availBot);
                         }
 
                         // Real-time Liquid Glass (GlassLayer / Kyant0 AGSL live backdrop refraction + dispersion + rim)
@@ -2433,12 +2449,13 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             float lgRad = Math.min(rect.width(), rect.height()) * 0.5f;
                             if (!isCollapsed) lgRad = Math.min(lgRad, 28f * density);
 
+                            float shBlur = Math.min(isCollapsed ? 3.0f * density : 7.0f * density, Math.max(1.2f * density, availEdge * 0.48f));
                             glowPaint.setShader(null);
-                            glowPaint.setStrokeWidth(3.2f * density);
-                            glowPaint.setMaskFilter(getCachedBlur(blurCache, 8f * density, true));
-                            glowPaint.setColor(0x38000000);
+                            glowPaint.setStrokeWidth(2.2f * density);
+                            glowPaint.setMaskFilter(getCachedBlur(blurCache, shBlur, false));
+                            glowPaint.setColor(isCollapsed ? 0x22000000 : 0x34000000);
                             canvas.save();
-                            canvas.translate(0f, 1.5f * density);
+                            canvas.translate(0f, Math.min(1.2f * density, availBot * 0.2f));
                             canvas.drawPath(boundsPath, glowPaint);
                             canvas.restore();
                             glowPaint.setMaskFilter(null);
@@ -2447,9 +2464,18 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 stripExpandedCardOpaqueBg(container, true, rect.width(), rect.height(), 0);
                             }
 
-                            int lgTint = isCollapsed ? 0x16FFFFFF : 0x2410141C;
+                            int tintAlpha = Math.max(0, Math.min(255, Math.round(255f * (HookPrefs.lgTintAlpha / 100f))));
+                            int lgTint = HookPrefs.lgDarkTone
+                                    ? ((tintAlpha << 24) | 0x0E121A)
+                                    : ((tintAlpha << 24) | 0xFFFFFF);
                             boolean drewRealGlass = liquidGlassEngine.draw(
-                                    canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint);
+                                    canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
+                                    (float) HookPrefs.lgBlur,
+                                    HookPrefs.lgRefraction / 100f,
+                                    HookPrefs.lgEdgeWidth / 100f,
+                                    HookPrefs.lgDispersion / 100f,
+                                    HookPrefs.lgRim / 100f,
+                                    HookPrefs.lgSaturation / 100f);
                             if (!drewRealGlass) {
                                 spotPaint.setMaskFilter(null);
                                 spotPaint.setShader(null);
@@ -2459,7 +2485,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
                             rimPaint.setShader(null);
                             rimPaint.setStrokeWidth(0.55f * density);
-                            rimPaint.setColor(0x30000000);
+                            rimPaint.setColor(0x28000000);
                             canvas.drawPath(boundsPath, rimPaint);
 
                             if (viewVisible) {
@@ -2469,10 +2495,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             stripExpandedCardOpaqueBg(container, false, rect.width(), rect.height(), 0);
                         }
                         if (HookPrefs.compactShadow) {
+                            float csBlur = Math.min(isCollapsed ? 3.8f * density : 8.5f * density, Math.max(1.5f * density, availEdge * 0.52f));
                             glowPaint.setShader(null);
-                            glowPaint.setStrokeWidth(5.5f * density);
-                            glowPaint.setMaskFilter(getCachedBlur(blurCache, 9f * density, true));
-                            glowPaint.setColor(0x55000000);
+                            glowPaint.setStrokeWidth(3.5f * density);
+                            glowPaint.setMaskFilter(getCachedBlur(blurCache, csBlur, false));
+                            glowPaint.setColor(0x48000000);
                             canvas.drawPath(boundsPath, glowPaint);
                             glowPaint.setMaskFilter(null);
                         }
@@ -2521,13 +2548,44 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         if (Math.abs(glowEnv[0] - targetGlowMul) < 0.008f) glowEnv[0] = targetGlowMul;
 
                         if (glowEnv[0] > 0.01f) {
-                            int glowAlpha = Math.min(255, Math.round(235 * intensity * 0.62f * glowEnv[0]));
-                            float blurR = (6.5f + (activeBeatGlow ? 7.5f * Math.min(1.2f, bass) : 0f)) * density;
+                            float bassBoost = activeBeatGlow ? Math.min(1.2f, bass) : 0f;
+                            float maxSafeBlur = Math.max(1.6f * density, availEdge * 0.50f);
+                            float desiredBlur = (isCollapsed ? (4.4f + 2.4f * bassBoost) : (8.5f + 3.0f * bassBoost)) * density;
+                            float outerBlur = Math.min(desiredBlur, maxSafeBlur);
+                            int outerAlpha = Math.min(220, Math.round(165 * intensity * glowEnv[0]));
+                            int innerAlpha = Math.min(245, Math.round(210 * intensity * glowEnv[0]));
+
+                            int[] glowCols = new int[]{
+                                    ColorUtils.withAlpha(accent, outerAlpha),
+                                    ColorUtils.withAlpha(accent2, outerAlpha),
+                                    ColorUtils.withAlpha(accent, outerAlpha)
+                            };
+                            SweepGradient glowGrad = new SweepGradient(rect.centerX(), rect.centerY(), glowCols, new float[]{0f, 0.5f, 1f});
+                            float gInset = 0.6f * density;
+                            float gRad = Math.min(rect.width(), rect.height()) * 0.5f;
+                            if (!isCollapsed) gRad = Math.min(gRad, 28f * density);
+                            insetRect.set(rect.left + gInset, rect.top + gInset, rect.right - gInset, rect.bottom - gInset);
+                            insetPath.reset();
+                            insetPath.addRoundRect(insetRect, Math.max(1f, gRad - gInset), Math.max(1f, gRad - gInset), Path.Direction.CW);
+
+                            // Soft outer ambient bloom (Blur.NORMAL clamped to headroom — never flat-clipped, no hollow seam)
+                            glowPaint.setShader(glowGrad);
+                            glowPaint.setStrokeWidth((2.4f + 1.2f * bassBoost) * density);
+                            glowPaint.setMaskFilter(getCachedBlur(blurCache, outerBlur, false));
+                            canvas.drawPath(insetPath, glowPaint);
+
+                            // Tight luminous edge hug seamlessly blending into the pill rim
+                            int[] edgeCols = new int[]{
+                                    ColorUtils.withAlpha(accent, innerAlpha),
+                                    ColorUtils.withAlpha(accent2, innerAlpha),
+                                    ColorUtils.withAlpha(accent, innerAlpha)
+                            };
+                            glowPaint.setShader(new SweepGradient(rect.centerX(), rect.centerY(), edgeCols, new float[]{0f, 0.5f, 1f}));
+                            glowPaint.setStrokeWidth((1.3f + 0.5f * bassBoost) * density);
+                            glowPaint.setMaskFilter(getCachedBlur(blurCache, Math.min(1.8f * density, maxSafeBlur * 0.6f), false));
+                            canvas.drawPath(insetPath, glowPaint);
+
                             glowPaint.setShader(null);
-                            glowPaint.setStrokeWidth((4.2f + (activeBeatGlow ? 3.0f * Math.min(1.2f, bass) : 0f)) * density);
-                            glowPaint.setMaskFilter(getCachedBlur(blurCache, blurR, true));
-                            glowPaint.setColor(ColorUtils.withAlpha(accent, glowAlpha));
-                            canvas.drawPath(boundsPath, glowPaint);
                             glowPaint.setMaskFilter(null);
                             if (viewVisible && (activeBeatGlow || Math.abs(glowEnv[0] - targetGlowMul) > 0.008f)) {
                                 container.postInvalidateOnAnimation();
@@ -2567,7 +2625,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         }
 
                         if (HookPrefs.beatRunner && allowCollapsedRhythm && viewVisible) {
-                            pm.setPath(boundsPath, false);
+                            float cInset = 0.65f * density;
+                            insetRect.set(rect.left + cInset, rect.top + cInset, rect.right - cInset, rect.bottom - cInset);
+                            insetPath.reset();
+                            insetPath.addRoundRect(insetRect, Math.max(1f, insetRad - cInset), Math.max(1f, insetRad - cInset), Path.Direction.CW);
+                            pm.setPath(insetPath, false);
                             float len = pm.getLength();
                             if (len > 0f) {
                                 float dt = lastRunnerTimeMs == 0L ? 0.016f : Math.min(0.08f, (frameNowMs - lastRunnerTimeMs) / 1000f);
@@ -2595,9 +2657,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 float segLen = Math.min(len * 0.42f, len * (0.18f + 0.09f * midSurge + rhythmBoost) * lenMul);
 
                                 int cometCount = HookPrefs.dualComet ? 2 : 1;
-                                BlurMaskFilter haloBlur = getCachedBlur(blurCache, (4.8f + 3.0f * bassClamped) * density, false);
-                                float haloW = (4.2f + 1.8f * bassClamped) * density;
-                                float coreW = (1.8f + 0.6f * bassClamped) * density;
+                                float cometMaxBlur = Math.max(1.5f * density, availEdge * 0.48f);
+                                BlurMaskFilter haloBlur = getCachedBlur(blurCache, Math.min((3.2f + 1.8f * bassClamped) * density, cometMaxBlur), false);
+                                float haloW = (2.8f + 1.2f * bassClamped) * density;
+                                float coreW = (1.5f + 0.5f * bassClamped) * density;
                                 float[] tailTan = new float[2];
                                 float[] headTan = new float[2];
 

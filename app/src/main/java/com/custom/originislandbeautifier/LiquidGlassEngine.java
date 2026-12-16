@@ -353,7 +353,13 @@ public final class LiquidGlassEngine {
             float cornerRadius,
             float density,
             boolean isCollapsed,
-            int tintColor
+            int tintColor,
+            float blurDp,
+            float refractionMul,
+            float edgeMul,
+            float dispersionMul,
+            float rimMul,
+            float saturationVal
     ) {
         if (Build.VERSION.SDK_INT < 33 || !canvas.isHardwareAccelerated()) return false;
         if (rect.width() < 12f || rect.height() < 12f) return false;
@@ -384,8 +390,10 @@ public final class LiquidGlassEngine {
 
         float width = rect.width();
         float height = rect.height();
-        float blurRadius = (isCollapsed ? 6.5f : 11f) * density;
-        int pad = (int) Math.ceil(blurRadius + Math.min(width, height) * 0.25f);
+        float safeBlurDp = Math.max(0f, Math.min(35f, blurDp));
+        float blurRadius = safeBlurDp * density * (isCollapsed ? 0.85f : 1.15f);
+        float safeEdgeMul = Math.max(0.35f, Math.min(2.2f, edgeMul));
+        int pad = (int) Math.ceil(blurRadius + Math.min(width, height) * 0.25f * Math.max(1f, safeEdgeMul));
         int nodeW = (int) Math.ceil(width + pad * 2);
         int nodeH = (int) Math.ceil(height + pad * 2);
         if (nodeW <= 0 || nodeH <= 0) return false;
@@ -416,21 +424,25 @@ public final class LiquidGlassEngine {
         rec.drawRect(0f, 0f, nodeW, nodeH, bitmapPaint);
         renderNode.endRecording();
 
-        float maxEdge = isCollapsed ? MAX_EDGE_PX : (66f * (density / 3f));
-        float baseEdge = Math.min(Math.min(width, height) * REFRACTION_RATIO, maxEdge);
+        float maxEdge = (isCollapsed ? MAX_EDGE_PX : (66f * (density / 3f))) * safeEdgeMul;
+        float baseEdge = Math.min(Math.min(width, height) * REFRACTION_RATIO * safeEdgeMul, maxEdge);
         float clampedR = Math.min(cornerRadius, Math.min(width, height) * 0.5f);
+        float safeRefMul = Math.max(0f, Math.min(2.2f, refractionMul));
+        float safeDisp = DISPERSION * Math.max(0f, Math.min(2.8f, dispersionMul));
+        float safeRim = Math.max(0f, Math.min(2.2f, rimMul));
+        float safeSat = Math.max(0.5f, Math.min(2.0f, saturationVal));
 
         shader.setFloatUniform("origin", (float) pad, (float) pad);
         shader.setFloatUniform("size", width, height);
         shader.setFloatUniform("radii", clampedR, clampedR, clampedR, clampedR);
-        shader.setFloatUniform("refraction", baseEdge * (isCollapsed ? 1.15f : 1.10f));
+        shader.setFloatUniform("refraction", baseEdge * safeRefMul);
         shader.setFloatUniform("edge", Math.max(1f, baseEdge));
-        shader.setFloatUniform("dispersion", DISPERSION);
-        shader.setFloatUniform("rim", 1.20f);
+        shader.setFloatUniform("dispersion", safeDisp);
+        shader.setFloatUniform("rim", safeRim);
         shader.setFloatUniform("rimWidth", Math.max(1.2f, RIM_WIDTH * density * (isCollapsed ? 0.55f : 0.72f)));
-        shader.setFloatUniform("reflection", 1.10f);
-        shader.setFloatUniform("shadow", 0.90f);
-        shader.setFloatUniform("saturation", SATURATION);
+        shader.setFloatUniform("reflection", safeRim * 0.92f);
+        shader.setFloatUniform("shadow", Math.min(1.25f, 0.75f * safeRim));
+        shader.setFloatUniform("saturation", safeSat);
         shader.setFloatUniform("lightDir", lightX, lightY);
         shader.setFloatUniform(
                 "dim",

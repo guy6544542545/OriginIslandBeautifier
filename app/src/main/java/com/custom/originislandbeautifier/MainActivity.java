@@ -258,9 +258,19 @@ public class MainActivity extends Activity {
     }
 
     private void buildTabLightAndBeat(LinearLayout page) {
+        LinearLayout secGlass = addSectionCard(page, "Жидкое стекло (Liquid Glass)", "◈", 0xFF38BDF8);
+        addSwitchRow(secGlass, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Реальное преломление фона iOS 26 с живой кромкой (нажмите на число для сброса)");
+        addSwitchRow(secGlass, PrefsConfig.KEY_LG_DARK_TONE, "Тёмное дымчатое стекло", "Затемнённая подложка вместо светлого кристалла");
+        addSliderRow(secGlass, PrefsConfig.KEY_LG_BLUR, "Размытие фона", 0, 30, 8, " dp");
+        addSliderRow(secGlass, PrefsConfig.KEY_LG_REFRACTION, "Преломление краёв", 0, 200, 115, "%");
+        addSliderRow(secGlass, PrefsConfig.KEY_LG_EDGE_WIDTH, "Ширина линзы", 40, 200, 100, "%");
+        addSliderRow(secGlass, PrefsConfig.KEY_LG_DISPERSION, "Радужная дисперсия (RGB)", 0, 250, 100, "%");
+        addSliderRow(secGlass, PrefsConfig.KEY_LG_RIM, "Блик и кромка", 0, 200, 120, "%");
+        addSliderRow(secGlass, PrefsConfig.KEY_LG_TINT_ALPHA, "Плотность тонировки", 0, 60, 14, "%");
+        addSliderRow(secGlass, PrefsConfig.KEY_LG_SATURATION, "Насыщенность через стекло", 80, 180, 118, "%");
+
         LinearLayout secGlow = addSectionCard(page, "Свечение и рамка", "✦", 0xFF60A5FA);
-        addSwitchRow(secGlow, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Полупрозрачная линза iOS 26 с живым преломлением и стеклянной кромкой");
-        addSwitchRow(secGlow, PrefsConfig.KEY_GLOW_ENABLED, "Внешнее свечение в цвет обложки", "Мягкий ореол снаружи без засвета фона");
+        addSwitchRow(secGlow, PrefsConfig.KEY_GLOW_ENABLED, "Внешнее свечение в цвет обложки", "Мягкий двухцветный ореол без обрезки по краям");
         addSliderRow(secGlow, PrefsConfig.KEY_GLOW_INTENSITY, "Яркость эффектов", 20, 100, 70, "%");
         addSwitchRow(secGlow, PrefsConfig.KEY_GLASS_RIM, "Стеклянная обводка", "Тонкий градиентный блик по контуру");
         addSwitchRow(secGlow, PrefsConfig.KEY_COMPACT_SHADOW, "Объёмная тень под островком", null);

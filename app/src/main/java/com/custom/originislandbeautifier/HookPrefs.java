@@ -76,6 +76,14 @@ public final class HookPrefs {
     public static volatile boolean chargeWattIsland = false;
     public static volatile boolean mixMeshGradient = false;
     public static volatile boolean liquidGlass = false;
+    public static volatile int lgBlur = 8;
+    public static volatile int lgRefraction = 115;
+    public static volatile int lgEdgeWidth = 100;
+    public static volatile int lgDispersion = 100;
+    public static volatile int lgRim = 120;
+    public static volatile int lgTintAlpha = 14;
+    public static volatile int lgSaturation = 118;
+    public static volatile boolean lgDarkTone = false;
 
     private static volatile boolean receiverRegistered = false;
     private static volatile long lastFetchMs = 0L;
@@ -207,6 +215,14 @@ public final class HookPrefs {
                 chargeWattIsland = b.getBoolean(PrefsConfig.KEY_CHARGE_WATT_ISLAND, false);
                 mixMeshGradient = b.getBoolean(PrefsConfig.KEY_MIX_MESH_GRADIENT, false);
                 liquidGlass = b.getBoolean(PrefsConfig.KEY_LIQUID_GLASS, false);
+                lgBlur = b.getInt(PrefsConfig.KEY_LG_BLUR, 8);
+                lgRefraction = b.getInt(PrefsConfig.KEY_LG_REFRACTION, 115);
+                lgEdgeWidth = b.getInt(PrefsConfig.KEY_LG_EDGE_WIDTH, 100);
+                lgDispersion = b.getInt(PrefsConfig.KEY_LG_DISPERSION, 100);
+                lgRim = b.getInt(PrefsConfig.KEY_LG_RIM, 120);
+                lgTintAlpha = b.getInt(PrefsConfig.KEY_LG_TINT_ALPHA, 14);
+                lgSaturation = b.getInt(PrefsConfig.KEY_LG_SATURATION, 118);
+                lgDarkTone = b.getBoolean(PrefsConfig.KEY_LG_DARK_TONE, false);
             }
         } catch (Throwable ignored) {}
     }
