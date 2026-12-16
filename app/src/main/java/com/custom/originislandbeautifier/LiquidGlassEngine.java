@@ -153,11 +153,11 @@ public final class LiquidGlassEngine {
           + "    float rimBand = smoothstep(-rimWidth, 0.0, sd);\n"
           + "    float spec = pow(abs(dot(rawGrad, lightDir)), 1.35);\n"
           + "    float rimLit = rim * rimBand * (0.14 + 0.58 * spec);\n"
-          + "    float rimAura = rimBand * (wave * 0.95 + auraFill * 0.45 + holdSpot * 0.55);\n"
-          + "    half3 bodyAura = auraTint * half(wave * 0.36 + auraFill * 0.26 + holdSpot * 0.34);\n"
-          + "    half3 edgeAura = mix(auraTint, half3(1.0), half(0.45)) * half(rimAura);\n"
+          + "    float rimAura = rimBand * (wave * 1.45 + auraFill * 0.65 + holdSpot * 0.85);\n"
+          + "    half3 bodyAura = auraTint * half(wave * 0.52 + auraFill * 0.34 + holdSpot * 0.44);\n"
+          + "    half3 edgeAura = mix(auraTint, half3(1.0), half(0.42)) * half(rimAura);\n"
           + "    color.rgb = clamp(color.rgb + half3(rimLit) + bodyAura + edgeAura, 0.0, 1.0);\n"
-          + "    color.a = clamp(max(color.a, half(rimLit + rimAura * 0.8 + wave * 0.25 + holdSpot * 0.25)), 0.0, 1.0);\n"
+          + "    color.a = clamp(max(color.a, half(rimLit + rimAura * 0.85 + wave * 0.35 + holdSpot * 0.35)), 0.0, 1.0);\n"
           + "    return color;\n"
           + "}\n";
 

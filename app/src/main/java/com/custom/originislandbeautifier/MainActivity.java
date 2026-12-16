@@ -583,7 +583,7 @@ public class MainActivity extends Activity {
         row.addView(textCol, tlp);
 
         final Switch sw = new Switch(this);
-        sw.setChecked(sp.getBoolean(key, false));
+        sw.setChecked(sp.getBoolean(key, PrefsConfig.KEY_LG_AURA_GLOW.equals(key)));
         int[][] states = new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}};
         sw.setThumbTintList(new ColorStateList(states, new int[]{cOnAccent, cTextSecondary}));
         sw.setTrackTintList(new ColorStateList(states, new int[]{cAccent, cSurfaceHigh}));

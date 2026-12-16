@@ -85,7 +85,7 @@ public final class HookPrefs {
     public static volatile int lgSaturation = 122;
     public static volatile boolean lgDarkTone = false;
     public static volatile boolean lgPhysics = false;
-    public static volatile boolean lgAuraGlow = false;
+    public static volatile boolean lgAuraGlow = true;
 
     private static volatile boolean receiverRegistered = false;
     private static volatile long lastFetchMs = 0L;
@@ -226,7 +226,7 @@ public final class HookPrefs {
                 lgSaturation = b.getInt(PrefsConfig.KEY_LG_SATURATION, 122);
                 lgDarkTone = b.getBoolean(PrefsConfig.KEY_LG_DARK_TONE, false);
                 lgPhysics = b.getBoolean(PrefsConfig.KEY_LG_PHYSICS, false);
-                lgAuraGlow = b.getBoolean(PrefsConfig.KEY_LG_AURA_GLOW, false);
+                lgAuraGlow = b.getBoolean(PrefsConfig.KEY_LG_AURA_GLOW, true);
             }
         } catch (Throwable ignored) {}
     }

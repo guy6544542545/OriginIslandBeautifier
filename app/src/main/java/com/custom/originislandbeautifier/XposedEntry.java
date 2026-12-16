@@ -251,6 +251,48 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static volatile float lgTouchDy = 0f;
     private static volatile long lgAuraStartMs = 0L;
     private static volatile long lgTouchLastEvMs = 0L;
+    private static volatile long lgLastTouchEventTime = -1L;
+    private static volatile int lgLastTouchAction = -1;
+    private static final int[] lgTouchLoc = new int[2];
+
+    private static void handleIslandTouch(View container, android.view.MotionEvent ev) {
+        if (container == null || ev == null) return;
+        if (!HookPrefs.lgPhysics && !HookPrefs.lgAuraGlow) return;
+        int act = ev.getActionMasked();
+        long evTime = ev.getEventTime();
+        if (evTime == lgLastTouchEventTime && act == lgLastTouchAction) return;
+        lgLastTouchEventTime = evTime;
+        lgLastTouchAction = act;
+        long evNow = SystemClock.uptimeMillis();
+        container.getLocationOnScreen(lgTouchLoc);
+        float lx = ev.getRawX() - lgTouchLoc[0];
+        float ly = ev.getRawY() - lgTouchLoc[1];
+        if (act == android.view.MotionEvent.ACTION_DOWN) {
+            lgTouchActive = true;
+            lgTouchLastEvMs = evNow;
+            lgAuraStartMs = evNow;
+            lgTouchDownX = ev.getRawX();
+            lgTouchDownY = ev.getRawY();
+            lgTouchLocalX = lx;
+            lgTouchLocalY = ly;
+            lgTouchDx = 0f;
+            lgTouchDy = 0f;
+            container.postInvalidateOnAnimation();
+        } else if (act == android.view.MotionEvent.ACTION_MOVE && lgTouchActive) {
+            lgTouchLastEvMs = evNow;
+            lgTouchLocalX = lx;
+            lgTouchLocalY = ly;
+            lgTouchDx = ev.getRawX() - lgTouchDownX;
+            lgTouchDy = ev.getRawY() - lgTouchDownY;
+            container.postInvalidateOnAnimation();
+        } else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
+            lgTouchActive = false;
+            lgTouchLastEvMs = evNow;
+            lgTouchDx = 0f;
+            lgTouchDy = 0f;
+            container.postInvalidateOnAnimation();
+        }
+    }
 
     private static int liftAuraColor(int col) {
         float[] hsv = new float[3];
@@ -295,45 +337,19 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     } catch (Throwable ignored) {}
                 }
             });
-            XposedHelpers.findAndHookMethod(View.class, "dispatchTouchEvent", android.view.MotionEvent.class, new XC_MethodHook() {
+            XC_MethodHook touchHook = new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
                     try {
-                        if (!HookPrefs.lgPhysics && !HookPrefs.lgAuraGlow) return;
                         java.lang.ref.WeakReference<View> ref = activeIslandContainerRef;
-                        if (ref == null || param.thisObject != ref.get()) return;
-                        android.view.MotionEvent ev = (android.view.MotionEvent) param.args[0];
-                        if (ev == null) return;
-                        int act = ev.getActionMasked();
-                        long evNow = SystemClock.uptimeMillis();
-                        if (act == android.view.MotionEvent.ACTION_DOWN) {
-                            lgTouchActive = true;
-                            lgTouchLastEvMs = evNow;
-                            lgAuraStartMs = evNow;
-                            lgTouchDownX = ev.getRawX();
-                            lgTouchDownY = ev.getRawY();
-                            lgTouchLocalX = ev.getX();
-                            lgTouchLocalY = ev.getY();
-                            lgTouchDx = 0f;
-                            lgTouchDy = 0f;
-                            ((View) param.thisObject).postInvalidateOnAnimation();
-                        } else if (act == android.view.MotionEvent.ACTION_MOVE && lgTouchActive) {
-                            lgTouchLastEvMs = evNow;
-                            lgTouchLocalX = ev.getX();
-                            lgTouchLocalY = ev.getY();
-                            lgTouchDx = ev.getRawX() - lgTouchDownX;
-                            lgTouchDy = ev.getRawY() - lgTouchDownY;
-                            ((View) param.thisObject).postInvalidateOnAnimation();
-                        } else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
-                            lgTouchActive = false;
-                            lgTouchLastEvMs = evNow;
-                            lgTouchDx = 0f;
-                            lgTouchDy = 0f;
-                            ((View) param.thisObject).postInvalidateOnAnimation();
-                        }
+                        View c = ref != null ? ref.get() : null;
+                        if (c == null || param.thisObject != c) return;
+                        handleIslandTouch(c, (android.view.MotionEvent) param.args[0]);
                     } catch (Throwable ignored) {}
                 }
-            });
+            };
+            XposedHelpers.findAndHookMethod(ViewGroup.class, "dispatchTouchEvent", android.view.MotionEvent.class, touchHook);
+            XposedHelpers.findAndHookMethod(View.class, "dispatchTouchEvent", android.view.MotionEvent.class, touchHook);
         } catch (Throwable t) {
             viewGroupDispatchHooked = false;
             XposedBridge.log(TAG + "dispatchDraw hook: " + t);
@@ -2642,15 +2658,15 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             float maxR = Math.max(rect.width(), rect.height()) * (0.55f + 0.72f * auraProgress);
                             float ax = Math.max(rect.left, Math.min(rect.right, lgTouchLocalX));
                             float ay = Math.max(rect.top, Math.min(rect.bottom, lgTouchLocalY));
-                            int cCore = ColorUtils.withAlpha(0xFFFFFFFF, Math.round(165f * auraEnv));
-                            int cMid = ColorUtils.withAlpha(auraCol1, Math.round(175f * auraEnv));
-                            int cFar = ColorUtils.withAlpha(auraCol2, Math.round(110f * auraEnv));
+                            int cCore = ColorUtils.withAlpha(0xFFFFFFFF, Math.round(215f * auraEnv));
+                            int cMid = ColorUtils.withAlpha(auraCol1, Math.round(225f * auraEnv));
+                            int cFar = ColorUtils.withAlpha(auraCol2, Math.round(150f * auraEnv));
                             glowPaint.setShader(new RadialGradient(
                                     ax, ay, Math.max(24f, maxR),
                                     new int[]{cCore, cMid, cFar, 0x00000000},
                                     new float[]{0f, 0.38f, 0.76f, 1f},
                                     Shader.TileMode.CLAMP));
-                            glowPaint.setStrokeWidth((isCollapsed ? 4.8f : 6.5f) * density);
+                            glowPaint.setStrokeWidth((isCollapsed ? 6.2f : 8.5f) * density);
                             glowPaint.setMaskFilter(getCachedBlur(blurCache, outerBlur, false));
                             canvas.drawPath(boundsPath, glowPaint);
                             glowPaint.setMaskFilter(null);
@@ -3260,6 +3276,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         if (!(containerObj instanceof View)) return;
 
                         View container = (View) containerObj;
+                        handleIslandTouch(container, ev);
                         Context ctx = container.getContext();
                         if (!isMusicBean(ctx, bean)) return;
 

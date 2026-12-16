@@ -160,7 +160,7 @@ public final class PrefsConfig {
         b.putBoolean(KEY_LG_DARK_TONE, sp.getBoolean(KEY_LG_DARK_TONE, false));
         b.putInt(KEY_LG_PRESET, sp.getInt(KEY_LG_PRESET, 0));
         b.putBoolean(KEY_LG_PHYSICS, sp.getBoolean(KEY_LG_PHYSICS, false));
-        b.putBoolean(KEY_LG_AURA_GLOW, sp.getBoolean(KEY_LG_AURA_GLOW, false));
+        b.putBoolean(KEY_LG_AURA_GLOW, sp.getBoolean(KEY_LG_AURA_GLOW, true));
         return b;
     }
 }
