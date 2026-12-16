@@ -2405,9 +2405,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 if (!(recv instanceof View)) return;
                                 Object tracked = lastIslandContainerRef[0] != null ? lastIslandContainerRef[0].get() : null;
                                 if (recv != tracked && !recv.getClass().getSimpleName().contains("DynamicCapsuleContainer")) return;
-                                // args[0]=blurRadius (Vivo native range ~0.04..0.28), args[1]=saturation, args[2]=maskColor1, args[3]=maskOpacity1 (>=0.12 so ROM keeps blur ON)
-                                float blurR = HookPrefs.lgBlur <= 0 ? 0f : Math.max(0.04f, (HookPrefs.lgBlur / 30f) * 0.28f);
-                                float sat = Math.max(0.8f, Math.min(1.65f, HookPrefs.lgSaturation / 100f));
+                                // args[0]=blurRadius: Vivo SurfaceFlinger downsamples backdrop before blurring; values <0.35 expose blocky macro-pixels.
+                                // Smooth native dock/widget range is 0.38..1.45 (where 1.0 ~= 16px Gaussian equivalent).
+                                float blurR = 0.38f + (Math.max(0, Math.min(30, HookPrefs.lgBlur)) / 30f) * 1.07f;
+                                float sat = 0.0f;
                                 // Never paint opaque milky white (0xFFFFFFFF): dark obsidian for dark mode, ultra-clear neutral dark at 0.12f floor for crystal mode
                                 int maskCol = HookPrefs.lgDarkTone ? 0xFF07090E : 0xFF0E121B;
                                 float maskOp = HookPrefs.lgDarkTone
