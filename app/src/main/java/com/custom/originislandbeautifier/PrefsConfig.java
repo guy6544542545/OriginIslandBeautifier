@@ -82,6 +82,7 @@ public final class PrefsConfig {
     public static final String KEY_LG_DARK_TONE = "lg_dark_tone";
     public static final String KEY_LG_PRESET = "lg_preset";
     public static final String KEY_LG_PHYSICS = "lg_physics";
+    public static final String KEY_LG_AURA_GLOW = "lg_aura_glow";
 
     public static Bundle toBundle(SharedPreferences sp) {
         Bundle b = new Bundle();
@@ -149,16 +150,17 @@ public final class PrefsConfig {
         b.putBoolean(KEY_CHARGE_WATT_ISLAND, sp.getBoolean(KEY_CHARGE_WATT_ISLAND, false));
         b.putBoolean(KEY_MIX_MESH_GRADIENT, sp.getBoolean(KEY_MIX_MESH_GRADIENT, false));
         b.putBoolean(KEY_LIQUID_GLASS, sp.getBoolean(KEY_LIQUID_GLASS, false));
-        b.putInt(KEY_LG_BLUR, sp.getInt(KEY_LG_BLUR, 8));
-        b.putInt(KEY_LG_REFRACTION, sp.getInt(KEY_LG_REFRACTION, 115));
-        b.putInt(KEY_LG_EDGE_WIDTH, sp.getInt(KEY_LG_EDGE_WIDTH, 100));
-        b.putInt(KEY_LG_DISPERSION, sp.getInt(KEY_LG_DISPERSION, 100));
-        b.putInt(KEY_LG_RIM, sp.getInt(KEY_LG_RIM, 120));
-        b.putInt(KEY_LG_TINT_ALPHA, sp.getInt(KEY_LG_TINT_ALPHA, 14));
-        b.putInt(KEY_LG_SATURATION, sp.getInt(KEY_LG_SATURATION, 118));
+        b.putInt(KEY_LG_BLUR, sp.getInt(KEY_LG_BLUR, 3));
+        b.putInt(KEY_LG_REFRACTION, sp.getInt(KEY_LG_REFRACTION, 135));
+        b.putInt(KEY_LG_EDGE_WIDTH, sp.getInt(KEY_LG_EDGE_WIDTH, 115));
+        b.putInt(KEY_LG_DISPERSION, sp.getInt(KEY_LG_DISPERSION, 85));
+        b.putInt(KEY_LG_RIM, sp.getInt(KEY_LG_RIM, 115));
+        b.putInt(KEY_LG_TINT_ALPHA, sp.getInt(KEY_LG_TINT_ALPHA, 8));
+        b.putInt(KEY_LG_SATURATION, sp.getInt(KEY_LG_SATURATION, 122));
         b.putBoolean(KEY_LG_DARK_TONE, sp.getBoolean(KEY_LG_DARK_TONE, false));
         b.putInt(KEY_LG_PRESET, sp.getInt(KEY_LG_PRESET, 0));
         b.putBoolean(KEY_LG_PHYSICS, sp.getBoolean(KEY_LG_PHYSICS, false));
+        b.putBoolean(KEY_LG_AURA_GLOW, sp.getBoolean(KEY_LG_AURA_GLOW, false));
         return b;
     }
 }

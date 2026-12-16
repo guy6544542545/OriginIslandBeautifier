@@ -48,8 +48,8 @@ public final class LiquidGlassEngine {
     private static final long CAPTURE_INTERVAL_MS = 28L;
     private static final long CAPTURE_TIMEOUT_MS = 1000L;
 
-    // Exact iOS 26 optical lens shader adapted from Kyant0/AndroidLiquidGlass (Apache-2.0):
-    // spherical circleMap refraction + 7-band corner spectral dispersion + crisp dual-45° specular rim + interactive touch glow.
+    // Exact iOS 26 optical lens shader adapted from Kyant0/AndroidLiquidGlass (Apache-2.0)
+    // + OriginOS 7 atmospheric touch aura wave (caustic wavefront, rim light-catch, refraction ripple).
     private static final String SHADER_SOURCE =
             "uniform shader image;\n"
           + "uniform float2 origin;\n"
@@ -64,7 +64,11 @@ public final class LiquidGlassEngine {
           + "uniform float4 dim;\n"
           + "uniform float2 lightDir;\n"
           + "uniform float2 touchPos;\n"
-          + "uniform float touchGlow;\n"
+          + "uniform float auraProgress;\n"
+          + "uniform float auraAlpha;\n"
+          + "uniform float auraHold;\n"
+          + "uniform float4 auraCol1;\n"
+          + "uniform float4 auraCol2;\n"
           + "float sdRoundedRect(float2 p, float2 halfSize, float r) {\n"
           + "    float2 q = abs(p) - (halfSize - float2(r));\n"
           + "    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
@@ -90,12 +94,34 @@ public final class LiquidGlassEngine {
           + "    float sd = sdRoundedRect(centered, halfSize, r);\n"
           + "    float gradRadius = min(r * 1.5, min(halfSize.x, halfSize.y));\n"
           + "    float2 rawGrad = gradSdRoundedRect(centered, halfSize, gradRadius);\n"
+          + "    float wave = 0.0;\n"
+          + "    float auraFill = 0.0;\n"
+          + "    float holdSpot = 0.0;\n"
+          + "    half3 auraTint = half3(1.0);\n"
+          + "    if (auraAlpha > 0.004 || auraHold > 0.004) {\n"
+          + "        float2 relT = (coord - origin) - touchPos;\n"
+          + "        float tDist = length(relT);\n"
+          + "        float maxR = max(length(size) * 0.95, 42.0);\n"
+          + "        float minD = max(min(size.x, size.y), 24.0);\n"
+          + "        float waveR = mix(minD * 0.16, maxR * 1.12, auraProgress);\n"
+          + "        float bandW = max(24.0, maxR * 0.22);\n"
+          + "        float ringU = (tDist - waveR) / bandW;\n"
+          + "        wave = exp(-ringU * ringU * 2.2) * auraAlpha;\n"
+          + "        auraFill = smoothstep(waveR + bandW * 0.85, max(0.0, waveR * 0.12), tDist) * auraAlpha * (1.0 - auraProgress * 0.68) * 0.42;\n"
+          + "        float holdR = max(minD * 1.05, 36.0);\n"
+          + "        float hU = tDist / holdR;\n"
+          + "        holdSpot = exp(-hU * hU) * auraHold;\n"
+          + "        float ang = atan(relT.y, relT.x + 0.0001);\n"
+          + "        float cMix = 0.5 + 0.5 * sin(ang * 1.5 + auraProgress * 3.14159);\n"
+          + "        half3 baseAura = mix(half3(auraCol1.rgb), half3(auraCol2.rgb), half(cMix));\n"
+          + "        auraTint = mix(baseAura, half3(1.0, 0.99, 1.0), half(clamp(wave * 0.52 + holdSpot * 0.42, 0.0, 0.72)));\n"
+          + "    }\n"
           + "    half4 color;\n"
           + "    if (-sd >= refractionHeight || refractionHeight < 0.5 || abs(refractionAmount) < 0.5) {\n"
           + "        color = image.eval(coord);\n"
           + "    } else {\n"
           + "        float sdc = min(sd, 0.0);\n"
-          + "        float d = circleMap(1.0 - (-sdc) / refractionHeight) * (-refractionAmount);\n"
+          + "        float d = circleMap(1.0 - (-sdc) / refractionHeight) * (-refractionAmount) * (1.0 + wave * 0.28 + holdSpot * 0.12);\n"
           + "        float2 centerDir = centered / max(length(centered), 0.0001);\n"
           + "        float2 grad = normalize(rawGrad + centerDir);\n"
           + "        float2 refracted = coord + d * grad;\n"
@@ -127,14 +153,11 @@ public final class LiquidGlassEngine {
           + "    float rimBand = smoothstep(-rimWidth, 0.0, sd);\n"
           + "    float spec = pow(abs(dot(rawGrad, lightDir)), 1.35);\n"
           + "    float rimLit = rim * rimBand * (0.14 + 0.58 * spec);\n"
-          + "    float tLit = 0.0;\n"
-          + "    if (touchGlow > 0.005) {\n"
-          + "        float tRad = max(min(size.x, size.y) * 1.45, 24.0);\n"
-          + "        float tDist = distance(coord - origin, touchPos);\n"
-          + "        tLit = touchGlow * (0.06 + 0.20 * smoothstep(tRad, tRad * 0.25, tDist));\n"
-          + "    }\n"
-          + "    color.rgb = clamp(color.rgb + half3(rimLit + tLit), 0.0, 1.0);\n"
-          + "    color.a = clamp(max(color.a, half(rimLit + tLit)), 0.0, 1.0);\n"
+          + "    float rimAura = rimBand * (wave * 0.95 + auraFill * 0.45 + holdSpot * 0.55);\n"
+          + "    half3 bodyAura = auraTint * half(wave * 0.36 + auraFill * 0.26 + holdSpot * 0.34);\n"
+          + "    half3 edgeAura = mix(auraTint, half3(1.0), half(0.45)) * half(rimAura);\n"
+          + "    color.rgb = clamp(color.rgb + half3(rimLit) + bodyAura + edgeAura, 0.0, 1.0);\n"
+          + "    color.a = clamp(max(color.a, half(rimLit + rimAura * 0.8 + wave * 0.25 + holdSpot * 0.25)), 0.0, 1.0);\n"
           + "    return color;\n"
           + "}\n";
 
@@ -179,12 +202,20 @@ public final class LiquidGlassEngine {
     private volatile float lightY = 0.707f;
     private volatile float touchLocalX = 0f;
     private volatile float touchLocalY = 0f;
-    private volatile float touchGlowAmt = 0f;
+    private volatile float auraProgressVal = 0f;
+    private volatile float auraAlphaVal = 0f;
+    private volatile float auraHoldVal = 0f;
+    private volatile int auraColor1 = 0xFF7DD3FC;
+    private volatile int auraColor2 = 0xFFC4B5FD;
 
-    public void setTouchHighlight(float localX, float localY, float glow) {
+    public void setTouchAura(float localX, float localY, float progress, float alpha, float hold, int col1, int col2) {
         touchLocalX = localX;
         touchLocalY = localY;
-        touchGlowAmt = Math.max(0f, Math.min(1f, glow));
+        auraProgressVal = Math.max(0f, Math.min(1.25f, progress));
+        auraAlphaVal = Math.max(0f, Math.min(1f, alpha));
+        auraHoldVal = Math.max(0f, Math.min(1f, hold));
+        auraColor1 = col1;
+        auraColor2 = col2;
     }
     private boolean sensorRegistered = false;
 
@@ -281,16 +312,25 @@ public final class LiquidGlassEngine {
                 return;
             }
         }
-        if (now - lastCaptureReqMs < CAPTURE_INTERVAL_MS) return;
-
         container.getLocationOnScreen(viewScreenLoc);
+        Frame curFrame = latestFrame;
+        boolean outsideFrame = (curFrame == null || curFrame.screenRect == null
+                || (viewScreenLoc[0] + pillRect.left) < curFrame.screenRect.left + 6
+                || (viewScreenLoc[0] + pillRect.right) > curFrame.screenRect.right - 6
+                || (viewScreenLoc[1] + pillRect.top) < curFrame.screenRect.top + 6
+                || (viewScreenLoc[1] + pillRect.bottom) > curFrame.screenRect.bottom - 6);
+        if (!outsideFrame && (now - lastCaptureReqMs < CAPTURE_INTERVAL_MS)) return;
+
         android.util.DisplayMetrics dm = container.getResources().getDisplayMetrics();
         int maxW = Math.max(1, dm.widthPixels);
         int maxH = Math.max(1, dm.heightPixels);
-        final int left = Math.max(0, Math.min(maxW - 2, Math.round(viewScreenLoc[0] + pillRect.left) - CAPTURE_MARGIN_PX));
-        final int top = Math.max(0, Math.min(maxH - 2, Math.round(viewScreenLoc[1] + pillRect.top) - CAPTURE_MARGIN_PX));
-        final int right = Math.max(left + 2, Math.min(maxW, Math.round(viewScreenLoc[0] + pillRect.right) + CAPTURE_MARGIN_PX));
-        final int bottom = Math.max(top + 2, Math.min(maxH, Math.round(viewScreenLoc[1] + pillRect.bottom) + CAPTURE_MARGIN_PX));
+        // Pre-capture full upper island zone so rapid expand & secondary capsules never smear on frame 0
+        final int left = 0;
+        final int top = 0;
+        final int right = maxW;
+        int minExpandBottom = Math.min(maxH, Math.round(maxH * 0.38f));
+        int reqBottom = Math.round(viewScreenLoc[1] + pillRect.bottom) + 240;
+        final int bottom = Math.max(top + 2, Math.min(maxH, Math.max(minExpandBottom, reqBottom)));
         if (right <= left || bottom <= top) return;
 
         final Rect crop = new Rect(left, top, right, bottom);
@@ -504,7 +544,17 @@ public final class LiquidGlassEngine {
         activeShader.setFloatUniform("saturation", safeSat);
         activeShader.setFloatUniform("lightDir", lightX, lightY);
         activeShader.setFloatUniform("touchPos", touchLocalX, touchLocalY);
-        activeShader.setFloatUniform("touchGlow", triggerCapture ? touchGlowAmt : 0f);
+        activeShader.setFloatUniform("auraProgress", auraProgressVal);
+        activeShader.setFloatUniform("auraAlpha", auraAlphaVal);
+        activeShader.setFloatUniform("auraHold", auraHoldVal);
+        activeShader.setFloatUniform("auraCol1",
+                Color.red(auraColor1) / 255f,
+                Color.green(auraColor1) / 255f,
+                Color.blue(auraColor1) / 255f, 1f);
+        activeShader.setFloatUniform("auraCol2",
+                Color.red(auraColor2) / 255f,
+                Color.green(auraColor2) / 255f,
+                Color.blue(auraColor2) / 255f, 1f);
         activeShader.setFloatUniform(
                 "dim",
                 Color.red(tintColor) / 255f,

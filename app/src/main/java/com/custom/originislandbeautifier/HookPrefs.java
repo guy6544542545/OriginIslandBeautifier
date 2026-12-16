@@ -76,15 +76,16 @@ public final class HookPrefs {
     public static volatile boolean chargeWattIsland = false;
     public static volatile boolean mixMeshGradient = false;
     public static volatile boolean liquidGlass = false;
-    public static volatile int lgBlur = 8;
-    public static volatile int lgRefraction = 115;
-    public static volatile int lgEdgeWidth = 100;
-    public static volatile int lgDispersion = 100;
-    public static volatile int lgRim = 120;
-    public static volatile int lgTintAlpha = 14;
-    public static volatile int lgSaturation = 118;
+    public static volatile int lgBlur = 3;
+    public static volatile int lgRefraction = 135;
+    public static volatile int lgEdgeWidth = 115;
+    public static volatile int lgDispersion = 85;
+    public static volatile int lgRim = 115;
+    public static volatile int lgTintAlpha = 8;
+    public static volatile int lgSaturation = 122;
     public static volatile boolean lgDarkTone = false;
     public static volatile boolean lgPhysics = false;
+    public static volatile boolean lgAuraGlow = false;
 
     private static volatile boolean receiverRegistered = false;
     private static volatile long lastFetchMs = 0L;
@@ -216,15 +217,16 @@ public final class HookPrefs {
                 chargeWattIsland = b.getBoolean(PrefsConfig.KEY_CHARGE_WATT_ISLAND, false);
                 mixMeshGradient = b.getBoolean(PrefsConfig.KEY_MIX_MESH_GRADIENT, false);
                 liquidGlass = b.getBoolean(PrefsConfig.KEY_LIQUID_GLASS, false);
-                lgBlur = b.getInt(PrefsConfig.KEY_LG_BLUR, 8);
-                lgRefraction = b.getInt(PrefsConfig.KEY_LG_REFRACTION, 115);
-                lgEdgeWidth = b.getInt(PrefsConfig.KEY_LG_EDGE_WIDTH, 100);
-                lgDispersion = b.getInt(PrefsConfig.KEY_LG_DISPERSION, 100);
-                lgRim = b.getInt(PrefsConfig.KEY_LG_RIM, 120);
-                lgTintAlpha = b.getInt(PrefsConfig.KEY_LG_TINT_ALPHA, 14);
-                lgSaturation = b.getInt(PrefsConfig.KEY_LG_SATURATION, 118);
+                lgBlur = b.getInt(PrefsConfig.KEY_LG_BLUR, 3);
+                lgRefraction = b.getInt(PrefsConfig.KEY_LG_REFRACTION, 135);
+                lgEdgeWidth = b.getInt(PrefsConfig.KEY_LG_EDGE_WIDTH, 115);
+                lgDispersion = b.getInt(PrefsConfig.KEY_LG_DISPERSION, 85);
+                lgRim = b.getInt(PrefsConfig.KEY_LG_RIM, 115);
+                lgTintAlpha = b.getInt(PrefsConfig.KEY_LG_TINT_ALPHA, 8);
+                lgSaturation = b.getInt(PrefsConfig.KEY_LG_SATURATION, 122);
                 lgDarkTone = b.getBoolean(PrefsConfig.KEY_LG_DARK_TONE, false);
                 lgPhysics = b.getBoolean(PrefsConfig.KEY_LG_PHYSICS, false);
+                lgAuraGlow = b.getBoolean(PrefsConfig.KEY_LG_AURA_GLOW, false);
             }
         } catch (Throwable ignored) {}
     }

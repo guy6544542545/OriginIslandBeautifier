@@ -249,6 +249,16 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static volatile float lgTouchLocalY = 0f;
     private static volatile float lgTouchDx = 0f;
     private static volatile float lgTouchDy = 0f;
+    private static volatile long lgAuraStartMs = 0L;
+    private static volatile long lgTouchLastEvMs = 0L;
+
+    private static int liftAuraColor(int col) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(col, hsv);
+        hsv[1] = Math.max(0.42f, Math.min(0.82f, hsv[1]));
+        hsv[2] = Math.max(0.94f, hsv[2]);
+        return Color.HSVToColor(255, hsv);
+    }
 
     private static void ensureContainerDispatchHook(View container) {
         if (container != null) {
@@ -289,14 +299,17 @@ public class XposedEntry implements IXposedHookLoadPackage {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
                     try {
-                        if (!HookPrefs.lgPhysics) return;
+                        if (!HookPrefs.lgPhysics && !HookPrefs.lgAuraGlow) return;
                         java.lang.ref.WeakReference<View> ref = activeIslandContainerRef;
                         if (ref == null || param.thisObject != ref.get()) return;
                         android.view.MotionEvent ev = (android.view.MotionEvent) param.args[0];
                         if (ev == null) return;
                         int act = ev.getActionMasked();
+                        long evNow = SystemClock.uptimeMillis();
                         if (act == android.view.MotionEvent.ACTION_DOWN) {
                             lgTouchActive = true;
+                            lgTouchLastEvMs = evNow;
+                            lgAuraStartMs = evNow;
                             lgTouchDownX = ev.getRawX();
                             lgTouchDownY = ev.getRawY();
                             lgTouchLocalX = ev.getX();
@@ -305,6 +318,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             lgTouchDy = 0f;
                             ((View) param.thisObject).postInvalidateOnAnimation();
                         } else if (act == android.view.MotionEvent.ACTION_MOVE && lgTouchActive) {
+                            lgTouchLastEvMs = evNow;
                             lgTouchLocalX = ev.getX();
                             lgTouchLocalY = ev.getY();
                             lgTouchDx = ev.getRawX() - lgTouchDownX;
@@ -312,6 +326,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             ((View) param.thisObject).postInvalidateOnAnimation();
                         } else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
                             lgTouchActive = false;
+                            lgTouchLastEvMs = evNow;
                             lgTouchDx = 0f;
                             lgTouchDy = 0f;
                             ((View) param.thisObject).postInvalidateOnAnimation();
@@ -2568,7 +2583,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                         }
 
-                        if (HookPrefs.liquidGlass || HookPrefs.glowEnabled || HookPrefs.beatGlowPulse || HookPrefs.compactShadow || HookPrefs.beatRunner || HookPrefs.rainbowBorder) {
+                        if (HookPrefs.liquidGlass || HookPrefs.lgAuraGlow || HookPrefs.glowEnabled || HookPrefs.beatGlowPulse || HookPrefs.compactShadow || HookPrefs.beatRunner || HookPrefs.rainbowBorder) {
                             if (container instanceof ViewGroup) {
                                 ViewGroup cVg = (ViewGroup) container;
                                 if (cVg.getClipChildren()) cVg.setClipChildren(false);
@@ -2589,6 +2604,72 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             float availTop = Math.max(1f, rect.top - clipB.top);
                             availBot = Math.max(1f, clipB.bottom - rect.bottom);
                             availEdge = Math.min(availTop, availBot);
+                        }
+
+                        // OriginOS 7 Atmospheric Touch Aura state (safety timeout + 720ms organic light wave + hold glow)
+                        if (lgTouchActive && (frameNowMs - lgTouchLastEvMs) > 3500L) {
+                            lgTouchActive = false;
+                        }
+                        float auraProgress = 0f;
+                        float auraAlpha = 0f;
+                        float auraHold = 0f;
+                        int auraCol1 = isMusic ? liftAuraColor(accent) : 0xFF7DD3FC;
+                        int auraCol2 = isMusic ? liftAuraColor(accent2) : 0xFFC4B5FD;
+                        if (HookPrefs.lgAuraGlow) {
+                            long auraAge = (lgAuraStartMs > 0L) ? Math.max(0L, frameNowMs - lgAuraStartMs) : 9999L;
+                            if (auraAge < 740L) {
+                                float linT = auraAge / 740f;
+                                auraProgress = 1f - (float) Math.pow(1f - linT, 2.35);
+                                float attack = Math.min(1f, auraAge / 55f);
+                                float decay = (float) Math.pow(Math.max(0f, 1f - linT), 1.55);
+                                auraAlpha = attack * decay;
+                            }
+                            float holdTarget = lgTouchActive ? 1f : 0f;
+                            physState[4] += (holdTarget - physState[4]) * (lgTouchActive ? 0.28f : 0.16f);
+                            if (Math.abs(holdTarget - physState[4]) < 0.005f) physState[4] = holdTarget;
+                            auraHold = physState[4];
+                            if (viewVisible && (auraAlpha > 0.005f || auraHold > 0.005f)) {
+                                container.postInvalidateOnAnimation();
+                            }
+                        } else {
+                            physState[4] = 0f;
+                        }
+
+                        // Atmospheric outer aura halo around capsule on touch (OriginOS 7 Dynamic Glow)
+                        if (HookPrefs.lgAuraGlow && (auraAlpha > 0.01f || auraHold > 0.01f)) {
+                            float auraEnv = Math.min(1f, auraAlpha * 0.92f + auraHold * 0.65f);
+                            float outerBlur = Math.min(isCollapsed ? 9.5f * density : 14f * density, Math.max(2.5f * density, availEdge * 0.58f));
+                            float maxR = Math.max(rect.width(), rect.height()) * (0.55f + 0.72f * auraProgress);
+                            float ax = Math.max(rect.left, Math.min(rect.right, lgTouchLocalX));
+                            float ay = Math.max(rect.top, Math.min(rect.bottom, lgTouchLocalY));
+                            int cCore = ColorUtils.withAlpha(0xFFFFFFFF, Math.round(165f * auraEnv));
+                            int cMid = ColorUtils.withAlpha(auraCol1, Math.round(175f * auraEnv));
+                            int cFar = ColorUtils.withAlpha(auraCol2, Math.round(110f * auraEnv));
+                            glowPaint.setShader(new RadialGradient(
+                                    ax, ay, Math.max(24f, maxR),
+                                    new int[]{cCore, cMid, cFar, 0x00000000},
+                                    new float[]{0f, 0.38f, 0.76f, 1f},
+                                    Shader.TileMode.CLAMP));
+                            glowPaint.setStrokeWidth((isCollapsed ? 4.8f : 6.5f) * density);
+                            glowPaint.setMaskFilter(getCachedBlur(blurCache, outerBlur, false));
+                            canvas.drawPath(boundsPath, glowPaint);
+                            glowPaint.setMaskFilter(null);
+                            glowPaint.setShader(null);
+                            if (!HookPrefs.liquidGlass) {
+                                // Subtle inner atmospheric light bloom when Liquid Glass is OFF
+                                canvas.save();
+                                canvas.clipPath(boundsPath);
+                                spotPaint.setShader(new RadialGradient(
+                                        ax, ay, Math.max(24f, maxR * 0.95f),
+                                        new int[]{ColorUtils.withAlpha(0xFFFFFFFF, Math.round(75f * auraEnv)),
+                                                ColorUtils.withAlpha(auraCol1, Math.round(65f * auraEnv)),
+                                                0x00000000},
+                                        new float[]{0f, 0.5f, 1f},
+                                        Shader.TileMode.CLAMP));
+                                canvas.drawPath(boundsPath, spotPaint);
+                                spotPaint.setShader(null);
+                                canvas.restore();
+                            }
                         }
 
                         // Real-time Liquid Glass (GlassLayer / Kyant0 AGSL live backdrop refraction + dispersion + rim)
@@ -2615,11 +2696,9 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             int lgTint = HookPrefs.lgDarkTone
                                     ? ((tintAlpha << 24) | 0x0E121A)
                                     : ((tintAlpha << 24) | 0xFFFFFF);
-                            float touchTarget = (HookPrefs.lgPhysics && lgTouchActive) ? 1f : 0f;
-                            physState[4] += (touchTarget - physState[4]) * 0.24f;
-                            if (Math.abs(touchTarget - physState[4]) < 0.005f) physState[4] = touchTarget;
-                            liquidGlassEngine.setTouchHighlight(lgTouchLocalX - rect.left, lgTouchLocalY - rect.top, physState[4]);
-                            if (viewVisible && physState[4] > 0.005f) container.postInvalidateOnAnimation();
+                            liquidGlassEngine.setTouchAura(
+                                    lgTouchLocalX - rect.left, lgTouchLocalY - rect.top,
+                                    auraProgress, auraAlpha, auraHold, auraCol1, auraCol2);
                             float effRefMul = (HookPrefs.lgRefraction / 100f) * lgStretchBoost;
                             boolean drewRealGlass = liquidGlassEngine.draw(
                                     canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
@@ -2679,6 +2758,13 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                         glowPaint.setColor(0x22000000);
                                         canvas.drawPath(subPath, glowPaint);
                                         glowPaint.setMaskFilter(null);
+                                        boolean subTouched = (auraAlpha > 0.005f || auraHold > 0.005f)
+                                                && lgTouchLocalX >= subRect.left - 24f && lgTouchLocalX <= subRect.right + 24f
+                                                && lgTouchLocalY >= subRect.top - 24f && lgTouchLocalY <= subRect.bottom + 24f;
+                                        liquidGlassEngine.setTouchAura(
+                                                lgTouchLocalX - subRect.left, lgTouchLocalY - subRect.top,
+                                                auraProgress, subTouched ? auraAlpha : 0f, subTouched ? auraHold : 0f,
+                                                auraCol1, auraCol2);
                                         boolean drewSub = liquidGlassEngine.draw(
                                                 canvas, container, subPath, subRect, subRad, density, true, lgTint,
                                                 (float) HookPrefs.lgBlur,

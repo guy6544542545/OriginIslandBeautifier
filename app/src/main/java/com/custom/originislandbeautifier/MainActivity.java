@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     private ScrollView mainScroll;
 
     private static final String[] ALL_BOOL_KEYS = new String[]{
-            PrefsConfig.KEY_LIQUID_GLASS, PrefsConfig.KEY_LG_PHYSICS, PrefsConfig.KEY_GLOW_ENABLED, PrefsConfig.KEY_GLASS_RIM, PrefsConfig.KEY_COMPACT_SHADOW,
+            PrefsConfig.KEY_LIQUID_GLASS, PrefsConfig.KEY_LG_AURA_GLOW, PrefsConfig.KEY_LG_PHYSICS, PrefsConfig.KEY_GLOW_ENABLED, PrefsConfig.KEY_GLASS_RIM, PrefsConfig.KEY_COMPACT_SHADOW,
             PrefsConfig.KEY_SPOT_GLOW, PrefsConfig.KEY_BEAT_RUNNER, PrefsConfig.KEY_DUAL_COMET,
             PrefsConfig.KEY_COMET_RHYTHM_MODE, PrefsConfig.KEY_RAINBOW_BORDER, PrefsConfig.KEY_CYBER_SCANLINE,
             PrefsConfig.KEY_CHARGING_GLOW, PrefsConfig.KEY_EXPANDED_TINT, PrefsConfig.KEY_PIXEL_WAVE_EXPANDED,
@@ -295,7 +295,9 @@ public class MainActivity extends Activity {
 
     private void buildTabLightAndBeat(LinearLayout page) {
         LinearLayout secGlass = addSectionCard(page, "Жидкое стекло (Liquid Glass)", "◈", 0xFF38BDF8);
-        addSwitchRow(secGlass, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Объёмная 3D-линза iOS 26 с живым преломлением и бликом");
+        final Switch[] lgSwitchRef = new Switch[1];
+        lgSwitchRef[0] = addSwitchRowRef(secGlass, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Объёмная 3D-линза iOS 26 с живым преломлением и бликом");
+        addSwitchRow(secGlass, PrefsConfig.KEY_LG_AURA_GLOW, "Ауросвечение при нажатии (OS 7)", "Атмосферная световая волна и ореол от точки касания");
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_PHYSICS, "Физика растягивания", "Эластичное сжатие и упругий отскок поверх анимации островка");
         final Switch[] darkToneRef = new Switch[1];
         final Runnable[] syncSliders = new Runnable[7];
@@ -324,6 +326,7 @@ public class MainActivity extends Activity {
                         .putInt(PrefsConfig.KEY_LG_SATURATION, pr[6])
                         .putBoolean(PrefsConfig.KEY_LG_DARK_TONE, pr[7] != 0)
                         .apply();
+                if (lgSwitchRef[0] != null) lgSwitchRef[0].setChecked(true);
                 if (darkToneRef[0] != null) darkToneRef[0].setChecked(pr[7] != 0);
                 for (Runnable r : syncSliders) {
                     if (r != null) r.run();
@@ -333,13 +336,13 @@ public class MainActivity extends Activity {
             }
         });
         darkToneRef[0] = addSwitchRowRef(secGlass, PrefsConfig.KEY_LG_DARK_TONE, "Тёмное дымчатое стекло", "Затемнённая подложка вместо светлого кристалла");
-        syncSliders[0] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_BLUR, "Размытие фона", 0, 30, 8, " dp");
-        syncSliders[1] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_REFRACTION, "Преломление краёв", 0, 200, 115, "%");
-        syncSliders[2] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_EDGE_WIDTH, "Ширина линзы", 40, 200, 100, "%");
-        syncSliders[3] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_DISPERSION, "Радужная дисперсия (RGB)", 0, 250, 100, "%");
-        syncSliders[4] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_RIM, "Блик и кромка", 0, 200, 120, "%");
-        syncSliders[5] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_TINT_ALPHA, "Плотность тонировки", 0, 60, 14, "%");
-        syncSliders[6] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_SATURATION, "Насыщенность через стекло", 80, 180, 118, "%");
+        syncSliders[0] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_BLUR, "Размытие фона", 0, 30, 3, " dp");
+        syncSliders[1] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_REFRACTION, "Преломление краёв", 0, 200, 135, "%");
+        syncSliders[2] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_EDGE_WIDTH, "Ширина линзы", 40, 200, 115, "%");
+        syncSliders[3] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_DISPERSION, "Радужная дисперсия (RGB)", 0, 250, 85, "%");
+        syncSliders[4] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_RIM, "Блик и кромка", 0, 200, 115, "%");
+        syncSliders[5] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_TINT_ALPHA, "Плотность тонировки", 0, 60, 8, "%");
+        syncSliders[6] = addSliderRowSync(secGlass, PrefsConfig.KEY_LG_SATURATION, "Насыщенность через стекло", 80, 180, 122, "%");
 
         LinearLayout secGlow = addSectionCard(page, "Свечение и рамка", "✦", 0xFF60A5FA);
         addSwitchRow(secGlow, PrefsConfig.KEY_GLOW_ENABLED, "Внешнее свечение в цвет обложки", "Мягкий двухцветный ореол без обрезки по краям");
