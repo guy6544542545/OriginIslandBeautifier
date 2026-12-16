@@ -116,6 +116,24 @@ public class MainActivity extends Activity {
         buildTabSystemIslands(tabPages[2]);
         buildTabPlayerAndGestures(tabPages[3]);
 
+        TextView restartUiBtn = new TextView(this);
+        restartUiBtn.setText("↻  Перезапустить SystemUI и островок");
+        restartUiBtn.setTextColor(cAccent);
+        restartUiBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        restartUiBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        restartUiBtn.setGravity(Gravity.CENTER);
+        restartUiBtn.setPadding(dp(20), dp(14), dp(20), dp(14));
+        restartUiBtn.setBackground(makeRipplePill(cAccentSoft, cSurfaceHigh, 20));
+        restartUiBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                restartSystemUi();
+            }
+        });
+        LinearLayout.LayoutParams uilp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        uilp.topMargin = dp(10);
+        contentHost.addView(restartUiBtn, uilp);
+
         TextView resetBtn = new TextView(this);
         resetBtn.setText("Сбросить все настройки");
         resetBtn.setTextColor(0xFFFCA5A5);
@@ -200,6 +218,24 @@ public class MainActivity extends Activity {
         activeCountBadge.setPadding(dp(10), dp(5), dp(10), dp(5));
         activeCountBadge.setBackground(makePill(cAccent, 14));
         card.addView(activeCountBadge);
+
+        TextView restartIcon = new TextView(this);
+        restartIcon.setText("↻");
+        restartIcon.setTextColor(cTextPrimary);
+        restartIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        restartIcon.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        restartIcon.setGravity(Gravity.CENTER);
+        restartIcon.setPadding(dp(10), dp(4), dp(10), dp(4));
+        restartIcon.setBackground(makeRipplePill(cSurfaceHigh, cAccentSoft, 14));
+        restartIcon.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                restartSystemUi();
+            }
+        });
+        LinearLayout.LayoutParams rblp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rblp.leftMargin = dp(8);
+        card.addView(restartIcon, rblp);
 
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -403,6 +439,33 @@ public class MainActivity extends Activity {
         addSwitchRow(secGest, PrefsConfig.KEY_LONG_PRESS_APP, "Удержание — открыть плеер", null);
         addSwitchRow(secGest, PrefsConfig.KEY_HAPTIC_ISLAND, "Лёгкая вибрация при нажатиях", null);
         addSwitchRow(secGest, PrefsConfig.KEY_AUTO_HIDE_IDLE, "Скрывать эффекты на паузе", null);
+    }
+
+    private void restartSystemUi() {
+        Toast.makeText(this, "Перезапуск SystemUI...", Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    String cmd = "for p in com.vivo.systemuiplugin com.android.systemui com.vivo.musicwidgetmix; do "
+                            + "for pid in $(pidof \"$p\"); do kill -9 \"$pid\" 2>/dev/null; done; done";
+                    Process proc = Runtime.getRuntime().exec(new String[]{"su", "-c", cmd});
+                    int code = proc.waitFor();
+                    if (code != 0) {
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                Toast.makeText(MainActivity.this, "Не удалось перезапустить (проверьте root)", Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    }
+                } catch (Throwable t) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            Toast.makeText(MainActivity.this, "Нет доступа к root (su)", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+            }
+        }).start();
     }
 
     private void updateActiveCount() {

@@ -156,8 +156,10 @@ public final class LiquidGlassEngine {
     private final int[] viewScreenLoc = new int[2];
 
     private RuntimeShader shader;
+    private RuntimeShader subShader;
     private boolean shaderTried = false;
     private RenderNode renderNode;
+    private RenderNode subRenderNode;
     private Paint bitmapPaint;
     private Matrix shaderMatrix;
     private Bitmap boundBitmap;
@@ -411,7 +413,9 @@ public final class LiquidGlassEngine {
             shaderTried = true;
             try {
                 shader = new RuntimeShader(SHADER_SOURCE);
+                subShader = new RuntimeShader(SHADER_SOURCE);
                 renderNode = new RenderNode("OIBLiquidGlassNode");
+                subRenderNode = new RenderNode("OIBLiquidGlassSubNode");
                 bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
                 shaderMatrix = new Matrix();
             } catch (Throwable t) {
@@ -419,7 +423,9 @@ public final class LiquidGlassEngine {
                 shader = null;
             }
         }
-        if (shader == null || renderNode == null) return false;
+        RuntimeShader activeShader = triggerCapture ? shader : subShader;
+        RenderNode activeNode = triggerCapture ? renderNode : subRenderNode;
+        if (activeShader == null || activeNode == null) return false;
 
         float width = rect.width();
         float height = rect.height();
@@ -452,10 +458,10 @@ public final class LiquidGlassEngine {
         shaderMatrix.postTranslate(pad, pad);
         bitmapPaint.getShader().setLocalMatrix(shaderMatrix);
 
-        renderNode.setPosition(0, 0, nodeW, nodeH);
-        Canvas rec = renderNode.beginRecording(nodeW, nodeH);
+        activeNode.setPosition(0, 0, nodeW, nodeH);
+        Canvas rec = activeNode.beginRecording(nodeW, nodeH);
         rec.drawRect(0f, 0f, nodeW, nodeH, bitmapPaint);
-        renderNode.endRecording();
+        activeNode.endRecording();
 
         float maxEdge = (isCollapsed ? MAX_EDGE_PX : (66f * (density / 3f))) * safeEdgeMul;
         float baseEdge = Math.min(Math.min(width, height) * REFRACTION_RATIO * safeEdgeMul, maxEdge);
@@ -465,19 +471,19 @@ public final class LiquidGlassEngine {
         float safeRim = Math.max(0f, Math.min(2.2f, rimMul));
         float safeSat = Math.max(0.5f, Math.min(2.0f, saturationVal));
 
-        shader.setFloatUniform("origin", (float) pad, (float) pad);
-        shader.setFloatUniform("size", width, height);
-        shader.setFloatUniform("radii", clampedR, clampedR, clampedR, clampedR);
-        shader.setFloatUniform("refraction", baseEdge * safeRefMul);
-        shader.setFloatUniform("edge", Math.max(1f, baseEdge));
-        shader.setFloatUniform("dispersion", safeDisp);
-        shader.setFloatUniform("rim", safeRim);
-        shader.setFloatUniform("rimWidth", Math.max(1.2f, RIM_WIDTH * density * (isCollapsed ? 0.55f : 0.72f)));
-        shader.setFloatUniform("reflection", safeRim * 0.92f);
-        shader.setFloatUniform("shadow", Math.min(1.25f, 0.75f * safeRim));
-        shader.setFloatUniform("saturation", safeSat);
-        shader.setFloatUniform("lightDir", lightX, lightY);
-        shader.setFloatUniform(
+        activeShader.setFloatUniform("origin", (float) pad, (float) pad);
+        activeShader.setFloatUniform("size", width, height);
+        activeShader.setFloatUniform("radii", clampedR, clampedR, clampedR, clampedR);
+        activeShader.setFloatUniform("refraction", baseEdge * safeRefMul);
+        activeShader.setFloatUniform("edge", Math.max(1f, baseEdge));
+        activeShader.setFloatUniform("dispersion", safeDisp);
+        activeShader.setFloatUniform("rim", safeRim);
+        activeShader.setFloatUniform("rimWidth", Math.max(1.2f, RIM_WIDTH * density * (isCollapsed ? 0.55f : 0.72f)));
+        activeShader.setFloatUniform("reflection", safeRim * 0.92f);
+        activeShader.setFloatUniform("shadow", Math.min(1.25f, 0.75f * safeRim));
+        activeShader.setFloatUniform("saturation", safeSat);
+        activeShader.setFloatUniform("lightDir", lightX, lightY);
+        activeShader.setFloatUniform(
                 "dim",
                 Color.red(tintColor) / 255f,
                 Color.green(tintColor) / 255f,
@@ -485,19 +491,19 @@ public final class LiquidGlassEngine {
                 Color.alpha(tintColor) / 255f
         );
 
-        RenderEffect glassFx = RenderEffect.createRuntimeShaderEffect(shader, "image");
+        RenderEffect glassFx = RenderEffect.createRuntimeShaderEffect(activeShader, "image");
         RenderEffect chained = (blurRadius > 0.5f)
                 ? RenderEffect.createChainEffect(
                         glassFx,
                         RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP))
                 : glassFx;
-        renderNode.setRenderEffect(chained);
-        renderNode.setAlpha(1f);
+        activeNode.setRenderEffect(chained);
+        activeNode.setAlpha(1f);
 
         canvas.save();
         canvas.clipPath(boundsPath);
         canvas.translate(rect.left - pad, rect.top - pad);
-        canvas.drawRenderNode(renderNode);
+        canvas.drawRenderNode(activeNode);
         canvas.restore();
         return true;
     }

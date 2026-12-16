@@ -2498,73 +2498,58 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         }
                         float lgStretchBoost = 1f;
                         if (HookPrefs.lgPhysics) {
-                            float dtP = (physLastMs[0] == 0L) ? 0.016f : Math.min(0.05f, Math.max(0.004f, (frameNowMs - physLastMs[0]) / 1000f));
+                            float dtP = (physLastMs[0] == 0L) ? 0.016f : Math.min(0.04f, Math.max(0.004f, (frameNowMs - physLastMs[0]) / 1000f));
                             physLastMs[0] = frameNowMs;
                             float curW = rect.width();
                             float curH = rect.height();
+                            float sizeVel = 0f;
                             if (physState[0] > 8f && physState[1] > 8f) {
-                                float dw = (curW - physState[0]) / Math.max(48f, curW);
-                                float dh = (curH - physState[1]) / Math.max(24f, curH);
-                                if (Math.abs(dw) > 0.002f && Math.abs(dw) < 0.85f) {
-                                    physState[3] += Math.max(-1.1f, Math.min(1.1f, dw * 4.2f));
-                                }
-                                if (Math.abs(dh) > 0.002f && Math.abs(dh) < 0.85f) {
-                                    physState[5] += Math.max(-0.9f, Math.min(0.9f, dh * 3.2f));
-                                }
+                                float dw = Math.abs(curW - physState[0]) / Math.max(48f, curW);
+                                float dh = Math.abs(curH - physState[1]) / Math.max(24f, curH);
+                                sizeVel = Math.min(1f, (dw + dh) * 3.5f);
                             }
                             physState[0] = curW;
                             physState[1] = curH;
 
-                            float tTargetX = 0f;
-                            float tTargetY = 0f;
-                            float pTargetX = 0f;
-                            float pTargetY = 0f;
-                            if (lgTouchActive) {
-                                float normDx = lgTouchDx / Math.max(1f, 75f * density);
-                                float normDy = lgTouchDy / Math.max(1f, 75f * density);
-                                float dragMagX = normDx / (1f + Math.abs(normDx));
-                                float dragMagY = normDy / (1f + Math.abs(normDy));
-                                tTargetX = 0.036f + Math.abs(dragMagX) * 0.045f - Math.abs(dragMagY) * 0.020f;
-                                tTargetY = -0.022f + Math.abs(dragMagY) * 0.042f;
-                                pTargetX = dragMagX * 4.2f * density;
-                                pTargetY = dragMagY * 3.0f * density;
-                            }
+                            if (isCollapsed) {
+                                // Only apply tactile touch squish/stretch when collapsed; NEVER touch translationX/Y or fight OriginOS expand/collapse!
+                                float tTargetX = 0f;
+                                if (lgTouchActive) {
+                                    float normDx = Math.abs(lgTouchDx) / Math.max(1f, 80f * density);
+                                    float dragMag = normDx / (1f + normDx);
+                                    tTargetX = 0.045f + dragMag * 0.04f;
+                                }
+                                float ax = 260f * (tTargetX - physState[2]) - 18f * physState[3];
+                                physState[3] += ax * dtP;
+                                physState[2] = Math.max(-0.055f, Math.min(0.085f, physState[2] + physState[3] * dtP));
 
-                            // Underdamped liquid spring (k=230, c=15.5) — smooth 1-bounce settle atop OriginOS physics
-                            float ax = 230f * (tTargetX - physState[2]) - 15.5f * physState[3];
-                            float ay = 230f * (tTargetY - physState[4]) - 15.5f * physState[5];
-                            physState[3] += ax * dtP;
-                            physState[2] = Math.max(-0.085f, Math.min(0.095f, physState[2] + physState[3] * dtP));
-                            physState[5] += ay * dtP;
-                            physState[4] = Math.max(-0.075f, Math.min(0.085f, physState[4] + physState[5] * dtP));
-                            physState[6] += (pTargetX - physState[6]) * Math.min(1f, dtP * 18f);
-                            physState[7] += (pTargetY - physState[7]) * Math.min(1f, dtP * 18f);
+                                float sx = baseBreathS * (1f + physState[2]);
+                                float sy = baseBreathS / Math.max(0.92f, 1f + physState[2] * 0.85f);
+                                container.setPivotX(rect.centerX());
+                                container.setPivotY(rect.centerY());
+                                container.setScaleX(Math.max(0.93f, Math.min(1.09f, sx)));
+                                container.setScaleY(Math.max(0.93f, Math.min(1.09f, sy)));
 
-                            float sx = baseBreathS * (1f + physState[2]);
-                            float sy = baseBreathS * ((1f / Math.max(0.90f, 1f + physState[2] * 0.72f)) + physState[4] * 0.65f);
-                            sx = Math.max(0.91f, Math.min(1.11f, sx));
-                            sy = Math.max(0.91f, Math.min(1.11f, sy));
-                            container.setPivotX(rect.centerX());
-                            container.setPivotY(isCollapsed ? rect.centerY() : (rect.top + rect.height() * 0.25f));
-                            container.setScaleX(sx);
-                            container.setScaleY(sy);
-                            container.setTranslationX(physState[6]);
-                            container.setTranslationY(physState[7]);
-
-                            float energy = Math.abs(physState[2]) + Math.abs(physState[4]) + (Math.abs(physState[3]) + Math.abs(physState[5])) * 0.06f;
-                            lgStretchBoost = 1f + Math.min(0.55f, energy * 4.0f);
-                            if (viewVisible && (lgTouchActive || energy > 0.0025f || Math.abs(physState[6]) > 0.15f || Math.abs(physState[7]) > 0.15f)) {
-                                container.postInvalidateOnAnimation();
+                                float energy = Math.abs(physState[2]) + Math.abs(physState[3]) * 0.05f;
+                                lgStretchBoost = 1f + Math.min(0.45f, (energy * 3.5f) + sizeVel * 0.35f);
+                                if (viewVisible && (lgTouchActive || energy > 0.002f)) {
+                                    container.postInvalidateOnAnimation();
+                                }
+                            } else {
+                                // Expanding / expanded: let OriginOS native spring physics run 100% untouched; only boost optical glass refraction!
+                                physState[2] = 0f;
+                                physState[3] = 0f;
+                                if (container.getScaleX() != 1f || container.getScaleY() != 1f) {
+                                    container.setScaleX(1f);
+                                    container.setScaleY(1f);
+                                }
+                                lgStretchBoost = 1f + Math.min(0.45f, sizeVel * 0.55f);
                             }
                         } else {
                             physState[0] = 0f;
                             physState[1] = 0f;
                             physState[2] = 0f;
                             physState[3] = 0f;
-                            physState[4] = 0f;
-                            physState[5] = 0f;
-                            physState[6] = 0f;
-                            physState[7] = 0f;
                             physLastMs[0] = 0L;
                             if (baseBreathS != 1f) {
                                 container.setPivotX(rect.centerX());
@@ -2575,8 +2560,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 container.setScaleX(1f);
                                 container.setScaleY(1f);
                             }
-                            if (container.getTranslationX() != 0f) container.setTranslationX(0f);
-                            if (container.getTranslationY() != 0f) container.setTranslationY(0f);
                         }
 
                         if (HookPrefs.liquidGlass || HookPrefs.glowEnabled || HookPrefs.beatGlowPulse || HookPrefs.compactShadow || HookPrefs.beatRunner || HookPrefs.rainbowBorder) {
@@ -2674,8 +2657,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                         if (subCap == null || subCap == mainCap) continue;
                                         Path subPath = (Path) XposedHelpers.callMethod(subCap, "getBoundsPath");
                                         RectF subRect = (RectF) XposedHelpers.callMethod(subCap, "getDisplayRect");
-                                        if (subPath == null || subRect == null || subRect.width() < 10f || subRect.height() < 10f) continue;
-                                        if (Math.abs(subRect.left - rect.left) < 2f && Math.abs(subRect.right - rect.right) < 2f) continue;
+                                        if (subPath == null || subRect == null || subRect.width() < 14f || subRect.height() < 14f) continue;
+                                        // Must sit strictly outside the main pill horizontally (ignores Vivo's internal camera/transition circle!)
+                                        boolean strictlySeparate = (subRect.right <= rect.left + 2f) || (subRect.left >= rect.right - 2f);
+                                        if (!strictlySeparate) continue;
                                         float subRad = Math.min(subRect.width(), subRect.height()) * 0.5f;
                                         glowPaint.setShader(null);
                                         glowPaint.setStrokeWidth(2.0f * density);
