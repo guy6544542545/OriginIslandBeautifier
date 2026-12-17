@@ -177,11 +177,11 @@ public final class VolumeBoostEngine {
 
         synchronized (LOCK) {
             // Release ended per-app sessions (keep 0)
-            Iterator> it = sessionMap.entrySet().iterator();
+            Iterator<Integer> it = sessionMap.keySet().iterator();
             while (it.hasNext()) {
-                Map.Entry<Integer, SessionEffects> e = it.next();
-                if (e.getKey() != 0 && !targetSessions.contains(e.getKey())) {
-                    releaseEffects(e.getValue());
+                Integer k = it.next();
+                if (k != 0 && !targetSessions.contains(k)) {
+                    releaseEffects(sessionMap.get(k));
                     it.remove();
                 }
             }
