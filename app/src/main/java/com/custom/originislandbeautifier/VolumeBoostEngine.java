@@ -258,6 +258,7 @@ public final class VolumeBoostEngine {
         }
     }
 
+    @android.annotation.SuppressLint({"BlockedPrivateApi", "DiscouragedPrivateApi", "PrivateApi"})
     private static int extractSessionId(AudioPlaybackConfiguration cfg) {
         if (cfg == null) return 0;
         if (!reflectionResolved) {
