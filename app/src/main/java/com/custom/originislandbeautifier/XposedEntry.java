@@ -558,6 +558,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
         hookTextAndLyrics(cl);
         hookSuperXWhitelist(cl);
         hookSystemUiStartup(cl);
+        VolumeSliderAnimator.install(cl);
     }
 
     private void hookSystemUiStartup(ClassLoader cl) {
