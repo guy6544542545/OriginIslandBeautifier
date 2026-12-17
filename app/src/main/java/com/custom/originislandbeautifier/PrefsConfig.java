@@ -87,6 +87,9 @@ public final class PrefsConfig {
     public static final String KEY_LG_GRAIN = "lg_grain";
     public static final String KEY_LG_GYRO_SPEC = "lg_gyro_spec";
     public static final String KEY_LG_REFRACT_LIVE = "lg_refract_live";
+    public static final String KEY_VOLUME_BOOST_ENABLED = "volume_boost_enabled";
+    public static final String KEY_VOLUME_BOOST_LEVEL = "volume_boost_level";
+    public static final String KEY_VOLUME_BOOST_ONLY_MAX = "volume_boost_only_max";
 
     public static Bundle toBundle(SharedPreferences sp) {
         Bundle b = new Bundle();
@@ -169,6 +172,9 @@ public final class PrefsConfig {
         b.putBoolean(KEY_LG_GRAIN, sp.getBoolean(KEY_LG_GRAIN, false));
         b.putBoolean(KEY_LG_GYRO_SPEC, sp.getBoolean(KEY_LG_GYRO_SPEC, false));
         b.putBoolean(KEY_LG_REFRACT_LIVE, sp.getBoolean(KEY_LG_REFRACT_LIVE, false));
+        b.putBoolean(KEY_VOLUME_BOOST_ENABLED, sp.getBoolean(KEY_VOLUME_BOOST_ENABLED, false));
+        b.putInt(KEY_VOLUME_BOOST_LEVEL, sp.getInt(KEY_VOLUME_BOOST_LEVEL, 35));
+        b.putBoolean(KEY_VOLUME_BOOST_ONLY_MAX, sp.getBoolean(KEY_VOLUME_BOOST_ONLY_MAX, false));
         return b;
     }
 }

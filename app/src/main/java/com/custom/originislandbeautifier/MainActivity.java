@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
             PrefsConfig.KEY_DOWNLOAD_ISLAND, PrefsConfig.KEY_CHARGE_WATT_ISLAND, PrefsConfig.KEY_MIX_MESH_GRADIENT,
             PrefsConfig.KEY_SWIPE_SKIP, PrefsConfig.KEY_DOUBLE_TAP_PLAY, PrefsConfig.KEY_LONG_PRESS_APP,
             PrefsConfig.KEY_HAPTIC_ISLAND, PrefsConfig.KEY_AUTO_HIDE_IDLE
+    , PrefsConfig.KEY_VOLUME_BOOST_ENABLED, PrefsConfig.KEY_VOLUME_BOOST_ONLY_MAX
     };
 
     private interface OnChipSelected {
@@ -437,6 +438,11 @@ public class MainActivity extends Activity {
     }
 
     private void buildTabPlayerAndGestures(LinearLayout page) {
+        LinearLayout secVol = addSectionCard(page, "Усиление громкости (сверх 100%)", "🔊", 0xFFFB7185);
+        addSwitchRow(secVol, PrefsConfig.KEY_VOLUME_BOOST_ENABLED, "Повышение громкости сверх макс.", "Системное DSP-усиление звука для всех приложений (до +18 дБ)");
+        addSliderRow(secVol, PrefsConfig.KEY_VOLUME_BOOST_LEVEL, "Уровень усиления", 0, 100, 35, "%");
+        addSwitchRow(secVol, PrefsConfig.KEY_VOLUME_BOOST_ONLY_MAX, "Только на 100% громкости", "Автоматически включать буст, когда громкость медиа на максимуме");
+
         LinearLayout secMix = addSectionCard(page, "Origin Player (плеер)", "♫", 0xFFC084FC);
         addSwitchRow(secMix, PrefsConfig.KEY_MIX_MESH_GRADIENT, "Живой градиент обложки", "Медленно переливающийся фон из цветов текущей обложки");
 

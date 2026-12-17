@@ -90,6 +90,9 @@ public final class HookPrefs {
     public static volatile boolean lgGrain = false;
     public static volatile boolean lgGyroSpec = false;
     public static volatile boolean lgRefractLive = false;
+    public static volatile boolean volumeBoostEnabled = false;
+    public static volatile int volumeBoostLevel = 35;
+    public static volatile boolean volumeBoostOnlyMax = false;
 
     private static volatile boolean receiverRegistered = false;
     private static volatile long lastFetchMs = 0L;
@@ -235,6 +238,10 @@ public final class HookPrefs {
                 lgGrain = b.getBoolean(PrefsConfig.KEY_LG_GRAIN, false);
                 lgGyroSpec = b.getBoolean(PrefsConfig.KEY_LG_GYRO_SPEC, false);
                 lgRefractLive = b.getBoolean(PrefsConfig.KEY_LG_REFRACT_LIVE, false);
+                volumeBoostEnabled = b.getBoolean(PrefsConfig.KEY_VOLUME_BOOST_ENABLED, false);
+                volumeBoostLevel = b.getInt(PrefsConfig.KEY_VOLUME_BOOST_LEVEL, 35);
+                volumeBoostOnlyMax = b.getBoolean(PrefsConfig.KEY_VOLUME_BOOST_ONLY_MAX, false);
+                VolumeBoostEngine.onPrefsUpdated(ctx);
             }
         } catch (Throwable ignored) {}
     }

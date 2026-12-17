@@ -570,6 +570,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             Context appCtx = (Context) param.thisObject;
                             HookPrefs.ensureInit(appCtx);
                             ensureSystemReceivers(appCtx);
+                            VolumeBoostEngine.ensureInit(appCtx);
                         }
                     } catch (Throwable ignored) {}
                 }
