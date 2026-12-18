@@ -343,17 +343,40 @@ public final class MediaCardBeautifier {
     }
 
     private static boolean isVivoNativeFav(View v) {
+        boolean matched = false;
         View cur = v;
-        for (int depth = 0; cur != null && depth < 5; depth++) {
+        for (int depth = 0; cur != null && depth < 6; depth++) {
             String cn = cur.getClass().getName().toLowerCase(Locale.ROOT);
             if (cn.contains("musicwidgetmix") || cn.contains("menuitemview")
                     || cn.contains("musiciconimageview") || cn.contains("musiccontrolpanelview")) {
-                return true;
+                matched = true;
+                try {
+                    ClassLoader pcl = cur.getClass().getClassLoader();
+                    if (pcl != null && cn.contains("musicwidgetmix")) {
+                        XposedEntry.attachMixPluginClassLoader(pcl);
+                    }
+                    if (cn.contains("musiccontrolpanelview")) {
+                        boolean liked = MediaTracker.isCurrentTrackLiked(cur.getContext());
+                        XposedHelpers.callMethod(cur, "setFavorite", liked);
+                        Object fv = XposedHelpers.getObjectField(cur, "mFavoriteItemView");
+                        if (fv instanceof View) {
+                            View fvV = (View) fv;
+                            fvV.setEnabled(true);
+                            fvV.setClickable(true);
+                            if (fvV.getAlpha() < 0.85f) fvV.setAlpha(1f);
+                        }
+                        Object hv = XposedHelpers.getObjectField(cur, "mHotAreaFavoriteItemView");
+                        if (hv instanceof View) {
+                            ((View) hv).setEnabled(true);
+                            ((View) hv).setClickable(true);
+                        }
+                    }
+                } catch (Throwable ignored) {}
             }
             ViewParent p = cur.getParent();
             cur = (p instanceof View) ? (View) p : null;
         }
-        return false;
+        return matched;
     }
 
     private static boolean isLikeView(View v) {

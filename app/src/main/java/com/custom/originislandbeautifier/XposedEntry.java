@@ -1112,7 +1112,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
         }
     }
 
-    private static void attachMixPluginClassLoader(ClassLoader pcl) {
+    private static volatile long lastManualLikeMs = 0L;
+    private static volatile boolean lastManualLikeState = false;
+
+    public static void attachMixPluginClassLoader(ClassLoader pcl) {
         if (pcl == null || !hookedMixClassLoaders.add(pcl)) return;
         XposedEntry inst = activeInstance;
         if (inst == null) return;
@@ -1186,6 +1189,22 @@ public class XposedEntry implements IXposedHookLoadPackage {
                 XposedBridge.hookAllMethods(mixMgrCls, "createMixWidget", mixViewHook);
                 XposedBridge.hookAllMethods(mixMgrCls, "getMixWidget", mixViewHook);
                 XposedBridge.hookAllMethods(mixMgrCls, "addPlugin", mixViewHook);
+            }
+            Class<?> mixListenerCls = XposedHelpers.findClassIfExists(
+                    "com.vivo.systemui.plugin.VivoMixMusicPluginManager$vivoMixMusicPluginListener$1", cl);
+            if (mixListenerCls != null) {
+                XposedBridge.hookAllMethods(mixListenerCls, "onPluginConnected", new XC_MethodHook() {
+                    @Override protected void beforeHookedMethod(MethodHookParam param) {
+                        try {
+                            if (param.args != null && param.args.length > 0 && param.args[0] != null) {
+                                ClassLoader pcl = param.args[0].getClass().getClassLoader();
+                                if (pcl != null && pcl != cl) {
+                                    attachMixPluginClassLoader(pcl);
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                });
             }
         } catch (Throwable ignored) {}
         try {
@@ -5846,16 +5865,28 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 if (ctx == null) return;
                                 android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
                                 if (mc != null && "com.android.bbkmusic".equals(mc.getPackageName())) return;
-                                Object tsObj = ctrlV.getTag(0x5F01B120);
-                                Object stObj = ctrlV.getTag(0x5F01B121);
-                                boolean desired;
-                                if (tsObj instanceof Long && stObj instanceof Boolean
-                                        && (android.os.SystemClock.uptimeMillis() - ((Long) tsObj)) < 2500L) {
-                                    desired = (Boolean) stObj;
-                                } else {
-                                    desired = MediaTracker.isCurrentTrackLiked(ctx);
-                                }
+                                long now = android.os.SystemClock.uptimeMillis();
+                                boolean desired = ((now - lastManualLikeMs) < 2500L)
+                                        ? lastManualLikeState
+                                        : MediaTracker.isCurrentTrackLiked(ctx);
                                 param.args[0] = desired;
+                            } catch (Throwable ignored) {}
+                        }
+                        @Override protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                Object fv = XposedHelpers.getObjectField(param.thisObject, "mFavoriteItemView");
+                                if (fv instanceof View) {
+                                    View v = (View) fv;
+                                    v.setEnabled(true);
+                                    v.setClickable(true);
+                                    if (v.getAlpha() < 0.85f) v.setAlpha(1f);
+                                }
+                                Object hv = XposedHelpers.getObjectField(param.thisObject, "mHotAreaFavoriteItemView");
+                                if (hv instanceof View) {
+                                    View v = (View) hv;
+                                    v.setEnabled(true);
+                                    v.setClickable(true);
+                                }
                             } catch (Throwable ignored) {}
                         }
                     });
@@ -5871,17 +5902,15 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                     android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
                                     if (mc != null && "com.android.bbkmusic".equals(mc.getPackageName())) return;
                                     long now = android.os.SystemClock.uptimeMillis();
-                                    Object tsObj = ctrlV.getTag(0x5F01B120);
-                                    Object prevSt = ctrlV.getTag(0x5F01B121);
                                     final boolean nextLiked;
-                                    if (tsObj instanceof Long && prevSt instanceof Boolean && (now - ((Long) tsObj)) < 2500L) {
-                                        nextLiked = !((Boolean) prevSt);
+                                    if ((now - lastManualLikeMs) < 2500L) {
+                                        nextLiked = !lastManualLikeState;
                                         MediaTracker.toggleLike(ctx);
                                     } else {
                                         nextLiked = MediaTracker.toggleLike(ctx);
                                     }
-                                    ctrlV.setTag(0x5F01B120, now);
-                                    ctrlV.setTag(0x5F01B121, nextLiked);
+                                    lastManualLikeMs = now;
+                                    lastManualLikeState = nextLiked;
                                     XposedHelpers.callMethod(param.thisObject, "setFavorite", nextLiked);
                                     param.setResult(null);
                                 } catch (Throwable ignored) {}
@@ -5889,6 +5918,32 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         });
                     } catch (Throwable ignored) {}
                 }
+            }
+            String[] lockFavClasses = new String[]{
+                    "com.vivo.musicwidgetmix.view.steep.lockview.BaseLockScreenMusicWidgetV1",
+                    "com.vivo.musicwidgetmix.view.steep.lockview.LockScreenMusicWidgetV1"
+            };
+            for (String lfc : lockFavClasses) {
+                try {
+                    Class<?> lfCls = XposedHelpers.findClassIfExists(lfc, cl);
+                    if (lfCls != null) {
+                        XposedHelpers.findAndHookMethod(lfCls, "setFavorite", boolean.class, String.class, new XC_MethodHook() {
+                            @Override protected void beforeHookedMethod(MethodHookParam param) {
+                                try {
+                                    View v = (param.thisObject instanceof View) ? (View) param.thisObject : null;
+                                    Context ctx = v != null ? v.getContext() : null;
+                                    if (ctx == null) return;
+                                    android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
+                                    if (mc != null && "com.android.bbkmusic".equals(mc.getPackageName())) return;
+                                    long now = android.os.SystemClock.uptimeMillis();
+                                    param.args[0] = ((now - lastManualLikeMs) < 2500L)
+                                            ? lastManualLikeState
+                                            : MediaTracker.isCurrentTrackLiked(ctx);
+                                } catch (Throwable ignored) {}
+                            }
+                        });
+                    }
+                } catch (Throwable ignored) {}
             }
 
             // Force-enable Playlist button on MusicPlayPanelContainer
