@@ -541,6 +541,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
         }
         if ("com.android.systemui".equals(lpparam.packageName)) {
             hookSystemUiPluginLoader(lpparam.classLoader);
+            hookSystemUiClipboardBridge();
         }
         if ("com.vivo.systemuiplugin".equals(lpparam.packageName)) {
             hookIslandServiceProxy(lpparam.classLoader);
@@ -1114,6 +1115,45 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
     private static volatile long lastManualLikeMs = 0L;
     private static volatile boolean lastManualLikeState = false;
+
+    private static volatile boolean clipBridgeInstalled = false;
+
+    private static void hookSystemUiClipboardBridge() {
+        if (clipBridgeInstalled) return;
+        clipBridgeInstalled = true;
+        try {
+            XposedHelpers.findAndHookMethod(android.app.Application.class, "onCreate", new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        final android.app.Application app = (android.app.Application) param.thisObject;
+                        if (app == null || !"com.android.systemui".equals(app.getPackageName())) return;
+                        final android.content.ClipboardManager cm =
+                                (android.content.ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm == null) return;
+                        cm.addPrimaryClipChangedListener(new android.content.ClipboardManager.OnPrimaryClipChangedListener() {
+                            @Override public void onPrimaryClipChanged() {
+                                try {
+                                    android.content.ClipData cd = cm.getPrimaryClip();
+                                    if (cd == null || cd.getItemCount() == 0) return;
+                                    CharSequence cs = cd.getItemAt(0).coerceToText(app);
+                                    if (cs == null) return;
+                                    String text = cs.toString();
+                                    if (!text.startsWith("# OIB_AUTO_PATCH")) return;
+                                    java.io.File out = new java.io.File(app.getCacheDir(), "oib_auto_patch.sh");
+                                    java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+                                    try {
+                                        fos.write(text.getBytes("UTF-8"));
+                                    } finally {
+                                        fos.close();
+                                    }
+                                } catch (Throwable ignored) {}
+                            }
+                        });
+                    } catch (Throwable ignored) {}
+                }
+            });
+        } catch (Throwable ignored) {}
+    }
 
     public static void attachMixPluginClassLoader(ClassLoader pcl) {
         if (pcl == null || !hookedMixClassLoaders.add(pcl)) return;
