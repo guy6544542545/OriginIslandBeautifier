@@ -533,6 +533,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
         android.util.Log.i("OIB_SUPERX", "HLP pkg=" + lpparam.packageName + " proc=" + android.app.Application.getProcessName());
         if ("com.vivo.musicwidgetmix".equals(lpparam.packageName)) {
+            hookExpandedCoverAndSeekBar(lpparam.classLoader);
             hookMusicWidgetMix(lpparam.classLoader);
             return;
         }
@@ -1863,10 +1864,12 @@ public class XposedEntry implements IXposedHookLoadPackage {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
                     try {
-                        if (!HookPrefs.pixelWaveExpanded) return;
                         View v = (View) param.thisObject;
+                        if (v == null) return;
+                        HookPrefs.ensureInit(v.getContext());
+                        if (!HookPrefs.pixelWaveExpanded) return;
                         if (isInsideOibCard(v)) return;
-                        if (!isInsideExpandedCapsule(v)) return;
+                        if (!isMediaSeekBarTarget(v)) return;
 
                         Canvas canvas = (Canvas) param.args[0];
                         if (canvas == null || v.getWidth() < 40 || v.getHeight() < 6) return;
@@ -1904,7 +1907,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         float strokeW = 3.2f * density;
                         boolean playing = MediaTracker.isPlaying(v.getContext());
                         float thumbW = 3.6f * density;
-                        float thumbH = 14.5f * density;
+                        float thumbH = Math.min(14.5f * density, Math.max(8f * density, v.getHeight() - 2f * density));
                         float gap = 5.5f * density;
 
                         expBgPaint.setStrokeCap(Paint.Cap.ROUND);
@@ -1923,7 +1926,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
                             float ampScale = (HookPrefs.waveAmp / 100f)
                                     * (HookPrefs.waveBeatSync ? (0.75f + 0.65f * beatEnergy) : 1f);
-                            float amp = playing ? 2.8f * density * ampScale : 0f;
+                            float maxSafeAmp = Math.max(1.8f * density, (v.getHeight() - strokeW) * 0.42f);
+                            float amp = playing ? Math.min(2.8f * density * ampScale, maxSafeAmp) : 0f;
                             float lambda = 28f * density;
                             float freq = (float) (2.0 * Math.PI / lambda);
                             long periodMs = 2000L;
@@ -4203,6 +4207,63 @@ public class XposedEntry implements IXposedHookLoadPackage {
         return false;
     }
 
+    private static String safeResEntryName(View v) {
+        if (v == null || v.getId() == View.NO_ID) return "";
+        try {
+            String n = v.getResources().getResourceEntryName(v.getId());
+            return n != null ? n.toLowerCase(java.util.Locale.ROOT) : "";
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static boolean isExcludedSliderName(String s) {
+        if (s == null || s.isEmpty()) return false;
+        return s.contains("volume") || s.contains("bright") || s.contains("light_seek")
+                || s.contains("backlight") || s.contains("ringtone") || s.contains("alarm_seek");
+    }
+
+    private static boolean isMediaSeekBarTarget(View v) {
+        if (v == null) return false;
+        String vCls = v.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+        String vId = safeResEntryName(v);
+        if (isExcludedSliderName(vCls) || isExcludedSliderName(vId)) return false;
+
+        if (isInsideExpandedCapsule(v)) return true;
+
+        if (vCls.contains("com.vivo.musicwidgetmix")
+                || vId.contains("media_progress") || vId.contains("music_seek")
+                || vId.contains("music_progress") || vId.contains("play_progress")
+                || vId.contains("media_seek")) {
+            return true;
+        }
+
+        boolean matchedMedia = false;
+        ViewParent p = v.getParent();
+        int depth = 0;
+        while (p != null && depth < 18) {
+            String pCls = p.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            String pId = (p instanceof View) ? safeResEntryName((View) p) : "";
+            if (isExcludedSliderName(pCls) || isExcludedSliderName(pId)) return false;
+            if (pCls.contains("musicwidgetmix") || pCls.contains("musicplaypanel")
+                    || pCls.contains("musiccontrolpanel") || pCls.contains("steepmusic")
+                    || pCls.contains("mediacontrol") || pCls.contains("mediacarousel")
+                    || pCls.contains("mediaplayer") || pCls.contains("vivomedia")
+                    || pCls.contains("qsmedia") || pCls.contains("musicpanel")
+                    || pCls.contains("mediahost") || pCls.contains("notificationmedia")
+                    || pId.contains("media_carousel") || pId.contains("qs_media")
+                    || pId.contains("media_player") || pId.contains("media_controls")
+                    || pId.contains("vivo_media") || pId.contains("music_panel")
+                    || pId.contains("music_widget") || pId.contains("media_card")
+                    || pId.contains("music_card")) {
+                matchedMedia = true;
+            }
+            p = p.getParent();
+            depth++;
+        }
+        return matchedMedia;
+    }
+
     private static boolean isMusicBean(Context ctx, Object bean) {
         if (bean == null) return false;
         try {
@@ -5438,13 +5499,102 @@ public class XposedEntry implements IXposedHookLoadPackage {
         }
     }
 
+    private static void enableMixPlaylistViews(View v) {
+        if (v == null) return;
+        try {
+            String idName = safeResEntryName(v);
+            boolean isPlaylistView = idName.contains("playlist") || idName.contains("music_list") || idName.contains("play_list");
+            if (!isPlaylistView && v instanceof TextView) {
+                CharSequence cs = ((TextView) v).getText();
+                if (cs != null) {
+                    String t = cs.toString().trim().toLowerCase(java.util.Locale.ROOT);
+                    if ("playlist".equals(t) || "плейлист".equals(t) || "播放列表".equals(t)) {
+                        isPlaylistView = true;
+                    }
+                }
+            }
+            if (isPlaylistView) {
+                v.setEnabled(true);
+                if (v.getAlpha() < 0.85f) v.setAlpha(1f);
+                ViewParent p = v.getParent();
+                if (p instanceof View) {
+                    View pv = (View) p;
+                    pv.setEnabled(true);
+                    pv.setClickable(true);
+                    if (pv.getAlpha() < 0.85f) pv.setAlpha(1f);
+                }
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) v;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    enableMixPlaylistViews(vg.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private static void populateNativeMusicListTab(final ViewGroup tabView) {
         if (tabView == null) return;
         try {
             final Context ctx = tabView.getContext();
             if (ctx == null) return;
             final java.util.List<android.media.session.MediaSession.QueueItem> queue = MediaTracker.getQueue(ctx);
-            if (queue == null || queue.isEmpty()) return;
+            final float d0 = ctx.getResources().getDisplayMetrics().density;
+            final String TAG_Q0 = "oib_native_tab_queue";
+            if (queue == null || queue.isEmpty()) {
+                View oldEmpty = tabView.findViewWithTag(TAG_Q0);
+                if (oldEmpty != null) tabView.removeView(oldEmpty);
+                hideLoadingChildren(tabView);
+
+                android.widget.LinearLayout box = new android.widget.LinearLayout(ctx);
+                box.setTag(TAG_Q0);
+                box.setOrientation(android.widget.LinearLayout.VERTICAL);
+                box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+                box.setPadding(Math.round(24f * d0), Math.round(32f * d0), Math.round(24f * d0), Math.round(24f * d0));
+
+                android.widget.TextView tvInfo = new android.widget.TextView(ctx);
+                tvInfo.setText("Плеер не передаёт очередь треков в систему");
+                tvInfo.setTextColor(0xB8FFFFFF);
+                tvInfo.setTextSize(14f);
+                tvInfo.setGravity(android.view.Gravity.CENTER);
+                box.addView(tvInfo);
+
+                android.widget.TextView btnOpen = new android.widget.TextView(ctx);
+                btnOpen.setText("Открыть плеер");
+                btnOpen.setTextColor(0xFFFFFFFF);
+                btnOpen.setTextSize(14f);
+                btnOpen.setTypeface(null, android.graphics.Typeface.BOLD);
+                btnOpen.setPadding(Math.round(22f * d0), Math.round(10f * d0), Math.round(22f * d0), Math.round(10f * d0));
+                android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
+                btnBg.setColor(0x33FFFFFF);
+                btnBg.setCornerRadius(20f * d0);
+                btnOpen.setBackground(btnBg);
+                android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(-2, -2);
+                blp.topMargin = Math.round(16f * d0);
+                btnOpen.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        try {
+                            android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
+                            String pkg = mc != null ? mc.getPackageName() : null;
+                            if (pkg != null) {
+                                android.content.Intent li = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+                                if (li != null) {
+                                    li.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                                    ctx.startActivity(li);
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                });
+                box.addView(btnOpen, blp);
+
+                ViewGroup.MarginLayoutParams elp = (tabView instanceof android.widget.FrameLayout)
+                        ? new android.widget.FrameLayout.LayoutParams(-1, -1)
+                        : new ViewGroup.MarginLayoutParams(-1, -1);
+                elp.topMargin = Math.round(106f * d0);
+                tabView.addView(box, elp);
+                return;
+            }
 
             final float d = ctx.getResources().getDisplayMetrics().density;
             final String TAG_Q = "oib_native_tab_queue";
@@ -5540,15 +5690,19 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
     private void hookMusicWidgetMix(final ClassLoader cl) {
         try {
-            // Enable native lyrics capability (bit 8 = isLyricProvided) for Yandex Music & all players
+            // Enable native lyrics (bit 8) & playlist (bits 4, 16) capabilities for Yandex Music & all players
             Class<?> h1Cls = XposedHelpers.findClassIfExists("com.vivo.musicwidgetmix.utils.h1", cl);
             if (h1Cls != null) {
                 XposedHelpers.findAndHookMethod(h1Cls, "c", int.class, int.class, new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam param) {
-                        if (Integer.valueOf(8).equals(param.args[1])) {
+                        if (!(param.args[1] instanceof Integer)) return;
+                        int bit = (Integer) param.args[1];
+                        if (bit == 8) {
                             if (HookPrefs.lyricsSubtitle || HookPrefs.lyricsKaraoke || HookPrefs.karaokeStyle > 0) {
                                 param.setResult(Boolean.TRUE);
                             }
+                        } else if (bit == 4 || bit == 16) {
+                            param.setResult(Boolean.TRUE);
                         }
                     }
                 });
@@ -5649,9 +5803,48 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     });
                 } catch (Throwable ignored) {}
                 try {
+                    for (java.lang.reflect.Method m : pCls.getDeclaredMethods()) {
+                        String mn = m.getName().toLowerCase(java.util.Locale.ROOT);
+                        if (!(mn.contains("playlist") || mn.contains("musiclist") || mn.contains("supportlist") || mn.contains("listenable"))) {
+                            continue;
+                        }
+                        Class<?>[] pts = m.getParameterTypes();
+                        if (pts.length == 0 && (m.getReturnType() == boolean.class || m.getReturnType() == Boolean.class)) {
+                            XposedBridge.hookMethod(m, new XC_MethodHook() {
+                                @Override protected void beforeHookedMethod(MethodHookParam param) {
+                                    param.setResult(Boolean.TRUE);
+                                }
+                            });
+                        } else if (pts.length == 1 && (pts[0] == boolean.class || pts[0] == Boolean.class)
+                                && (mn.contains("enable") || mn.contains("support") || mn.contains("clickable"))) {
+                            XposedBridge.hookMethod(m, new XC_MethodHook() {
+                                @Override protected void beforeHookedMethod(MethodHookParam param) {
+                                    param.args[0] = Boolean.TRUE;
+                                }
+                            });
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                try {
                     XposedHelpers.findAndHookMethod(pCls, "refreshMusicInfo", new XC_MethodHook() {
                         @Override protected void afterHookedMethod(MethodHookParam param) {
                             triggerMixPanelLyrics(param.thisObject, true);
+                            if (param.thisObject instanceof ViewGroup) {
+                                ViewGroup vg = (ViewGroup) param.thisObject;
+                                HookPrefs.ensureInit(vg.getContext());
+                                enableMixPlaylistViews(vg);
+                                scanForExpandedSeekBars(vg, expandedSeekDrawHook);
+                            }
+                        }
+                    });
+                } catch (Throwable ignored) {}
+                try {
+                    XposedBridge.hookAllMethods(pCls, "onLayout", new XC_MethodHook() {
+                        @Override protected void afterHookedMethod(MethodHookParam param) {
+                            if (param.thisObject instanceof ViewGroup) {
+                                ViewGroup vg = (ViewGroup) param.thisObject;
+                                scanForExpandedSeekBars(vg, expandedSeekDrawHook);
+                            }
                         }
                     });
                 } catch (Throwable ignored) {}
