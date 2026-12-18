@@ -1,0 +1,69 @@
+=== TIMESTAMP: 2026-12-18 23:55:01 ===
+=== DEVICE ===
+V2419A
+17.0
+17
+
+=== PROCESSES ===
+u0_a343      28300 17962   17047484 304260 do_epoll_wait       0 S com.vivo.musicwidgetmix
+u0_a72       28396 17962   20441192 606652 do_epoll_wait       0 S com.android.systemui
+u0_a396      28582 17962   15846116 110760 do_freezer_trap     0 S com.custom.originislandbeautifier
+u0_a72       29022 17962   18191048 1179172 0                  0 R com.vivo.systemuiplugin:island
+
+=== OIB LOGCAT (last 300) ===
+12-18 23:54:01.238 W/OIB_SUPERX(28396): dispatchIslandBean: classLoader is null (id=88406)
+12-18 23:54:01.249 I/OIB_SUPERX(28396): Fallback NM posted id=88406 (directInjector=true)
+12-18 23:54:01.260 I/OIB_SUPERX(29022): Receiver notified id=88406 main=0|com.vivo.musicwidgetmix|10001|VIVO_SUPERX_TAG|10343
+12-18 23:54:01.260 I/OIB_SUPERX(29022): Direct-injected SuperX id=88406
+12-18 23:54:01.419 I/OIB_SUPERX(29022): Sync id=88406 mStart=60.0 mEnd=60.0 baseSt=0 rect=Rect(386, 0 - 693, 96) islSt=1 onlyCap=false adj=true tr=SkRegion((386,0,672,96))
+12-18 23:54:01.768 I/OIB_SUPERX(29022): Sync id=88406 mStart=60.0 mEnd=60.0 baseSt=0 rect=Rect(276, 0 - 804, 96) islSt=3 onlyCap=false adj=true tr=SkRegion((0,0,1080,126))
+12-18 23:54:07.751 W/OIB_SUPERX(28396): dispatchIslandBean: classLoader is null (id=88406)
+12-18 23:54:07.768 I/OIB_SUPERX(29022): Receiver deleted id=88406
+12-18 23:54:25.671 I/OIB_SUPERX(29022): Receiver notified id=88406 main=0|com.vivo.musicwidgetmix|10001|VIVO_SUPERX_TAG|10343
+12-18 23:54:25.671 I/OIB_SUPERX(29022): Direct-injected SuperX id=88406
+12-18 23:54:25.677 W/OIB_SUPERX(28396): dispatchIslandBean: classLoader is null (id=88406)
+12-18 23:54:25.683 I/OIB_SUPERX(28396): Fallback NM posted id=88406 (directInjector=true)
+12-18 23:54:25.826 I/OIB_SUPERX(29022): Sync id=88406 mStart=60.0 mEnd=60.0 baseSt=0 rect=Rect(382, 0 - 697, 96) islSt=1 onlyCap=false adj=true tr=SkRegion((382,0,672,96))
+12-18 23:54:26.174 I/OIB_SUPERX(29022): Sync id=88406 mStart=60.0 mEnd=60.0 baseSt=0 rect=Rect(276, 0 - 804, 96) islSt=3 onlyCap=false adj=true tr=SkRegion((0,0,1080,126))
+12-18 23:54:32.186 W/OIB_SUPERX(28396): dispatchIslandBean: classLoader is null (id=88406)
+12-18 23:54:32.187 I/OIB_SUPERX(29022): Receiver deleted id=88406
+12-18 23:54:50.582 I/OIB_SUPERX(29022): Receiver notified id=88406 main=0|com.vivo.musicwidgetmix|10001|VIVO_SUPERX_TAG|10343
+12-18 23:54:50.582 I/OIB_SUPERX(29022): Direct-injected SuperX id=88406
+12-18 23:54:50.582 W/OIB_SUPERX(28396): dispatchIslandBean: classLoader is null (id=88406)
+12-18 23:54:50.593 I/OIB_SUPERX(28396): Fallback NM posted id=88406 (directInjector=true)
+12-18 23:54:50.735 I/OIB_SUPERX(29022): Sync id=88406 mStart=60.0 mEnd=60.0 baseSt=0 rect=Rect(382, 0 - 697, 96) islSt=1 onlyCap=false adj=true tr=SkRegion((382,0,672,96))
+12-18 23:54:51.093 I/OIB_SUPERX(29022): Sync id=88406 mStart=60.0 mEnd=60.0 baseSt=0 rect=Rect(276, 0 - 804, 96) islSt=3 onlyCap=false adj=true tr=SkRegion((0,0,1080,126))
+12-18 23:54:57.091 I/OIB_SUPERX(29022): Receiver deleted id=88406
+12-18 23:54:57.103 W/OIB_SUPERX(28396): dispatchIslandBean: classLoader is null (id=88406)
+
+=== MEDIA SESSION ===
+  Sessions Stack - have 1 sessions:
+    androidx.media3.session.id. ru.yandex.music/androidx.media3.session.id./36 (userId=0)
+      ownerPid=10151, ownerUid=10375, userId=0
+      package=ru.yandex.music
+      launchIntent=PendingIntent{6ce19fd: PendingIntentRecord{fcf88c4 ru.yandex.music startActivity}}
+      mediaButtonReceiver=MBR {pi=null, componentName=ComponentInfo{ru.yandex.music/com.yandex.music.shared.media.session.session.MusicMediaButtonReceiver}, type=1, pkg=ru.yandex.music}
+      active=true
+      flags=3
+      rating type=1
+      controllers: 5
+      state=PlaybackState {state=PLAYING(3), position=21186, buffered position=0, speed=1.0, updated=84229502, actions=524283, custom actions=[Action:mName='Не нравится Не выбрано, mIcon=2131231423, mExtras=Bundle[EMPTY_PARCEL], Action:mName='Нравится Не выбрано, mIcon=2131231519, mExtras=Bundle[EMPTY_PARCEL]], active item id=35, error=null}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null
+      volumeType=LOCAL, controlType=ABSOLUTE, max=0, current=0, volumeControlId=null
+      metadata: size=18, description=Repulsive in It's Splendid Beauty, Crowbar, null
+      queueTitle=Моя волна, size=36
+Audio playback (lastly played comes first)
+  uid=10375 packages=ru.yandex.music 
+mMediaButtionCustomizationEnabled:true
+Media session config:
+  media_session_calback_fgs_allowlist_duration_ms: [cur: 10000, def: 10000]
+  media_session_callback_fgs_while_in_use_temp_allow_duration_ms: [cur: 10000, def: 10000]
+  media_session_temp_user_engaged_duration_ms: [cur: 600000, def: 600000]
+
+=== WINDOWS ===
+  Window #4 Window{com.vivo.musicwidgetmix:f582925 u0 MusicCard type=2009}:
+  Window #6 Window{com.android.systemui:3b01a99 u0 ScreenDecorOverlayBottom type=2017}:
+  Window #7 Window{com.android.systemui:dc19681 u0 ScreenDecorOverlay type=2017}:
+  Window #8 Window{com.android.systemui:9db4522 u0 NotificationShade type=2040}:
+  Window #9 Window{com.android.systemui:a9f53ac u0 StatusBar type=2000}:
+  Window #10 Window{com.android.systemui:d9c0408 u0 ShellDropTarget type=2038}:
