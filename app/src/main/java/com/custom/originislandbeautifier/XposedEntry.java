@@ -455,13 +455,16 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         if (ev == null) return;
                         int act = ev.getActionMasked();
                         boolean consumed = Boolean.TRUE.equals(param.getResult());
+                        float touchF = -1f;
+                        int bw = bv.getWidth();
+                        if (bw > 0) {
+                            float usableW = Math.max(1f, bw - bv.getPaddingLeft() - bv.getPaddingRight());
+                            touchF = Math.max(0f, Math.min(1f, (ev.getX() - bv.getPaddingLeft()) / usableW));
+                        }
                         if (act == MotionEvent.ACTION_DOWN) {
                             if (consumed) {
                                 expWaveScrubbing = true;
-                                float f = readBarFraction(bv);
-                                if (f < 0f && bv.getWidth() > 0) {
-                                    f = Math.max(0f, Math.min(1f, ev.getX() / (float) bv.getWidth()));
-                                }
+                                float f = (touchF >= 0f) ? touchF : readBarFraction(bv);
                                 if (f >= 0f) expWaveScrubFrac = f;
                                 View c = activeIslandContainerRef != null ? activeIslandContainerRef.get() : null;
                                 if (c != null) c.postInvalidateOnAnimation();
@@ -470,10 +473,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                         } else if (act == MotionEvent.ACTION_MOVE) {
                             if (expWaveScrubbing && consumed) {
-                                float f = readBarFraction(bv);
-                                if (f < 0f && bv.getWidth() > 0) {
-                                    f = Math.max(0f, Math.min(1f, ev.getX() / (float) bv.getWidth()));
-                                }
+                                float f = (touchF >= 0f) ? touchF : readBarFraction(bv);
                                 if (f >= 0f) expWaveScrubFrac = f;
                                 View c = activeIslandContainerRef != null ? activeIslandContainerRef.get() : null;
                                 if (c != null) c.postInvalidateOnAnimation();
@@ -481,7 +481,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
                             if (expWaveScrubbing) {
                                 if (act == MotionEvent.ACTION_UP) {
-                                    float f = readBarFraction(bv);
+                                    float f = (touchF >= 0f) ? touchF : readBarFraction(bv);
                                     if (f >= 0f) expWaveScrubFrac = f;
                                     expWaveLastScrubEndMs = SystemClock.uptimeMillis();
                                 } else {
@@ -1980,9 +1980,34 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         float splitX = startX + (endX - startX) * frac;
                         float strokeW = 3.2f * density;
                         boolean playing = MediaTracker.isPlaying(v.getContext());
-                        float thumbW = 3.6f * density;
-                        float thumbH = Math.min(14.5f * density, Math.max(8f * density, v.getHeight() - 2f * density));
-                        float gap = 5.5f * density;
+                        long nowMs = SystemClock.uptimeMillis();
+                        Object lastMsObj = v.getTag(0x5F01B222);
+                        float dt = (lastMsObj instanceof Long)
+                                ? Math.min(0.06f, Math.max(0.004f, (nowMs - ((Long) lastMsObj)) / 1000f))
+                                : 0.016f;
+                        v.setTag(0x5F01B222, nowMs);
+
+                        Object morphObj = v.getTag(0x5F01B221);
+                        float morph = (morphObj instanceof Float) ? (Float) morphObj : (playing ? 1f : 0f);
+                        float targetMorph = playing ? 1f : 0f;
+                        morph += (targetMorph - morph) * Math.min(1f, dt * 8.5f);
+                        if (Math.abs(morph - targetMorph) < 0.004f) morph = targetMorph;
+                        v.setTag(0x5F01B221, morph);
+
+                        Object phaseObj = v.getTag(0x5F01B223);
+                        float phase = (phaseObj instanceof Float) ? (Float) phaseObj : 0f;
+                        if (morph > 0.005f) {
+                            phase += dt * (float) Math.PI * morph;
+                            if (phase > (float) (Math.PI * 200.0)) phase -= (float) (Math.PI * 200.0);
+                            v.setTag(0x5F01B223, phase);
+                        }
+
+                        float pillW = 3.6f * density;
+                        float pillH = Math.min(14.5f * density, Math.max(8f * density, v.getHeight() - 2f * density));
+                        float dotD = 7.2f * density;
+                        float thumbW = dotD + (pillW - dotD) * morph;
+                        float thumbH = dotD + (pillH - dotD) * morph;
+                        float gap = (4.2f + 1.3f * morph) * density;
 
                         expBgPaint.setStrokeCap(Paint.Cap.ROUND);
                         expBgPaint.setStrokeWidth(3.0f * density);
@@ -2001,11 +2026,9 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             float ampScale = (HookPrefs.waveAmp / 100f)
                                     * (HookPrefs.waveBeatSync ? (0.75f + 0.65f * beatEnergy) : 1f);
                             float maxSafeAmp = Math.max(1.8f * density, (v.getHeight() - strokeW) * 0.42f);
-                            float amp = playing ? Math.min(2.8f * density * ampScale, maxSafeAmp) : 0f;
+                            float amp = Math.min(2.8f * density * ampScale, maxSafeAmp) * morph;
                             float lambda = 28f * density;
                             float freq = (float) (2.0 * Math.PI / lambda);
-                            long periodMs = 2000L;
-                            float phase = playing ? ((SystemClock.uptimeMillis() % periodMs) / (float) periodMs) * (float) (2.0 * Math.PI) : 0f;
                             float step = Math.max(1.2f, 1.2f * density);
 
                             expWavePath.reset();
@@ -2027,9 +2050,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
                         RectF thumb = new RectF(splitX - thumbW / 2f, yCenter - thumbH / 2f,
                                 splitX + thumbW / 2f, yCenter + thumbH / 2f);
-                        canvas.drawRoundRect(thumb, thumbW / 2f, thumbW / 2f, thumbPaint);
+                        float cornerR = Math.min(thumbW, thumbH) / 2f;
+                        canvas.drawRoundRect(thumb, cornerR, cornerR, thumbPaint);
 
-                        if (playing) {
+                        if (playing || morph > 0.005f || Math.abs(targetFrac - frac) > 0.001f) {
                             v.postInvalidateOnAnimation();
                         }
                         param.setResult(null);
@@ -5834,15 +5858,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 param.args[0] = desired;
                             } catch (Throwable ignored) {}
                         }
-                        @Override protected void afterHookedMethod(MethodHookParam param) {
-                            try {
-                                boolean liked = Boolean.TRUE.equals(param.args[0]);
-                                Object favObj = XposedHelpers.getObjectField(param.thisObject, "mFavoriteItemView");
-                                if (favObj instanceof View) {
-                                    MediaCardBeautifier.applyLikeVisual((View) favObj, liked);
-                                }
-                            } catch (Throwable ignored) {}
-                        }
                     });
                 } catch (Throwable ignored) {}
                 if (menuItemCls != null) {
@@ -5868,16 +5883,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                     ctrlV.setTag(0x5F01B120, now);
                                     ctrlV.setTag(0x5F01B121, nextLiked);
                                     XposedHelpers.callMethod(param.thisObject, "setFavorite", nextLiked);
-                                    final View favView = (param.args[0] instanceof View) ? (View) param.args[0] : null;
-                                    if (favView != null) {
-                                        MediaCardBeautifier.applyLikeVisual(favView, nextLiked);
-                                        favView.postDelayed(new Runnable() {
-                                            @Override public void run() { MediaCardBeautifier.applyLikeVisual(favView, nextLiked); }
-                                        }, 120L);
-                                        favView.postDelayed(new Runnable() {
-                                            @Override public void run() { MediaCardBeautifier.applyLikeVisual(favView, nextLiked); }
-                                        }, 350L);
-                                    }
                                     param.setResult(null);
                                 } catch (Throwable ignored) {}
                             }

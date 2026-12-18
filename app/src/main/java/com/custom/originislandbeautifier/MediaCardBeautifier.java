@@ -342,8 +342,22 @@ public final class MediaCardBeautifier {
         }
     }
 
+    private static boolean isVivoNativeFav(View v) {
+        View cur = v;
+        for (int depth = 0; cur != null && depth < 5; depth++) {
+            String cn = cur.getClass().getName().toLowerCase(Locale.ROOT);
+            if (cn.contains("musicwidgetmix") || cn.contains("menuitemview")
+                    || cn.contains("musiciconimageview") || cn.contains("musiccontrolpanelview")) {
+                return true;
+            }
+            ViewParent p = cur.getParent();
+            cur = (p instanceof View) ? (View) p : null;
+        }
+        return false;
+    }
+
     private static boolean isLikeView(View v) {
-        if (v == null) return false;
+        if (v == null || isVivoNativeFav(v)) return false;
         String id = safeId(v);
         if (id.contains("dislike") || id.contains("unfav") || id.contains("thumb_down")) return false;
         if (id.contains("like") || id.contains("favor") || id.contains("heart")
