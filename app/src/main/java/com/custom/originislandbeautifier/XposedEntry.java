@@ -541,7 +541,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
         }
         if ("com.android.systemui".equals(lpparam.packageName)) {
             hookSystemUiPluginLoader(lpparam.classLoader);
-            hookSystemUiClipboardBridge();
+            hookSystemUiClipboardBridge(lpparam.classLoader);
         }
         if ("com.vivo.systemuiplugin".equals(lpparam.packageName)) {
             hookIslandServiceProxy(lpparam.classLoader);
@@ -1118,38 +1118,80 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
     private static volatile boolean clipBridgeInstalled = false;
 
-    private static void hookSystemUiClipboardBridge() {
+    private static void dumpAutoPatchFromClip(Context ctx, android.content.ClipboardManager cm) {
+        if (ctx == null || cm == null) return;
+        try {
+            android.content.ClipData cd = cm.getPrimaryClip();
+            if (cd == null || cd.getItemCount() == 0) return;
+            CharSequence cs = cd.getItemAt(0).coerceToText(ctx);
+            if (cs == null) return;
+            String text = cs.toString();
+            if (!text.startsWith("# OIB_AUTO_PATCH")) return;
+            java.io.File out = new java.io.File(ctx.getCacheDir(), "oib_auto_patch.sh");
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+            try {
+                fos.write(text.getBytes("UTF-8"));
+            } finally {
+                fos.close();
+            }
+            XposedBridge.log("[OIB_CLIP] Saved patch to " + out.getAbsolutePath());
+        } catch (Throwable t) {
+            XposedBridge.log("[OIB_CLIP] dump error: " + t);
+        }
+    }
+
+    private static volatile boolean clipListenerRegistered = false;
+
+    private static void ensureClipListener(final Context rawCtx) {
+        if (clipListenerRegistered || rawCtx == null) return;
+        final Context app = rawCtx.getApplicationContext() != null ? rawCtx.getApplicationContext() : rawCtx;
+        if (!"com.android.systemui".equals(app.getPackageName())) return;
+        final android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null) return;
+        clipListenerRegistered = true;
+        cm.addPrimaryClipChangedListener(new android.content.ClipboardManager.OnPrimaryClipChangedListener() {
+            @Override public void onPrimaryClipChanged() {
+                dumpAutoPatchFromClip(app, cm);
+            }
+        });
+        XposedBridge.log("[OIB_CLIP] Registered SystemUI ClipboardManager listener");
+    }
+
+    private static void hookSystemUiClipboardBridge(ClassLoader cl) {
         if (clipBridgeInstalled) return;
         clipBridgeInstalled = true;
         try {
+            Class<?> clCls = XposedHelpers.findClassIfExists("com.android.systemui.clipboardoverlay.ClipboardListener", cl);
+            if (clCls != null) {
+                XposedBridge.hookAllMethods(clCls, "onPrimaryClipChanged", new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            Object ctxObj = XposedHelpers.getObjectField(param.thisObject, "mContext");
+                            Object cmObj = XposedHelpers.getObjectField(param.thisObject, "mClipboardManager");
+                            if (ctxObj instanceof Context && cmObj instanceof android.content.ClipboardManager) {
+                                dumpAutoPatchFromClip((Context) ctxObj, (android.content.ClipboardManager) cmObj);
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                });
+            }
+        } catch (Throwable ignored) {}
+        try {
             XposedHelpers.findAndHookMethod(android.app.Application.class, "onCreate", new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
-                    try {
-                        final android.app.Application app = (android.app.Application) param.thisObject;
-                        if (app == null || !"com.android.systemui".equals(app.getPackageName())) return;
-                        final android.content.ClipboardManager cm =
-                                (android.content.ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cm == null) return;
-                        cm.addPrimaryClipChangedListener(new android.content.ClipboardManager.OnPrimaryClipChangedListener() {
-                            @Override public void onPrimaryClipChanged() {
-                                try {
-                                    android.content.ClipData cd = cm.getPrimaryClip();
-                                    if (cd == null || cd.getItemCount() == 0) return;
-                                    CharSequence cs = cd.getItemAt(0).coerceToText(app);
-                                    if (cs == null) return;
-                                    String text = cs.toString();
-                                    if (!text.startsWith("# OIB_AUTO_PATCH")) return;
-                                    java.io.File out = new java.io.File(app.getCacheDir(), "oib_auto_patch.sh");
-                                    java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
-                                    try {
-                                        fos.write(text.getBytes("UTF-8"));
-                                    } finally {
-                                        fos.close();
-                                    }
-                                } catch (Throwable ignored) {}
-                            }
-                        });
-                    } catch (Throwable ignored) {}
+                    if (param.thisObject instanceof Context) {
+                        ensureClipListener((Context) param.thisObject);
+                    }
+                }
+            });
+        } catch (Throwable ignored) {}
+        try {
+            XposedHelpers.findAndHookMethod(View.class, "onAttachedToWindow", new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam param) {
+                    if (!clipListenerRegistered && param.thisObject instanceof View) {
+                        ensureClipListener(((View) param.thisObject).getContext());
+                    }
                 }
             });
         } catch (Throwable ignored) {}
