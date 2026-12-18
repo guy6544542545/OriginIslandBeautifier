@@ -531,6 +531,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
+        activeInstance = this;
         android.util.Log.i("OIB_SUPERX", "HLP pkg=" + lpparam.packageName + " proc=" + android.app.Application.getProcessName());
         MediaCardBeautifier.install(lpparam.classLoader, lpparam.packageName);
         if ("com.vivo.musicwidgetmix".equals(lpparam.packageName)) {
@@ -617,6 +618,9 @@ public class XposedEntry implements IXposedHookLoadPackage {
         return false;
     }
 
+    private static volatile XposedEntry activeInstance = null;
+    private static final java.util.Set<ClassLoader> hookedMixClassLoaders =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<ClassLoader>());
     private static volatile Object liveSuperXListener = null;
     private static volatile Object liveSuperXController = null;
     private static volatile ClassLoader islandClassLoader = null;
@@ -1108,6 +1112,31 @@ public class XposedEntry implements IXposedHookLoadPackage {
         }
     }
 
+    private static void attachMixPluginClassLoader(ClassLoader pcl) {
+        if (pcl == null || !hookedMixClassLoaders.add(pcl)) return;
+        XposedEntry inst = activeInstance;
+        if (inst == null) return;
+        XposedBridge.log("[OIB_MIX] Attaching MusicWidgetMix hooks to plugin ClassLoader: " + pcl);
+        try {
+            if (inst.expandedSeekDrawHook != null) {
+                String[] vivoSeekClasses = new String[]{
+                        "com.originui.widget.vgearseekbar.VSeekbarColorEffect",
+                        "com.originui.widget.vgearseekbar.VTickProgressBar",
+                        "com.vivo.musicwidgetmix.view.nano.MusicWidgetProgressBar"
+                };
+                for (String vsn : vivoSeekClasses) {
+                    Class<?> vsCls = XposedHelpers.findClassIfExists(vsn, pcl);
+                    if (vsCls != null) {
+                        XposedHelpers.findAndHookMethod(vsCls, "onDraw", Canvas.class, inst.expandedSeekDrawHook);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        try {
+            inst.hookMusicWidgetMix(pcl);
+        } catch (Throwable ignored) {}
+    }
+
     private static void hookSystemUiPluginLoader(final ClassLoader cl) {
         try {
             hookIslandServiceProxy(cl);
@@ -1122,10 +1151,42 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         if ("com.vivo.systemuiplugin".equals(pkg)) {
                             ClassLoader pcl = (ClassLoader) param.getResult();
                             if (pcl != null) hookIslandServiceProxy(pcl);
+                        } else if ("com.vivo.musicwidgetmix".equals(pkg)) {
+                            ClassLoader pcl = (ClassLoader) param.getResult();
+                            if (pcl != null) attachMixPluginClassLoader(pcl);
                         }
                     } catch (Throwable ignored) {}
                 }
             });
+        } catch (Throwable ignored) {}
+        try {
+            Class<?> mixMgrCls = XposedHelpers.findClassIfExists(
+                    "com.vivo.systemui.plugin.VivoMixMusicPluginManager", cl);
+            if (mixMgrCls != null) {
+                XC_MethodHook mixViewHook = new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            Object res = param.getResult();
+                            if (res != null) {
+                                ClassLoader pcl = res.getClass().getClassLoader();
+                                if (pcl != null && pcl != cl) {
+                                    attachMixPluginClassLoader(pcl);
+                                }
+                            }
+                            Object pluginObj = XposedHelpers.getObjectField(param.thisObject, "vivoMixMusicPlugin");
+                            if (pluginObj != null) {
+                                ClassLoader pcl2 = pluginObj.getClass().getClassLoader();
+                                if (pcl2 != null && pcl2 != cl) {
+                                    attachMixPluginClassLoader(pcl2);
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                };
+                XposedBridge.hookAllMethods(mixMgrCls, "createMixWidget", mixViewHook);
+                XposedBridge.hookAllMethods(mixMgrCls, "getMixWidget", mixViewHook);
+                XposedBridge.hookAllMethods(mixMgrCls, "addPlugin", mixViewHook);
+            }
         } catch (Throwable ignored) {}
         try {
             Class<?> pclCls = dalvik.system.PathClassLoader.class;
@@ -1878,26 +1939,38 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         float density = v.getResources().getDisplayMetrics().density;
                         if (v.getWidth() < v.getHeight() * 2.2f) return;
 
-                        float frac = -1f;
-                        if (v instanceof ProgressBar) {
-                            ProgressBar pb = (ProgressBar) v;
-                            float max = pb.getMax();
-                            if (max > 0) frac = pb.getProgress() / max;
-                        } else {
-                            try {
-                                Object maxObj = XposedHelpers.callMethod(v, "getMax");
-                                Object progObj = XposedHelpers.callMethod(v, "getProgress");
-                                if (maxObj instanceof Number && progObj instanceof Number) {
-                                    float max = ((Number) maxObj).floatValue();
-                                    if (max > 0f) frac = ((Number) progObj).floatValue() / max;
-                                }
-                            } catch (Throwable ignored) {}
+                        boolean isDragging = v.isPressed();
+                        float targetFrac = -1f;
+                        if (!isDragging) {
+                            targetFrac = MediaTracker.getProgress(v.getContext());
                         }
-                        if (frac < 0f) {
-                            frac = MediaTracker.getProgress(v.getContext());
+                        if (targetFrac < 0f) {
+                            if (v instanceof ProgressBar) {
+                                ProgressBar pb = (ProgressBar) v;
+                                float max = pb.getMax();
+                                if (max > 0) targetFrac = pb.getProgress() / max;
+                            } else {
+                                try {
+                                    Object maxObj = XposedHelpers.callMethod(v, "getMax");
+                                    Object progObj = XposedHelpers.callMethod(v, "getProgress");
+                                    if (maxObj instanceof Number && progObj instanceof Number) {
+                                        float max = ((Number) maxObj).floatValue();
+                                        if (max > 0f) targetFrac = ((Number) progObj).floatValue() / max;
+                                    }
+                                } catch (Throwable ignored) {}
+                            }
                         }
-                        if (frac < 0f) frac = 0f;
-                        frac = Math.max(0f, Math.min(1f, frac));
+                        if (targetFrac < 0f) targetFrac = 0f;
+                        targetFrac = Math.max(0f, Math.min(1f, targetFrac));
+                        float frac = targetFrac;
+                        Object prevObj = v.getTag(0x5F01B220);
+                        if (prevObj instanceof Float) {
+                            float prev = (Float) prevObj;
+                            if (Math.abs(targetFrac - prev) < 0.18f && !isDragging) {
+                                frac = prev + (targetFrac - prev) * 0.22f;
+                            }
+                        }
+                        v.setTag(0x5F01B220, frac);
 
                         float startX = v.getPaddingLeft() + 6f * density;
                         float endX = v.getWidth() - v.getPaddingRight() - 6f * density;
