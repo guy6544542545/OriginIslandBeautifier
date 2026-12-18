@@ -159,7 +159,8 @@ public final class MediaCardBeautifier {
 
         // Big Origin Player inner card (com.vivo.musicwidgetmix)
         boolean isMixCard = cn.contains("com.vivo.musicwidgetmix")
-                && (id.contains("card") || id.contains("panel_content") || id.contains("play_card")
+                && (cn.contains("musiccontainer") || cn.contains("musicplaypanel")
+                || id.contains("card") || id.contains("panel_content") || id.contains("play_card")
                 || id.contains("music_play_root") || (h < sh * 0.84f && h > sh * 0.42f && w < sw * 0.95f && w > sw * 0.70f));
 
         return isShadeCard || isMixCard;
@@ -344,6 +345,7 @@ public final class MediaCardBeautifier {
     private static boolean isLikeView(View v) {
         if (v == null) return false;
         String id = safeId(v);
+        if (id.contains("dislike") || id.contains("unfav") || id.contains("thumb_down")) return false;
         if (id.contains("like") || id.contains("favor") || id.contains("heart")
                 || id.contains("collect") || id.contains("love")) {
             return true;
@@ -351,6 +353,9 @@ public final class MediaCardBeautifier {
         CharSequence cd = v.getContentDescription();
         if (cd != null) {
             String s = cd.toString().toLowerCase(Locale.ROOT);
+            if (s.contains("dislike") || s.contains("не нравит") || s.contains("дизлайк") || s.contains("thumb_down")) {
+                return false;
+            }
             if (s.contains("like") || s.contains("favor") || s.contains("heart")
                     || s.contains("нравит") || s.contains("лайк") || s.contains("избран")) {
                 return true;
@@ -391,27 +396,7 @@ public final class MediaCardBeautifier {
     }
 
     private static boolean toggleLike(Context ctx, View btn) {
-        boolean nextState = !Boolean.TRUE.equals(btn.getTag(0x5F01B11E));
-        try {
-            MediaController mc = MediaTracker.getActiveController(ctx);
-            if (mc != null) {
-                PlaybackState ps = mc.getPlaybackState();
-                if (ps != null && ps.getCustomActions() != null) {
-                    for (PlaybackState.CustomAction ca : ps.getCustomActions()) {
-                        String a = ca.getAction() != null ? ca.getAction().toLowerCase(Locale.ROOT) : "";
-                        String n = ca.getName() != null ? ca.getName().toString().toLowerCase(Locale.ROOT) : "";
-                        if (a.contains("like") || a.contains("favor") || a.contains("heart") || a.contains("love")
-                                || a.contains("collect") || a.contains("thumb_up")
-                                || n.contains("like") || n.contains("favor") || n.contains("нравит") || n.contains("лайк")) {
-                            mc.getTransportControls().sendCustomAction(ca, ca.getExtras());
-                            btn.setTag(0x5F01B11E, nextState);
-                            return nextState;
-                        }
-                    }
-                }
-                mc.getTransportControls().setRating(Rating.newHeartRating(nextState));
-            }
-        } catch (Throwable ignored) {}
+        boolean nextState = MediaTracker.toggleLike(ctx);
         btn.setTag(0x5F01B11E, nextState);
         return nextState;
     }

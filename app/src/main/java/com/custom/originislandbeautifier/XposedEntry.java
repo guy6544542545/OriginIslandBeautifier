@@ -1972,6 +1972,19 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     XposedHelpers.findAndHookMethod(absSeekCls, "onDraw", Canvas.class, seekDrawHook);
                 }
             } catch (Throwable ignored) {}
+            try {
+                String[] vivoSeekClasses = new String[]{
+                        "com.originui.widget.vgearseekbar.VSeekbarColorEffect",
+                        "com.originui.widget.vgearseekbar.VTickProgressBar",
+                        "com.vivo.musicwidgetmix.view.nano.MusicWidgetProgressBar"
+                };
+                for (String vsn : vivoSeekClasses) {
+                    Class<?> vsCls = XposedHelpers.findClassIfExists(vsn, cl);
+                    if (vsCls != null) {
+                        XposedHelpers.findAndHookMethod(vsCls, "onDraw", Canvas.class, seekDrawHook);
+                    }
+                }
+            } catch (Throwable ignored) {}
 
             Class<?> capContentCls = XposedHelpers.findClassIfExists("com.vivo.island.view.CapsuleContentView", cl);
             if (capContentCls != null) {
@@ -5739,6 +5752,19 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     } catch (Throwable ignored) {}
                 }
             }
+
+            // Force-enable Playlist button on MusicPlayPanelContainer
+            try {
+                Class<?> contCls = XposedHelpers.findClassIfExists(
+                        "com.vivo.musicwidgetmix.view.steep.cardview.MusicPlayPanelContainer", cl);
+                if (contCls != null) {
+                    XposedHelpers.findAndHookMethod(contCls, "initPlayList", boolean.class, new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            param.args[0] = Boolean.TRUE;
+                        }
+                    });
+                }
+            } catch (Throwable ignored) {}
 
             // Populate native OriginOS Playlist screen (< Яндекс Музыка | Playlist ...) instead of infinite Loading
             String[] tabViews = new String[]{
