@@ -364,7 +364,45 @@ public final class MediaCardBeautifier {
         return false;
     }
 
+    public static void applyLikeVisual(View v, boolean liked) {
+        if (v == null) return;
+        try {
+            v.setSelected(liked);
+            v.setActivated(liked);
+            if (v instanceof ImageView) {
+                ImageView iv = (ImageView) v;
+                if (liked) {
+                    iv.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFFF3B5C));
+                    iv.setColorFilter(0xFFFF3B5C, PorterDuff.Mode.SRC_IN);
+                } else {
+                    iv.setImageTintList(null);
+                    iv.clearColorFilter();
+                }
+                iv.invalidate();
+            } else if (v instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) v;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    applyLikeVisual(vg.getChildAt(i), liked);
+                }
+            }
+            v.invalidate();
+        } catch (Throwable ignored) {}
+    }
+
     private static void attachUniversalLike(final View v) {
+        try {
+            Object tsObj = v.getTag(0x5F01B11F);
+            Object stObj = v.getTag(0x5F01B11E);
+            boolean curLiked;
+            if (tsObj instanceof Long && stObj instanceof Boolean
+                    && (SystemClock.uptimeMillis() - ((Long) tsObj)) < 2500L) {
+                curLiked = (Boolean) stObj;
+            } else {
+                curLiked = MediaTracker.isCurrentTrackLiked(v.getContext());
+                v.setTag(0x5F01B11E, curLiked);
+            }
+            applyLikeVisual(v, curLiked);
+        } catch (Throwable ignored) {}
         synchronized (hookedLikes) {
             if (Boolean.TRUE.equals(hookedLikes.get(v))) return;
             hookedLikes.put(v, Boolean.TRUE);
@@ -375,16 +413,16 @@ public final class MediaCardBeautifier {
             if (v.getAlpha() < 0.85f) v.setAlpha(1f);
             v.setOnClickListener(new View.OnClickListener() {
                 @Override
-                public void onClick(View btn) {
-                    boolean liked = toggleLike(btn.getContext(), btn);
+                public void onClick(final View btn) {
+                    final boolean liked = toggleLike(btn.getContext(), btn);
                     btn.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                    if (btn instanceof ImageView) {
-                        if (liked) {
-                            ((ImageView) btn).setColorFilter(0xFFFF3B5C, PorterDuff.Mode.SRC_IN);
-                        } else {
-                            ((ImageView) btn).clearColorFilter();
-                        }
-                    }
+                    applyLikeVisual(btn, liked);
+                    btn.postDelayed(new Runnable() {
+                        @Override public void run() { applyLikeVisual(btn, liked); }
+                    }, 120L);
+                    btn.postDelayed(new Runnable() {
+                        @Override public void run() { applyLikeVisual(btn, liked); }
+                    }, 350L);
                     btn.animate().cancel();
                     btn.setScaleX(0.82f);
                     btn.setScaleY(0.82f);
@@ -396,7 +434,17 @@ public final class MediaCardBeautifier {
     }
 
     private static boolean toggleLike(Context ctx, View btn) {
-        boolean nextState = MediaTracker.toggleLike(ctx);
+        long now = SystemClock.uptimeMillis();
+        Object tsObj = btn.getTag(0x5F01B11F);
+        Object stObj = btn.getTag(0x5F01B11E);
+        boolean nextState;
+        if (tsObj instanceof Long && stObj instanceof Boolean && (now - ((Long) tsObj)) < 2500L) {
+            nextState = !((Boolean) stObj);
+            MediaTracker.toggleLike(ctx);
+        } else {
+            nextState = MediaTracker.toggleLike(ctx);
+        }
+        btn.setTag(0x5F01B11F, now);
         btn.setTag(0x5F01B11E, nextState);
         return nextState;
     }

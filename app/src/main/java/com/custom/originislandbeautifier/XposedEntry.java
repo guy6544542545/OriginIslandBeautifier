@@ -5806,18 +5806,78 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         }
                     });
                 } catch (Throwable ignored) {}
+                try {
+                    XposedHelpers.findAndHookMethod(ctrlCls, "hasFavorite", new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            param.setResult(Boolean.TRUE);
+                        }
+                    });
+                } catch (Throwable ignored) {}
+                try {
+                    XposedHelpers.findAndHookMethod(ctrlCls, "setFavorite", boolean.class, new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                View ctrlV = (View) param.thisObject;
+                                Context ctx = ctrlV != null ? ctrlV.getContext() : null;
+                                if (ctx == null) return;
+                                android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
+                                if (mc != null && "com.android.bbkmusic".equals(mc.getPackageName())) return;
+                                Object tsObj = ctrlV.getTag(0x5F01B120);
+                                Object stObj = ctrlV.getTag(0x5F01B121);
+                                boolean desired;
+                                if (tsObj instanceof Long && stObj instanceof Boolean
+                                        && (android.os.SystemClock.uptimeMillis() - ((Long) tsObj)) < 2500L) {
+                                    desired = (Boolean) stObj;
+                                } else {
+                                    desired = MediaTracker.isCurrentTrackLiked(ctx);
+                                }
+                                param.args[0] = desired;
+                            } catch (Throwable ignored) {}
+                        }
+                        @Override protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                boolean liked = Boolean.TRUE.equals(param.args[0]);
+                                Object favObj = XposedHelpers.getObjectField(param.thisObject, "mFavoriteItemView");
+                                if (favObj instanceof View) {
+                                    MediaCardBeautifier.applyLikeVisual((View) favObj, liked);
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    });
+                } catch (Throwable ignored) {}
                 if (menuItemCls != null) {
                     try {
                         XposedHelpers.findAndHookMethod(ctrlCls, "onFavoriteItemClick", menuItemCls, new XC_MethodHook() {
                             @Override protected void beforeHookedMethod(MethodHookParam param) {
                                 try {
-                                    View ctrlV = (View) param.thisObject;
+                                    final View ctrlV = (View) param.thisObject;
                                     Context ctx = ctrlV != null ? ctrlV.getContext() : null;
                                     if (ctx == null) return;
                                     android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
                                     if (mc != null && "com.android.bbkmusic".equals(mc.getPackageName())) return;
-                                    boolean nextLiked = MediaTracker.toggleLike(ctx);
+                                    long now = android.os.SystemClock.uptimeMillis();
+                                    Object tsObj = ctrlV.getTag(0x5F01B120);
+                                    Object prevSt = ctrlV.getTag(0x5F01B121);
+                                    final boolean nextLiked;
+                                    if (tsObj instanceof Long && prevSt instanceof Boolean && (now - ((Long) tsObj)) < 2500L) {
+                                        nextLiked = !((Boolean) prevSt);
+                                        MediaTracker.toggleLike(ctx);
+                                    } else {
+                                        nextLiked = MediaTracker.toggleLike(ctx);
+                                    }
+                                    ctrlV.setTag(0x5F01B120, now);
+                                    ctrlV.setTag(0x5F01B121, nextLiked);
                                     XposedHelpers.callMethod(param.thisObject, "setFavorite", nextLiked);
+                                    final View favView = (param.args[0] instanceof View) ? (View) param.args[0] : null;
+                                    if (favView != null) {
+                                        MediaCardBeautifier.applyLikeVisual(favView, nextLiked);
+                                        favView.postDelayed(new Runnable() {
+                                            @Override public void run() { MediaCardBeautifier.applyLikeVisual(favView, nextLiked); }
+                                        }, 120L);
+                                        favView.postDelayed(new Runnable() {
+                                            @Override public void run() { MediaCardBeautifier.applyLikeVisual(favView, nextLiked); }
+                                        }, 350L);
+                                    }
                                     param.setResult(null);
                                 } catch (Throwable ignored) {}
                             }
