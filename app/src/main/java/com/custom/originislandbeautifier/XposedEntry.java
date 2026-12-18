@@ -532,6 +532,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
         android.util.Log.i("OIB_SUPERX", "HLP pkg=" + lpparam.packageName + " proc=" + android.app.Application.getProcessName());
+        MediaCardBeautifier.install(lpparam.classLoader, lpparam.packageName);
         if ("com.vivo.musicwidgetmix".equals(lpparam.packageName)) {
             hookExpandedCoverAndSeekBar(lpparam.classLoader);
             hookMusicWidgetMix(lpparam.classLoader);
