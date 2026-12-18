@@ -104,9 +104,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static volatile long lastExpFlipTimeMs = 0L;
 
     private static volatile float beatEnergy = 0f;
-    public static float getBeatEnergy() { return beatEnergy; }
-    public static float[] getWaveSnapshot() { return waveSnapshot; }
-    public static void ensureVisualizerRunning() { ensureAudioVisualizer(); }
     private static volatile float bassBaseline = 0.22f;
     private static volatile float bassTarget = 0f;
     private static volatile float smoothBass = 0f;
@@ -537,7 +534,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
         android.util.Log.i("OIB_SUPERX", "HLP pkg=" + lpparam.packageName + " proc=" + android.app.Application.getProcessName());
         if ("com.vivo.musicwidgetmix".equals(lpparam.packageName)) {
             hookExpandedCoverAndSeekBar(lpparam.classLoader);
-            MediaCardBeautifier.installWindowWatcher(lpparam.classLoader, lpparam.packageName, expandedSeekDrawHook);
             hookMusicWidgetMix(lpparam.classLoader);
             return;
         }
@@ -564,7 +560,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
         hookSuperXWhitelist(cl);
         hookSystemUiStartup(cl);
         VolumeSliderAnimator.install(cl);
-        MediaCardBeautifier.installWindowWatcher(cl, lpparam.packageName, expandedSeekDrawHook);
     }
 
     private void hookSystemUiStartup(ClassLoader cl) {
@@ -1765,7 +1760,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     try {
                         final ImageView iv = (ImageView) param.thisObject;
                         if (Boolean.TRUE.equals(iv.getTag(TAG_SELF_SWAP))) return;
-                        if (!isInsideExpandedCapsule(iv) && !isMediaSeekBarTarget(iv)) return;
+                        if (!isInsideExpandedCapsule(iv)) return;
 
                         Drawable curDr = iv.getDrawable();
                         if (curDr == null) return;
@@ -1875,9 +1870,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         if (!HookPrefs.pixelWaveExpanded) return;
                         if (isInsideOibCard(v)) return;
                         if (!isMediaSeekBarTarget(v)) return;
-                        if (!isInsideExpandedCapsule(v)) {
-                            MediaCardBeautifier.attachFromSeekBar(v, this);
-                        }
 
                         Canvas canvas = (Canvas) param.args[0];
                         if (canvas == null || v.getWidth() < 40 || v.getHeight() < 6) return;
@@ -5842,7 +5834,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 HookPrefs.ensureInit(vg.getContext());
                                 enableMixPlaylistViews(vg);
                                 scanForExpandedSeekBars(vg, expandedSeekDrawHook);
-                                MediaCardBeautifier.attachToMixPanel(vg, expandedSeekDrawHook);
                             }
                         }
                     });
@@ -5853,7 +5844,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             if (param.thisObject instanceof ViewGroup) {
                                 ViewGroup vg = (ViewGroup) param.thisObject;
                                 scanForExpandedSeekBars(vg, expandedSeekDrawHook);
-                                MediaCardBeautifier.attachToMixPanel(vg, expandedSeekDrawHook);
                             }
                         }
                     });
