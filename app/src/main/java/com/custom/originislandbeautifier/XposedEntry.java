@@ -1125,18 +1125,26 @@ public class XposedEntry implements IXposedHookLoadPackage {
             if (cd == null || cd.getItemCount() == 0) return;
             CharSequence cs = cd.getItemAt(0).coerceToText(ctx);
             if (cs == null) return;
-            String text = cs.toString();
-            if (!text.startsWith("# OIB_AUTO_PATCH")) return;
-            java.io.File out = new java.io.File(ctx.getCacheDir(), "oib_auto_patch.sh");
-            java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+            String text = cs.toString().replace("\uFEFF", "");
+            if (!text.trim().startsWith("# OIB_AUTO_PATCH")) return;
+            java.io.File dir = ctx.getCacheDir();
+            if (dir == null) return;
+            if (!dir.exists()) dir.mkdirs();
+            java.io.File tmp = new java.io.File(dir, "oib_auto_patch.sh.tmp");
+            java.io.File out = new java.io.File(dir, "oib_auto_patch.sh");
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(tmp);
             try {
                 fos.write(text.getBytes("UTF-8"));
             } finally {
                 fos.close();
             }
-            XposedBridge.log("[OIB_CLIP] Saved patch to " + out.getAbsolutePath());
+            if (!tmp.renameTo(out)) {
+                java.io.FileOutputStream fos2 = new java.io.FileOutputStream(out);
+                try { fos2.write(text.getBytes("UTF-8")); } finally { fos2.close(); }
+            }
+            android.util.Log.i("OIB_CLIP", "Saved patch to " + out.getAbsolutePath() + " (" + text.length() + " bytes)");
         } catch (Throwable t) {
-            XposedBridge.log("[OIB_CLIP] dump error: " + t);
+            android.util.Log.w("OIB_CLIP", "dump error: " + t);
         }
     }
 
@@ -1155,7 +1163,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                 dumpAutoPatchFromClip(app, cm);
             }
         });
-        XposedBridge.log("[OIB_CLIP] Registered SystemUI ClipboardManager listener");
+        android.util.Log.i("OIB_CLIP", "Registered SystemUI ClipboardManager listener");
     }
 
     private static void hookSystemUiClipboardBridge(ClassLoader cl) {
@@ -1168,15 +1176,29 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     @Override protected void afterHookedMethod(MethodHookParam param) {
                         try {
                             Object ctxObj = XposedHelpers.getObjectField(param.thisObject, "mContext");
-                            Object cmObj = XposedHelpers.getObjectField(param.thisObject, "mClipboardManager");
-                            if (ctxObj instanceof Context && cmObj instanceof android.content.ClipboardManager) {
-                                dumpAutoPatchFromClip((Context) ctxObj, (android.content.ClipboardManager) cmObj);
+                            if (!(ctxObj instanceof Context)) return;
+                            Context ctx = (Context) ctxObj;
+                            android.content.ClipboardManager cm = null;
+                            try {
+                                Object cmObj = XposedHelpers.getObjectField(param.thisObject, "mClipboardManagerForUser");
+                                if (cmObj instanceof android.content.ClipboardManager) cm = (android.content.ClipboardManager) cmObj;
+                            } catch (Throwable ignored) {}
+                            if (cm == null) {
+                                cm = (android.content.ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
                             }
-                        } catch (Throwable ignored) {}
+                            if (cm != null) {
+                                dumpAutoPatchFromClip(ctx, cm);
+                            }
+                        } catch (Throwable t) {
+                            android.util.Log.w("OIB_CLIP", "ClipboardListener hook err: " + t);
+                        }
                     }
                 });
+                android.util.Log.i("OIB_CLIP", "Hooked ClipboardListener.onPrimaryClipChanged");
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            android.util.Log.w("OIB_CLIP", "hookSystemUiClipboardBridge err: " + t);
+        }
         try {
             XposedHelpers.findAndHookMethod(android.app.Application.class, "onCreate", new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
@@ -1201,7 +1223,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
         if (pcl == null || !hookedMixClassLoaders.add(pcl)) return;
         XposedEntry inst = activeInstance;
         if (inst == null) return;
-        XposedBridge.log("[OIB_MIX] Attaching MusicWidgetMix hooks to plugin ClassLoader: " + pcl);
+        android.util.Log.i("OIB_MIX", "Attaching MusicWidgetMix hooks to plugin ClassLoader: " + pcl);
         try {
             if (inst.expandedSeekDrawHook != null) {
                 String[] vivoSeekClasses = new String[]{
@@ -1275,7 +1297,25 @@ public class XposedEntry implements IXposedHookLoadPackage {
             Class<?> mixListenerCls = XposedHelpers.findClassIfExists(
                     "com.vivo.systemui.plugin.VivoMixMusicPluginManager$vivoMixMusicPluginListener$1", cl);
             if (mixListenerCls != null) {
-                XposedBridge.hookAllMethods(mixListenerCls, "onPluginConnected", new XC_MethodHook() {
+                XC_MethodHook loadedHook = new XC_MethodHook() {
+                    @Override protected void beforeHookedMethod(MethodHookParam param) {
+                        try {
+                            if (param.args != null && param.args.length > 0 && param.args[0] != null) {
+                                ClassLoader pcl = param.args[0].getClass().getClassLoader();
+                                if (pcl != null && pcl != cl) {
+                                    attachMixPluginClassLoader(pcl);
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    }
+                };
+                XposedBridge.hookAllMethods(mixListenerCls, "onPluginLoaded", loadedHook);
+                XposedBridge.hookAllMethods(mixListenerCls, "onPluginConnected", loadedHook);
+            }
+            Class<?> notiMixCls = XposedHelpers.findClassIfExists(
+                    "com.vivo.systemui.plugin.notification.VivoNotiMixMusicController", cl);
+            if (notiMixCls != null) {
+                XposedBridge.hookAllMethods(notiMixCls, "mixWidgetPluginLoaded", new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam param) {
                         try {
                             if (param.args != null && param.args.length > 0 && param.args[0] != null) {
@@ -1296,8 +1336,13 @@ public class XposedEntry implements IXposedHookLoadPackage {
                 protected void afterHookedMethod(MethodHookParam param) {
                     try {
                         Object dex = param.args != null && param.args.length > 0 ? param.args[0] : null;
-                        if (dex instanceof String && ((String) dex).contains("SystemUIPlugin")) {
-                            hookIslandServiceProxy((ClassLoader) param.thisObject);
+                        if (dex instanceof String) {
+                            String ds = (String) dex;
+                            if (ds.contains("SystemUIPlugin")) {
+                                hookIslandServiceProxy((ClassLoader) param.thisObject);
+                            } else if (ds.contains("VivoMusicWidgetMix") || ds.contains("musicwidgetmix")) {
+                                attachMixPluginClassLoader((ClassLoader) param.thisObject);
+                            }
                         }
                     } catch (Throwable ignored) {}
                 }
@@ -5935,6 +5980,32 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     XposedHelpers.findAndHookMethod(ctrlCls, "hasFavorite", new XC_MethodHook() {
                         @Override protected void beforeHookedMethod(MethodHookParam param) {
                             param.setResult(Boolean.TRUE);
+                        }
+                    });
+                } catch (Throwable ignored) {}
+                try {
+                    XposedBridge.hookAllMethods(ctrlCls, "initView", new XC_MethodHook() {
+                        @Override protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                View ctrlV = (View) param.thisObject;
+                                Context ctx = ctrlV != null ? ctrlV.getContext() : null;
+                                Object fv = XposedHelpers.getObjectField(param.thisObject, "mFavoriteItemView");
+                                if (fv instanceof View) {
+                                    View v = (View) fv;
+                                    v.setEnabled(true);
+                                    v.setClickable(true);
+                                    v.setAlpha(1f);
+                                }
+                                Object hv = XposedHelpers.getObjectField(param.thisObject, "mHotAreaFavoriteItemView");
+                                if (hv instanceof View) {
+                                    View v = (View) hv;
+                                    v.setEnabled(true);
+                                    v.setClickable(true);
+                                }
+                                if (ctx != null) {
+                                    XposedHelpers.callMethod(param.thisObject, "setFavorite", MediaTracker.isCurrentTrackLiked(ctx));
+                                }
+                            } catch (Throwable ignored) {}
                         }
                     });
                 } catch (Throwable ignored) {}
