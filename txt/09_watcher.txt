@@ -1,0 +1,36 @@
+16590 bash /data/data/com.termux/files/usr/bin/bash /data/data/com.termux/files/home/oib_watcher.sh
+21490 bash /data/data/com.termux/files/usr/bin/bash /data/data/com.termux/files/home/oib_watcher.sh
+#!/data/data/com.termux/files/usr/bin/bash
+PIDFILE="$HOME/.oib_watcher.pid"
+LOG="$HOME/last_patch_run.log"
+HASHFILE="$HOME/.oib_last_hash"
+echo $$ > "$PIDFILE"
+
+termux-wake-lock 2>/dev/null || true
+termux-notification --id oib_watch --ongoing \
+  --title "OIB Auto-Patch (SystemUI мост)" \
+  --content "Фоновый перехват активен" 2>/dev/null || true
+
+while true; do
+  CLIP="$(su -c 'for f in /data/user_de/0/com.android.systemui/cache/oib_auto_patch.sh /data/user/0/com.android.systemui/cache/oib_auto_patch.sh; do if [ -s "$f" ]; then cat "$f"; rm -f "$f"; break; fi; done' 2>/dev/null || true)"
+  if [ -n "$CLIP" ]; then
+    FIRST_LINE="$(printf '%s\n' "$CLIP" | head -n 1 | tr -d '\r')"
+    if [ "$FIRST_LINE" = "# OIB_AUTO_PATCH" ]; then
+      HASH="$(printf '%s' "$CLIP" | sha256sum | awk '{print $1}')"
+      LAST_HASH="$(cat "$HASHFILE" 2>/dev/null || true)"
+      if [ "$HASH" != "$LAST_HASH" ]; then
+        printf '%s' "$HASH" > "$HASHFILE"
+        termux-notification --id oib_status --title "OriginIsland" --content "Патч перехвачен! Выполняю..." 2>/dev/null || true
+        set -o pipefail
+        if printf '%s\n' "$CLIP" | bash > "$LOG" 2>&1; then
+          su -c "killall com.vivo.musicwidgetmix 2>/dev/null || true"
+          termux-notification --id oib_status --title "OriginIsland: готово!" --content "Патч применён" 2>/dev/null || true
+        else
+          tail -n 65 "$LOG" | termux-clipboard-set 2>/dev/null || true
+          termux-notification --id oib_status --title "OriginIsland: ошибка" --content "Лог ошибки в буфере" 2>/dev/null || true
+        fi
+      fi
+    fi
+  fi
+  sleep 1.5
+done

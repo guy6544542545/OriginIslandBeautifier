@@ -1,0 +1,856 @@
+=== CMD CLIPBOARD ===
+No shell command implementation.
+=== DUMPSYS MEDIA_SESSION ===
+MEDIA SESSION SERVICE (dumpsys media_session)
+
+10 sessions listeners.
+Global priority session is com.android.server.telecom/s7/1 (userId=0)
+  s7 com.android.server.telecom/s7/1 (userId=0)
+    ownerPid=18415, ownerUid=1000, userId=0
+    package=com.android.server.telecom
+    launchIntent=null
+    mediaButtonReceiver=null
+    active=false
+    flags=65537
+    rating type=0
+    controllers: 0
+    state=null
+    audioAttrs=AudioAttributes: usage=USAGE_VOICE_COMMUNICATION content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null
+    volumeType=LOCAL, controlType=ABSOLUTE, max=0, current=0, volumeControlId=null
+    metadata: null
+    queueTitle=null, size=0
+User Records:
+Record for full_user=0, profile_user=666
+  Volume key long-press listener: null
+  Volume key long-press listener package: 
+  Media key listener: null
+  Media key listener package: 
+  OnMediaKeyEventDispatchedListener: added 0 listener(s)
+  OnMediaKeyEventSessionChangedListener: added 1 listener(s)
+    from com.android.bluetooth
+  Last MediaButtonReceiver: MBR {pi=null, componentName=ComponentInfo{ru.yandex.music/com.yandex.music.shared.media.session.session.MusicMediaButtonReceiver}, type=1, pkg=ru.yandex.music}
+  Last VivoMediaButtonReceiver: MBR {pi=null, componentName=ComponentInfo{com.google.android.youtube/com.google.android.libraries.youtube.player.ui.mediasession.DisabledMediaButtonIntentReceiver_Receiver}, type=1, pkg=com.google.android.youtube}
+  Media button session is ru.yandex.music/androidx.media3.session.id./36 (userId=0)
+  Sessions Stack - have 1 sessions:
+    androidx.media3.session.id. ru.yandex.music/androidx.media3.session.id./36 (userId=0)
+      ownerPid=10151, ownerUid=10375, userId=0
+      package=ru.yandex.music
+      launchIntent=PendingIntent{6ce19fd: PendingIntentRecord{fcf88c4 ru.yandex.music startActivity}}
+      mediaButtonReceiver=MBR {pi=null, componentName=ComponentInfo{ru.yandex.music/com.yandex.music.shared.media.session.session.MusicMediaButtonReceiver}, type=1, pkg=ru.yandex.music}
+      active=true
+      flags=3
+      rating type=1
+      controllers: 5
+      state=PlaybackState {state=PLAYING(3), position=67048, buffered position=0, speed=1.0, updated=125757757, actions=524283, custom actions=[Action:mName='Не нравится Не выбрано, mIcon=2131231423, mExtras=Bundle[EMPTY_PARCEL], Action:mName='Нравится Не выбрано, mIcon=2131231519, mExtras=Bundle[EMPTY_PARCEL]], active item id=51, error=null}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null
+      volumeType=LOCAL, controlType=ABSOLUTE, max=0, current=0, volumeControlId=null
+      metadata: size=18, description=Hotel Room, Ax and the Hatchetmen, null
+      queueTitle=Моя волна, size=56
+Audio playback (lastly played comes first)
+  uid=10375 packages=ru.yandex.music 
+mMediaButtionCustomizationEnabled:true
+Media session config:
+  media_session_calback_fgs_allowlist_duration_ms: [cur: 10000, def: 10000]
+  media_session_callback_fgs_while_in_use_temp_allow_duration_ms: [cur: 10000, def: 10000]
+  media_session_temp_user_engaged_duration_ms: [cur: 600000, def: 600000]
+=== DUMPSYS SYSTEMUI ===
+SERVICE com.android.systemui/.SystemUIService 21f50fc pid=13597 user=0
+  Client:
+    Dump starting: 12-19 11:27:15.853
+
+    AppOpsControllerImpl:
+    ----------------------------------------------------------------------------
+    AppOpsController state:
+      Listening: true
+      Active Items:
+        AppOpItem(Op code=24, UID=10072, Package name=com.android.systemui, Paused=false)
+      Noted Items:
+        AppOpItem(Op code=1, UID=1000, Package name=com.vivo.vdfs, Paused=false)
+        AppOpItem(Op code=1, UID=10044, Package name=com.vivo.connbase, Paused=false)
+        AppOpItem(Op code=1, UID=10272, Package name=ru.yandex.yandexmaps, Paused=false)
+
+    CRITICAL dump took 0ms -- AppOpsControllerImpl
+
+    BatteryController:
+    ----------------------------------------------------------------------------
+    BatteryController state:
+      mHasReceivedBattery=true
+      mLevel=93
+      mPluggedIn=false
+      mCharging=false
+      mCharged=false
+      mIsBatteryDefender=false
+      mIsIncompatibleCharging=false
+      mPowerSave=false
+      mStateUnknown=false
+      Callbacks:------------------
+        com.android.systemui.statusbar.phone.DozeParameters$2@3dfb31c
+        com.vivo.blur.VivoBouncerBlurManager$batteryStateChangeCallback$1@279fb25
+        com.vivo.systemui.animation.OriginOSAnimationController@c1364fa
+        com.vivo.systemui.statusbar.island.StatusIslandPolicy@625aab
+        com.vivo.systemui.statusbar.island.LowPowerIsland@cc2e508
+        LightBarController: 
+         mAppearance=
+         stack #0: AppearanceRegion{ bounds=[0,0][1080,2344]} isLight=false
+         mNavigationLight=false
+         mHasLightNavigationBar=false
+        
+         mStatusBarMode=0 mNavigationBarMode=0
+        
+         mForceDarkForScrim=false
+         mForceLightForScrim=false
+        
+         mQsCustomizing=false
+         mQsExpanded=false
+         mBouncerVisible=false
+         mGlobalActionsVisible=false
+         mDirectReplying=false
+         mNavbarColorManagedByIme=true
+        
+         Recent Calculation Logs:
+           null
+           null
+        
+         StatusBarTransitionsController:
+          mTransitionDeferring=false  mTransitionPending=false mTintChangePending=false
+          mPendingDarkIntensity=0.0 mDarkIntensity=0.0 mNextDarkIntensity=0.0
+         mAreNavigationButtonForcedVisible=false
+        
+         NavigationBarTransitionsController:
+          mTransitionDeferring=false  mTransitionPending=false mTintChangePending=false
+          mPendingDarkIntensity=0.0 mDarkIntensity=0.0 mNextDarkIntensity=0.0
+         mAreNavigationButtonForcedVisible=false
+        
+        com.android.systemui.classifier.FalsingCollectorImpl$4@cf424a1
+        com.android.systemui.statusbar.pipeline.battery.data.repository.BatteryRepositoryImpl$batteryState$1$callback$1@ca2d6c6
+        com.vivo.blur.VivoBouncerBlurManager$batteryStateChangeCallback$1@1e9f687
+        com.android.systemui.statusbar.notification.collection.coordinator.ViewConfigCoordinator@d2549b4
+        com.android.systemui.statusbar.phone.DozeParameters$2@a8d69dd
+        com.android.systemui.statusbar.events.SystemEventCoordinator$batteryStateListener$1@2659952
+        com.android.systemui.battery.BatteryMeterViewController$3@1657423 location=HOME
+          BatteryMeterView:
+            mDrawable.getPowerSave: false
+            mBatteryPercentView.getText(): 93 %
+            mTextColor: #ecffffff
+            mBatteryStateUnknown: false
+            mIsIncompatibleCharging: false
+            mPluggedIn: false
+            mLevel: 93
+            mMode: 0
+            mUnifiedBatteryState: BatteryDrawableState(level=50, showPercent=false, color=None, attribution=null)
+        com.vivo.systemui.battery.VivoCirBatteryIconView{8bcdf05 V.ED..... ........ 94,35-136,77}
+        com.android.systemui.battery.BatteryMeterViewController$3@7a74d20 location=KEYGUARD
+          BatteryMeterView:
+            mDrawable.getPowerSave: false
+            mBatteryPercentView.getText(): 93 %
+            mTextColor: #ffffffff
+            mBatteryStateUnknown: false
+            mIsIncompatibleCharging: false
+            mPluggedIn: false
+            mLevel: 93
+            mMode: 0
+            mUnifiedBatteryState: BatteryDrawableState(level=50, showPercent=false, color=None, attribution=null)
+        com.vivo.systemui.battery.VivoCirBatteryIconView{21ea7e5 V.ED..... ......ID 94,35-136,77}
+        com.android.systemui.battery.BatteryMeterViewController$3@27bc6d9 location=SPLIT_QS
+          BatteryMeterView:
+            mDrawable.getPowerSave: false
+            mBatteryPercentView.getText(): 93 %
+            mTextColor: #ffffffff
+            mBatteryStateUnknown: false
+            mIsIncompatibleCharging: false
+            mPluggedIn: false
+            mLevel: 93
+            mMode: 1
+            mUnifiedBatteryState: BatteryDrawableState(level=50, showPercent=false, color=None, attribution=null)
+        com.vivo.systemui.battery.VivoCirBatteryIconView{d46a4f V.ED..... ......ID 97,39-139,81}
+      ------------------
+
+    CRITICAL dump took 2ms -- BatteryController
+
+    BluetoothController:
+    ----------------------------------------------------------------------------
+    BluetoothController state:
+      mLocalBluetoothManager=com.android.settingslib.bluetooth.LocalBluetoothManager@a1ff89e
+      mEnabled=true
+      mConnectionState=DISCONNECTED
+      mAudioProfileOnly=false
+      mIsActive=false
+      mConnectedDevices=[]
+      mCallbacks.size=2
+
+    CRITICAL dump took 0ms -- BluetoothController
+
+    DeviceEntryFaceAuthRepositoryImpl:
+    ----------------------------------------------------------------------------
+    DeviceEntryFaceAuthRepositoryImpl state:
+      cancellationInProgress: kotlinx.coroutines.flow.StateFlowImpl@5912f7f
+      _isLockedOut.value: false
+      _isAuthRunning.value: false
+      isDetectionSupported: false
+      FaceManager state:
+        faceManager: android.hardware.face.FaceManager@e4f725d
+        sensorPropertiesInternal: [ID: 1, Strength: 0, Type: 1, SupportsFaceDetection: false]
+        supportsFaceDetection: false
+      _pendingAuthenticateRequest: null
+      authCancellationSignal: null
+      detectCancellationSignal: null
+      _authenticationStatus: null
+      _detectionStatus: null
+      currentUserId: 0
+      keyguardSessionId: null
+      lockscreenBypassEnabled: false
+
+    CRITICAL dump took 0ms -- DeviceEntryFaceAuthRepositoryImpl
+
+    DozeParameters:
+    ----------------------------------------------------------------------------
+    getAlwaysOn(): false
+    getDisplayStateSupported(): false
+    getPulseDuration(): 6730
+    getPulseInDuration(): 130
+    getPulseInVisibleDuration(): 6000
+    getPulseOutDuration(): 600
+    getPulseOnSigMotion(): false
+    getVibrateOnSigMotion(): false
+    getVibrateOnPickup(): false
+    getProxCheckBeforePulse(): true
+    getPickupVibrationThreshold(): 2000
+    getSelectivelyRegisterSensorsUsingProx(): false
+    isQuickPickupEnabled(): false
+    isMinModeActive(): false
+
+    CRITICAL dump took 1ms -- DozeParameters
+
+    DumpStats:
+    ----------------------------------------------------------------------------
+      Doze summary stats (for +16m21s493ms):
+        Screen on (not pulsing): n=1 (3.667881482598449/hr)
+
+    CRITICAL dump took 0ms -- DumpStats
+
+    FalsingManager:
+    ----------------------------------------------------------------------------
+    BRIGHTLINE FALSING MANAGER
+    classifierEnabled=1
+    mJustUnlockedWithFace=0
+    isDocked=0
+    width=1080
+    height=2344
+
+    No recent swipes
+
+    Recent falsing info:
+      xdpi, ydpi: 408.68256, 408.55292
+      width, height: 1080, 2344
+      
+
+    CRITICAL dump took 0ms -- FalsingManager
+
+    FlashlightControllerImpl:
+    ----------------------------------------------------------------------------
+    FlashlightController state:
+      mCameraId=0
+      mFlashlightEnabled=false
+      mTorchAvailable=true
+
+    CRITICAL dump took 0ms -- FlashlightControllerImpl
+
+    HotspotControllerImpl:
+    ----------------------------------------------------------------------------
+    HotspotController state:
+      available=true
+      mHotspotState=null
+      mNumConnectedDevices=0
+      mWaitingForTerminalState=false
+
+    CRITICAL dump took 0ms -- HotspotControllerImpl
+
+    KeyguardStateControllerImpl:
+    ----------------------------------------------------------------------------
+    KeyguardStateController:
+      mShowing: false
+      mOccluded: false
+      mSecure: true
+      mCanDismissLockScreen: false
+      mTrustManaged: false
+      mTrusted: false
+      mDebugUnlocked: false
+      mFaceEnrolled: true
+      isKeyguardFadingAway: false
+      isKeyguardGoingAway: false
+      isLaunchTransitionFadingAway: false
+
+    CRITICAL dump took 0ms -- KeyguardStateControllerImpl
+
+    KeyguardStatusBarViewController:
+    ----------------------------------------------------------------------------
+    KeyguardStatusBarView:
+      mExplicitAlpha: -1.0
+      alpha: 1.0
+      visibility: 4
+    KeyguardStatusBarView:
+      visibility: 4
+      alpha: 1.0
+      mLayoutState: 1
+      mKeyguardUserSwitcherEnabled: false
+      mCarrierLabel visibility: 8
+      mCarrierLabel text: 
+      mUeLogoCarrierContainer: non-null
+      mConstructorStack: Sat Dec 19 11:10:54 GMT+03:00 2026
+    java.lang.reflect.Constructor.newInstance0:-2 java.lang.reflect.Constructor.newInstance:343 android.view.LayoutInflater.createView:760 android.view.LayoutInflater.createViewFromTag:948 android.view.LayoutInflater.parseInclude:1173 android.view.LayoutInflater.rInflate:1061 android.view.LayoutInflater.rInflateChildren:1026 android.view.LayoutInflater.rInflate:1069 android.view.LayoutInflater.rInflateChildren:1026 android.view.LayoutInflater.parseInclude:1201 android.view.LayoutInflater.rInflate:1061 android.view.LayoutInflater.rInflateChildren:1026 android.view.LayoutInflater.rInflate:1069 android.view.LayoutInflater.rInflateChildren:1026 android.view.LayoutInflater.inflate:585 android.view.LayoutInflater.inflate:476 android.view.LayoutInflater.inflate:427 com.android.systemui.qs.external.TileServices_Factory.get:413 dagger.internal.DoubleCheck.getSynchronized:54 dagger.internal.DoubleCheck.get:45 
+
+    CRITICAL dump took 1ms -- KeyguardStatusBarViewController
+
+    LauncherProxyService:
+    ----------------------------------------------------------------------------
+    LauncherProxyService state:
+      isConnected=true
+      mIsEnabled=true
+      mRecentsComponentName=ComponentInfo{com.bbk.launcher2/com.android.quickstep.RecentsActivity}
+      mQuickStepIntent=Intent { act=android.intent.action.QUICKSTEP_SERVICE xflg=0x4 pkg=com.bbk.launcher2 }
+      mBound=true
+      mCurrentBoundedUserId=0
+      mConnectionBackoffAttempts=0
+      mActiveNavBarRegion=null
+      mNavBarMode=2
+      mIsPrevServiceCleanedUp=false
+    SysUiState state:
+      mSysUiStateFlags=68989353984
+        allow_gesture|ime_visible|ime_switcher_button_visible|awake|back_dismiss_ime
+        backGestureDisabled=false
+        assistantGestureDisabled=false
+        pendingStateChanges=StateChange(flagsToSet=, flagsToClear=)
+
+    CRITICAL dump took 0ms -- LauncherProxyService
+
+    LeakDetector:
+    ----------------------------------------------------------------------------
+    SYSUI LEAK DETECTOR
+      disabled
+
+
+    CRITICAL dump took 0ms -- LeakDetector
+
+    LightBarControllerImpl:
+    ----------------------------------------------------------------------------
+    LightBarController: 
+     mAppearance=
+     stack #0: AppearanceRegion{ bounds=[0,0][1080,2344]} isLight=false
+     mNavigationLight=false
+     mHasLightNavigationBar=false
+
+     mStatusBarMode=0 mNavigationBarMode=0
+
+     mForceDarkForScrim=false
+     mForceLightForScrim=false
+
+     mQsCustomizing=false
+     mQsExpanded=false
+     mBouncerVisible=false
+     mGlobalActionsVisible=false
+     mDirectReplying=false
+     mNavbarColorManagedByIme=true
+
+     Recent Calculation Logs:
+       null
+       null
+
+     StatusBarTransitionsController:
+      mTransitionDeferring=false  mTransitionPending=false mTintChangePending=false
+      mPendingDarkIntensity=0.0 mDarkIntensity=0.0 mNextDarkIntensity=0.0
+     mAreNavigationButtonForcedVisible=false
+
+     NavigationBarTransitionsController:
+      mTransitionDeferring=false  mTransitionPending=false mTintChangePending=false
+      mPendingDarkIntensity=0.0 mDarkIntensity=0.0 mNextDarkIntensity=0.0
+     mAreNavigationButtonForcedVisible=false
+
+
+    CRITICAL dump took 0ms -- LightBarControllerImpl
+
+    MotionCuesManager:
+    ----------------------------------------------------------------------------
+
+    CRITICAL dump took 0ms -- MotionCuesManager
+
+    NavigationModeController:
+    ----------------------------------------------------------------------------
+    NavigationModeController:
+      mode=2
+      defaultOverlays=
+
+    CRITICAL dump took 2ms -- NavigationModeController
+
+    NextAlarmController:
+    ----------------------------------------------------------------------------
+    mNextAlarm=Mon Dec 21 07:10:00 GMT+03:00 2026
+      PendingIntentPkg=showIntent=null
+    Registered Callbacks:
+
+    CRITICAL dump took 0ms -- NextAlarmController
+
+    NotifCollection:
+    ----------------------------------------------------------------------------
+    	NotifCollection unsorted/unfiltered notifications: 13
+    		[0]  0|com.kiktor.v2whitelist.fdroid|0|0|com.kiktor.v2whitelist.fdroid|g:Aggregate_AlertingSection|10355|0|com.kiktor.v2whitelist.fdroid|g:Aggregate_AlertingSection
+    		[1]  0|com.kiktor.v2whitelist.fdroid|1|null|10355 section=2:16:VivoNormalNotifCoordinator
+    		[2]  0|com.termux|0|oib_watch|10317 section=2:16:VivoNormalNotifCoordinator
+    		[3]  0|com.termux|1337|null|10317 section=2:16:VivoNormalNotifCoordinator
+    		[4]  0|com.vivo.musicwidgetmix|10001|VIVO_SUPERX_TAG|10343
+    			filter=VivoSuperXCoordinator 
+    		[5]  0|org.telegram.messenger.web|-1391755039|null|10021 section=2:16:VivoNormalNotifCoordinator
+    		[6]  0|org.telegram.messenger.web|-1683277822|null|10021 section=2:16:VivoNormalNotifCoordinator
+    		[7]  0|org.telegram.messenger.web|-1703549870|null|10021 section=2:16:VivoNormalNotifCoordinator
+    		[8]  0|org.telegram.messenger.web|-2108989140|null|10021 section=2:16:VivoNormalNotifCoordinator
+    		[9]  0|org.telegram.messenger.web|-81432963|null|10021 section=2:16:VivoNormalNotifCoordinator
+    		[10] 0|org.telegram.messenger.web|1688884417|null|10021 section=2:16:VivoNormalNotifCoordinator
+    		[11] 0|org.telegram.messenger.web|1|null|10021 section=2:16:VivoNormalNotifCoordinator
+    		[12] 0|org.telegram.messenger.web|446880675|null|10021 section=2:16:VivoNormalNotifCoordinator
+
+    notificationsWithoutRankings: 0
+    missingNotifications: 0
+    NotifContentDescCaches
+        mContentDescForNotifications:0
+
+    CRITICAL dump took 0ms -- NotifCollection
+
+    NotifPipeline:
+    ----------------------------------------------------------------------------
+    STAGE 0: SETUP
+    notifPluggableCoordinators: NotifCoordinatorsImpl
+      core coordinators: 0
+      normal coordinators: 36
+        HideLocallyDismissedNotifsCoordinator
+        HideNotifsForOtherUsersCoordinator
+        KeyguardCoordinator
+        LockScreenMinimalismCoordinator
+        OriginalUnseenKeyguardCoordinator
+        RankingCoordinator
+        ColorizedFgsCoordinator
+        DeviceProvisionedCoordinator
+        BubbleCoordinator
+        DebugModeCoordinator
+        ConversationCoordinator
+        GroupCountCoordinator
+        GroupWhenCoordinator
+        MediaCoordinator
+        RowAlertTimeCoordinator
+        RowAppearanceCoordinator
+        StackCoordinator
+        ShadeEventCoordinator
+        ViewConfigCoordinator
+        VisualStabilityCoordinator
+        "SensitiveContentInvalidator" (SensitiveContentCoordinatorImpl)
+        SmartspaceDedupingCoordinator
+        HeadsUpCoordinator
+        GutsCoordinator
+        PreparationCoordinator
+        RemoteInputCoordinator
+        DismissibilityCoordinator
+        BundleCoordinator
+        SummarizationCoordinator
+        NotificationStatsLoggerCoordinator
+        VivoSuperXNotifCoordinator
+        VivoNormalNotifCoordinator
+        VivoKeyguardCoordinator
+        FullAodNotificationCoordinator
+        VivoAodNotificationCoordinator
+        VivoBundleGroupCoordinator
+
+    STAGE 1: LISTEN
+    notificationService: NotificationListener
+      notificationHandlers: 3
+        NotifCollection$2
+        PeopleSpaceWidgetManager$2
+        VivoKeyguardSuperXProcessHelper$2
+
+    STAGE 2: BATCH EVENTS
+    groupCoalescer: GroupCoalescer
+      handler: NotifCollection$2
+
+    STAGE 3: COLLECT
+    notifCollection: NotifCollection
+      notifCollectionListeners: 27
+        NotificationMediaManager$2
+        ConversationNotificationManager$1
+        BubblesManager$6
+        NotifBindPipeline$1
+        NotifRemoteViewCacheImpl$1
+        NotificationStackScrollLayoutController$15
+        NotificationsControllerImpl$initialize$1
+        IconManager$entryListener$1
+        VivoNormalNotifCoordinator$4
+        OriginalUnseenKeyguardCoordinator$collectionListener$1
+        MediaCoordinator$2
+        NotificationsControllerImpl$initialize$1
+        VivoNormalNotifCoordinator$4
+        HeadsUpCoordinator$mNotifCollectionListener$1
+        PreparationCoordinator$1
+        RemoteInputCoordinator$mCollectionListener$1
+        NotificationStatsLoggerCoordinator$collectionListener$1
+        VivoSuperXNotifCoordinator$5
+        VivoNormalNotifCoordinator$4
+        VivoNormalNotifCoordinator$4
+        VivoSuperXNotifCoordinator$5
+        BundleGroupScene$1
+        BundleGroupScene$1
+        SignificantNotifScene$1
+        NotificationInteractionTracker
+        TargetSdkResolver$initialize$1
+        SignificantNotifScene$1
+      lifetimeExtenders: 3
+        "HeadsUpCoordinator" (GutsCoordinator$mLifetimeExtender$1)
+        "GutsCoordinator" (GutsCoordinator$mLifetimeExtender$1)
+        "RemoteInputActive" (RemoteInputCoordinator$RemoteInputActiveExtender)
+      dismissInterceptors: 1
+        "BubbleCoordinator" (BubbleCoordinator$2)
+      buildListener: AtomicBoolean
+
+    STAGE 4: BUILD LIST
+    listBuilder: ShadeListBuilder
+      choreographer: NotifPipelineChoreographerImpl
+      notifPreGroupFilters: 11
+        "HideLocallyDismissedNotifsFilter" (VivoSuperXNotifCoordinator$4)
+        "NotCurrentUserFilter" (HideNotifsForOtherUsersCoordinator$1)
+        "IsSuspendedFilter" (VivoSuperXNotifCoordinator$4)
+        "DndSuppressingVisualEffects" (MediaCoordinator$1)
+        "VivoCustomFilter" (VivoSuperXNotifCoordinator$4)
+        "DeviceProvisionedCoordinator" (MediaCoordinator$1)
+        "BubbleCoordinator" (MediaCoordinator$1)
+        "DebugModeFilter" (MediaCoordinator$1)
+        "MediaCoordinator" (MediaCoordinator$1)
+        "SmartspaceDedupingFilter" (MediaCoordinator$1)
+        "VivoSuperXCoordinator" (VivoSuperXNotifCoordinator$4)
+      onBeforeTransformGroupsListeners: 3
+        LockScreenMinimalismCoordinator$$ExternalSyntheticLambda0
+        HeadsUpCoordinator$$ExternalSyntheticLambda2
+        HeadsUpCoordinator$$ExternalSyntheticLambda2
+      notifPromoters: 5
+        "LockScreenMinimalismCoordinator" (HeadsUpCoordinator$mNotifPromoter$1)
+        "PromotedOngoing" (VivoSuperXNotifCoordinator$2)
+        "ConversationCoordinator" (HeadsUpCoordinator$mNotifPromoter$1)
+        "HeadsUpCoordinator" (HeadsUpCoordinator$mNotifPromoter$1)
+        "VivoSuperXCoordinator" (VivoSuperXNotifCoordinator$2)
+      onBeforeSortListeners: 0
+      notifSections: 4
+        NotifSection
+          index: 0
+          bucket: 24
+          sectioner: "VivoSuperXCoordinator" (VivoSuperXNotifCoordinator$3)
+          headerController: null
+          comparator: "VivoSuperXCoordinator" (VivoSuperXNotifCoordinator$1)
+          footerController: null
+          groupComparator: null
+        NotifSection
+          index: 1
+          bucket: 25
+          sectioner: "VivoNormalNotifCoordinator" (VivoNormalNotifCoordinator$2)
+          headerController: SectionHeaderNodeControllerImpl
+          comparator: "VivoNormalNotifCoordinator" (VivoNormalNotifCoordinator$5)
+          footerController: SectionHeaderNodeControllerImpl
+          groupComparator: "VivoNormalNotifCoordinator" (VivoNormalNotifCoordinator$5)
+        NotifSection
+          index: 2
+          bucket: 16
+          sectioner: "VivoNormalNotifCoordinator" (VivoNormalNotifCoordinator$2)
+          headerController: SectionHeaderNodeControllerImpl
+          comparator: "VivoNormalNotifCoordinator" (VivoNormalNotifCoordinator$5)
+          footerController: null
+          groupComparator: "VivoNormalNotifCoordinator" (VivoNormalNotifCoordinator$5)
+        NotifSection
+          index: 3
+          bucket: 0
+          sectioner: "UnknownSection" (ShadeListBuilder$2)
+          headerController: null
+          comparator: null
+          footerController: null
+          groupComparator: null
+      notifComparators: 0
+      onBeforeFinalizeFilterListeners: 6
+        HeadsUpCoordinator$$ExternalSyntheticLambda3
+        HeadsUpCoordinator$$ExternalSyntheticLambda3
+        HeadsUpCoordinator$$ExternalSyntheticLambda3
+        HeadsUpCoordinator$$ExternalSyntheticLambda3
+        BundleCoordinator$$ExternalSyntheticLambda3
+        BundleCoordinator$$ExternalSyntheticLambda0
+      notifFinalizeFilters: 6
+        "OriginalUnseenKeyguardCoordinator" (OriginalUnseenKeyguardCoordinator$unseenNotifFilter$1)
+        "ScreenshareSecretFilter" (MediaCoordinator$1)
+        "PreparationCoordinatorInflationError" (MediaCoordinator$1)
+        "PreparationCoordinatorInflating" (PreparationCoordinator$3)
+        "BundleInflateFilter" (BundleCoordinator$bundleFilter$1)
+        "VivoKeyguardCoordinator" (MediaCoordinator$1)
+      customKeyguardFilters: 7
+        "NotCurrentUserFilter" (HideNotifsForOtherUsersCoordinator$1)
+        "IsSuspendedFilter" (VivoSuperXNotifCoordinator$4)
+        "DndSuppressingVisualEffects" (MediaCoordinator$1)
+        "VivoCustomFilter" (VivoSuperXNotifCoordinator$4)
+        "DeviceProvisionedCoordinator" (MediaCoordinator$1)
+        "DebugModeFilter" (MediaCoordinator$1)
+        "MediaCoordinator" (MediaCoordinator$1)
+      onBeforeRenderListListeners: 10
+        GroupExpansionManagerImpl$$ExternalSyntheticLambda0
+        GroupExpansionManagerImpl$$ExternalSyntheticLambda0
+        GroupExpansionManagerImpl$$ExternalSyntheticLambda0
+        GroupExpansionManagerImpl$$ExternalSyntheticLambda0
+        GroupExpansionManagerImpl$$ExternalSyntheticLambda0
+        VisualStabilityCoordinator$3
+        "SensitiveContentInvalidator" (SensitiveContentCoordinatorImpl)
+        GroupExpansionManagerImpl$$ExternalSyntheticLambda0
+        BundleCoordinator$$ExternalSyntheticLambda1
+        BundleCoordinator$$ExternalSyntheticLambda2
+      onRenderListListener: SystemUIAppComponentFactoryBase$$ExternalSyntheticLambda1
+
+    STAGE 5: DISPATCH RENDER
+    renderStageManager: RenderStageManager
+      viewRenderer: ShadeViewManager$viewRenderer$1
+      onAfterRenderListListeners: 6
+        NotificationStackScrollLayoutController$$ExternalSyntheticLambda12
+        NotificationStackScrollLayoutController$$ExternalSyntheticLambda12
+        StackCoordinator$$ExternalSyntheticLambda0
+        StackCoordinator$$ExternalSyntheticLambda0
+        VivoKeyguardCoordinator
+        VivoAodNotificationCoordinator
+      onAfterRenderGroupListeners: 2
+        GroupWhenCoordinator$$ExternalSyntheticLambda2
+        GroupWhenCoordinator$$ExternalSyntheticLambda2
+      onAfterRenderEntryListeners: 3
+        FullAodNoneNotifAppearance$$ExternalSyntheticLambda0
+        FullAodNoneNotifAppearance$$ExternalSyntheticLambda0
+        FullAodNotifAppearanceController$$ExternalSyntheticLambda0
+      onAfterRenderBundleEntryListeners: 1
+        RowAppearanceCoordinator$$ExternalSyntheticLambda3
+
+    STAGE 6: UPDATE SHADE
+    shadeViewManager: ShadeViewManager
+      rootController: RootNodeController
+        listContainer: NotificationStackScrollLayoutController$NotificationListContainerImpl
+          NotificationStackScrollLayoutController.this: NotificationStackScrollLayoutController
+      specBuilder: NodeSpecBuilder
+      viewDiffer: ShadeViewDiffer
+      bundleBarn: BundleBarn
+        trackedBundleCount: 0
+        No bundles tracked.
+
+    CRITICAL dump took 1ms -- NotifPipeline
+
+    NotificationRoundnessManager:
+    ----------------------------------------------------------------------------
+    roundForPulsingViews=true
+    isClearAllInProgress=false
+
+    CRITICAL dump took 0ms -- NotificationRoundnessManager
+
+    QSTileHost:
+    ----------------------------------------------------------------------------
+    CurrentTileInteractorImpl:
+    User: 0
+
+    PluginQSTileHost:
+    ----------------------------------------------------------------------------
+    Plugin QSTileHost:
+    VivoWifiTile:
+        SignalState[spec=wifi,icon=ResourceIcon[resId=0x770864aa],iconSupplier=null,label=HUAWEI-1CF3BZ-5_5G,secondaryLabel=null,contentDescription=Wi-Fi-ПодключеноHUAWEI-1CF3BZ-5_5G-Уровень сигнала: 4 деления из четырех,stateDescription=null,dualLabelContentDescription=Развернуть список сетей Wi-Fi,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=true,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,slash="isSlashed=false,rotation=6.0",animCancel=false,forbid=false,isShowDetail=true,tileName=Wi-Fi,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=d9ffffff,bgDisableColor=a6232323),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ff4c99ff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=4),handlesClick=true,value=true,forceExpandIcon=false,activityIn=true,activityOut=false]
+    VivoCellularTile:
+        SignalState[spec=cellular,icon=ResourceIcon[resId=0x770862af],iconSupplier=null,label=Сеть передачи данных,secondaryLabel=null,contentDescription=Сеть передачи данных-Израсходовано null мобильного трафика,stateDescription=null,dualLabelContentDescription=Развернуть подробности,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=true,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=true,tileName=Сеть передачи данных,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ff35af5e,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=true,forceExpandIcon=false,activityIn=false,activityOut=false]
+    VivoBluetoothTile:
+        BooleanState[spec=bluetooth,icon=ResourceIcon[resId=0x770862b3],iconSupplier=null,label=Bluetooth,secondaryLabel=,contentDescription=Bluetooth,stateDescription=null,dualLabelContentDescription=Развернуть список Bluetooth,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=true,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,slash="isSlashed=false,rotation=0.0",animCancel=false,forbid=false,isShowDetail=false,tileName=Bluetooth,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ff4c99ff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=true,forceExpandIcon=false]
+    VivoVibrateModeTile:
+        BooleanState[spec=vibrate_mode,icon=ResourceIcon[resId=0x7708632a],iconSupplier=null,label=Вибрация,secondaryLabel=null,contentDescription=Вибрация,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Вибрация,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ffffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoFlashlightTile:
+        BooleanState[spec=flashlight,icon=ResourceIcon[resId=0x770862c4],iconSupplier=null,label=Фонарик,secondaryLabel=null,contentDescription=Фонарик,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=true,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Фонарик,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ffffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoSpeedUpTile:
+        BooleanState[spec=speedup,icon=ResourceIcon[resId=0x7708643f],iconSupplier=null,label=Ускорение,secondaryLabel=null,contentDescription=Ускорение,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Button,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Ускорение,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=e6ffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoOfflineModeTile:
+        BooleanState[spec=offline,icon=ResourceIcon[resId=0x770862ff],iconSupplier=null,label=Режим полета,secondaryLabel=null,contentDescription=Режим полета,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Режим полета,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ffffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoPortraitModeTile:
+        BooleanState[spec=portrait_mode,icon=ResourceIcon[resId=0x77086304],iconSupplier=null,label=Блокировка книжной ориентации,secondaryLabel=null,contentDescription=Блокировка книжной ориентации,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Блокировка книжной ориентации,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=fff1716c,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=true,forceExpandIcon=false]
+    VivoEyeTile:
+        BooleanState[spec=eye_mode,icon=ResourceIcon[resId=0x770862c2],iconSupplier=null,label=Защита глаз,secondaryLabel=null,contentDescription=Защита глаз,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Защита глаз,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ffffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoAutoColorTempTile:
+        BooleanState[spec=auto_color_temp,icon=ResourceIcon[resId=0x77086371],iconSupplier=null,label=Адаптация цвета,secondaryLabel=null,contentDescription=Адаптация цвета,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Адаптация цвета,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=fffdae3f,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=true,forceExpandIcon=false]
+    VivoNightModeTile:
+        BooleanState[spec=night_mode,icon=ResourceIcon[resId=0x770862fe],iconSupplier=null,label=Темный режим,secondaryLabel=null,contentDescription=Темный режим,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Темный режим,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ff3f92ff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=true,forceExpandIcon=false]
+    VivoSilentModeTile:
+        BooleanState[spec=silent_mode,icon=ResourceIcon[resId=0x77086313],iconSupplier=null,label=Режим без звука,secondaryLabel=null,contentDescription=Режим без звука,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Режим без звука,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=fff1716c,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=true,forceExpandIcon=false]
+    VivoSmartShortTile:
+        BooleanState[spec=smart_short,icon=ResourceIcon[resId=0x7708643b],iconSupplier=null,label=Суперскриншот,secondaryLabel=null,contentDescription=Суперскриншот,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Button,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Суперскриншот,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=e6ffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoHotspotTile:
+        BooleanState[spec=hotspot,icon=ResourceIcon[resId=0x77086338],iconSupplier=null,label=Точка доступа,secondaryLabel=null,contentDescription=Точка доступа,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="isSlashed=true,rotation=0.0",animCancel=false,forbid=false,isShowDetail=false,tileName=Точка доступа,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=e6ffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoFocusModeTile:
+        BooleanState[spec=focus_mode,icon=ResourceIcon[resId=0x7708615b],iconSupplier=null,label=Сон,secondaryLabel=null,contentDescription=Сон,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=true,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Сон,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ffffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoCalculatorTile:
+        BooleanState[spec=calculator,icon=ResourceIcon[resId=0x7708638a],iconSupplier=null,label=Калькулятор,secondaryLabel=null,contentDescription=Калькулятор,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Button,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Калькулятор,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=e6ffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoGameModeTile:
+        BooleanState[spec=game_mode,icon=ResourceIcon[resId=0x770862e8],iconSupplier=null,label=Ультраигровой режим,secondaryLabel=null,contentDescription=Ультраигровой режим,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Ультраигровой режим,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=e6ffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoLocationTile:
+        BooleanState[spec=location,icon=ResourceIcon[resId=0x770862eb],iconSupplier=null,label=Геолокация,secondaryLabel=null,contentDescription=Геолокация,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Геолокация,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ff4c99ff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=true,forceExpandIcon=false]
+VivoLowPowerModeTile:
+        BooleanState[spec=lower_power_mode,icon=Icon,iconSupplier=null,label=Режим энергосбережения,secondaryLabel=null,contentDescription=Режим энергосбережения,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Режим энергосбережения,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=0,useTint=false),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoScannerTile:
+        BooleanState[spec=scanner,icon=ResourceIcon[resId=0x7708641d],iconSupplier=null,label=Сканировать код,secondaryLabel=null,contentDescription=Сканировать код,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Button,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Сканировать код,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=e6ffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoConnectComputerTile:
+        BooleanState[spec=connect_computer,icon=ResourceIcon[resId=0x77086365],iconSupplier=null,label=Комплект "Офис",secondaryLabel=null,contentDescription=Комплект "Офис",stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Комплект "Офис",refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=e6ffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoSplitScreenTile:
+        BooleanState[spec=split_screen,icon=ResourceIcon[resId=0x7708644e],iconSupplier=null,label=Разделенный экран,secondaryLabel=null,contentDescription=Разделенный экран,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Разделенный экран,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ffffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoNfcTile:
+        BooleanState[spec=nfc,icon=ResourceIcon[resId=0x770862fa],iconSupplier=null,label=NFC,secondaryLabel=null,contentDescription=NFC,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=NFC,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=ff4c99ff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=true,forceExpandIcon=false]
+    VivoCameraTile:
+        BooleanState[spec=camera,icon=ResourceIcon[resId=0x7708638b],iconSupplier=null,label=Камера,secondaryLabel=null,contentDescription=Камера,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Button,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Камера,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=e6ffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoShareTile:
+        BooleanState[spec=vivo_share,icon=ResourceIcon[resId=0x7708632d],iconSupplier=null,label=vivoshare,secondaryLabel=null,contentDescription=vivoshare,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=vivoshare,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=e6ffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+    VivoFloatingballTile:
+        BooleanState[spec=floatingball,icon=ResourceIcon[resId=0x770862c6],iconSupplier=null,label=Easy Touch,secondaryLabel=null,contentDescription=Easy Touch,stateDescription=null,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,slash="null",animCancel=false,forbid=false,isShowDetail=false,tileName=Easy Touch,refreshType=REFRESH_TYPE_UNKNOWN_TYPE,tileViewState=TileViewState(bgColor=QSTileBgColorState(bgInactiveColor=0,bgActiveColor=0,bgDisableColor=0),bgShape=QSTileBgShapeState(pathRes=0,pathWidth=0,pathHeight=0,bgWidth=0,bgHeight=0,bgClipRadius=0),iconState=QSIconState(width=0,height=0,iconTintColor=e6ffffff,useTint=true),labelSize=0,nightModeToggle=false,customLayoutToggle=false,labelTextColor=-263173,qsThemeStyle=0),handlesClick=true,value=false,forceExpandIcon=false]
+
+    CRITICAL dump took 1ms -- QSTileHost
+
+    ScreenLifecycle:
+    ----------------------------------------------------------------------------
+    ScreenLifecycle:
+      mScreenState=2
+
+    CRITICAL dump took 0ms -- ScreenLifecycle
+
+    SecurityControllerImpl:
+    ----------------------------------------------------------------------------
+    SecurityController state:
+      mCurrentVpns={0=com.kiktor.v2whitelist.fdroid}
+      mNetworkProperties={127={tun0, false}}
+
+    CRITICAL dump took 0ms -- SecurityControllerImpl
+
+    ShadeListBuilder:
+    ----------------------------------------------------------------------------
+    	ShadeListBuilder shade notifications:
+    		[0]  0|org.telegram.messenger.web|g:messages (parent=<root>) rank=1 section=2:16:VivoNormalNotifCoordinator
+    		  [0:*] 0|org.telegram.messenger.web|1|null|10021 (parent=0|org.telegram.messenger.web|g:messages) rank=1 section=2:16:VivoNormalNotifCoordinator
+    		  [0.0] 0|org.telegram.messenger.web|-2108989140|null|10021 (parent=0|org.telegram.messenger.web|g:messages) rank=2 section=2:16:VivoNormalNotifCoordinator
+    		  [0.1] 0|org.telegram.messenger.web|-81432963|null|10021 (parent=0|org.telegram.messenger.web|g:messages) rank=3 section=2:16:VivoNormalNotifCoordinator
+    		  [0.2] 0|org.telegram.messenger.web|1688884417|null|10021 (parent=0|org.telegram.messenger.web|g:messages) rank=4 section=2:16:VivoNormalNotifCoordinator
+		  [0.3] 0|org.telegram.messenger.web|-1683277822|null|10021 (parent=0|org.telegram.messenger.web|g:messages) rank=5 section=2:16:VivoNormalNotifCoordinator
+    		  [0.4] 0|org.telegram.messenger.web|-1703549870|null|10021 (parent=0|org.telegram.messenger.web|g:messages) rank=6 section=2:16:VivoNormalNotifCoordinator
+    		  [0.5] 0|org.telegram.messenger.web|-1391755039|null|10021 (parent=0|org.telegram.messenger.web|g:messages) rank=7 section=2:16:VivoNormalNotifCoordinator
+    		  [0.6] 0|org.telegram.messenger.web|446880675|null|10021 (parent=0|org.telegram.messenger.web|g:messages) rank=8 section=2:16:VivoNormalNotifCoordinator
+    		[1]  0|com.kiktor.v2whitelist.fdroid|1|null|10355 (parent=<root>) rank=10 section=2:16:VivoNormalNotifCoordinator
+    		[2]  0|com.termux|0|oib_watch|10317 (parent=<root>) rank=11 section=2:16:VivoNormalNotifCoordinator
+    		[3]  0|com.termux|1337|null|10317 (parent=<root>) rank=12 section=2:16:VivoNormalNotifCoordinator
+
+    block renderList: false
+    Sensitive-Notification-Group
+      mPendingGroupRequests:
+        (empty)
+        Total pending: 0
+
+    Significant-Notification-Group
+
+
+    CRITICAL dump took 0ms -- ShadeListBuilder
+
+    ShadeRepositoryImpl:
+    ----------------------------------------------------------------------------
+    currentFling: []
+    legacyExpandImmediate: false
+    legacyExpandedOrAwaitingInputTransfer: false
+    legacyIsClosing: false
+    legacyIsQsExpanded: false
+    legacyLockscreenShadeTracking: false
+    legacyQsFullscreen: false
+    legacyQsTracking: false
+    legacyShadeExpansion: 0.0
+    legacyShadeTracking: false
+    lockscreenShadeExpansion: 0.0
+    qsExpansion: 0.0
+    shadeOverlayBounds: null
+    shadeOverlayBoundsListeners: 0 listeners
+    udfpsTransitionToFullShadeProgress: 0.0
+
+    CRITICAL dump took 0ms -- ShadeRepositoryImpl
+
+    StatusBarIconControllerImpl:
+    ----------------------------------------------------------------------------
+    StatusBarIconController state:
+    StatusBarIconList state:
+      icon slots: 46
+         0:(ethernet) holder=null 
+         1:(connected_display) holder=null 
+         2:(satellite) holder=StatusBarIconHolder(type=BINDABLE, slot=satellite) 
+         3:(rotate) holder=null 
+         4:(data_saver) holder=null 
+         5:(managed_profile) holder=null 
+         6:(moto_mode) holder=null 
+         7:(dsd) holder=null 
+         8:(hifi) holder=null 
+         9:(vivo_headset) holder=null 
+        10:(headset) holder=null 
+        11:(tty) holder=null 
+        12:(speakerphone) holder=null 
+        13:(cast) holder=null 
+        14:(cameragesture) holder=null 
+        15:(smart_pause) holder=null 
+        16:(alarm_clock) holder=StatusBarIconHolder(type=ICON tag=0 visible=true) 
+        17:(performance_mode) holder=null 
+        18:(monster_mode) holder=null 
+        19:(location) holder=StatusBarIconHolder(type=UNKNOWN tag=0 visible=false) 
+        20:(record) holder=null 
+        21:(stealth_mode) holder=null 
+        22:(camera) holder=null 
+        23:(mute) holder=StatusBarIconHolder(type=ICON tag=0 visible=true) 
+        24:(volume) holder=null 
+        25:(zen) holder=null 
+        26:(bluetooth) holder=null 
+        27:(vpn) holder=null 
+        28:(volte) holder=null 
+        29:(vonr) holder=null 
+        30:(vowifi) holder=null 
+        31:(network_speed) holder=null 
+        32:(hd) holder=null 
+        33:(high_def) holder=null 
+        34:(hotspot) holder=null 
+        35:(disable_sim_1) holder=null 
+        36:(mobile) holder=null | 1 subSlots: StatusBarIconHolder(type=MOBILE_NEW tag=1 visible=true)
+        37:(disable_sim_2) holder=null 
+        38:(airplane) holder=null 
+        39:(no_sim) holder=StatusBarIconHolder(type=ICON tag=0 visible=false) 
+        40:(wifi_deputy) holder=null 
+        41:(wifi) holder=StatusBarIconHolder(type=WIFI_NEW tag=0 visible=true) 
+        42:(vowifi) holder=null 
+        43:(vivo_satellite) holder=null 
+        44:(demo_mode) holder=null 
+        45:(battery) holder=null 
+    ============================= Icon Hide List start =============================
+    icon_black_list = {rotate, headset}
+    ============================= end Icon Hide List ==============================
+
+    CRITICAL dump took 1ms -- StatusBarIconControllerImpl
+
+    StatusBarModePerDisplayRepository(displayId=0):
+    ----------------------------------------------------------------------------
+    StatusBarAttributes(
+        appearance=NONE,
+        appearanceRegions=[AppearanceRegion{ bounds=[0,0][1080,2344]}],
+        navbarColorManagedByIme=true,
+        requestedVisibleTypes=[statusBars, navigationBars, captionBar, ime, systemGestures, mandatorySystemGestures, tappableElement, displayCutout, systemOverlays, freeformIme],
+        letterboxDetails=[],
+        behavior=1
+        )
+    ModifiedStatusBarAttributes(
+        appearance=NONE,
+        appearanceRegions=[AppearanceRegion{ bounds=[0,0][1080,2344]}],
+        navbarColorManagedByIme=true,
+        statusBarBounds=BoundsPair(start=Rect(60, 14 - 494, 126), end=Rect(586, 14 - 1020, 126)),
+        behavior=1
+        )
+    statusBarMode: TRANSPARENT
+
+    CRITICAL dump took 0ms -- StatusBarModePerDisplayRepository(displayId=0)
+
+    StatusBarOrchestrator:
+    ----------------------------------------------------------------------------
+    Showing
+      PhoneStatusBarTransitions.BarTransitions.mMode=MODE_TRANSPARENT
+
+    CRITICAL dump took 0ms -- StatusBarOrchestrator
+
+    SysUIFlags:
+    ----------------------------------------------------------------------------
+    can override: false

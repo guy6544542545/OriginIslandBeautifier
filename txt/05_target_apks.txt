@@ -1,0 +1,173 @@
+=== PACKAGE: com.android.systemui ===
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    codePath=/system/priv-app/SystemUI
+    resourcePath=/system/priv-app/SystemUI
+    versionCode=170080042 minSdk=37 targetSdk=37
+    versionName=17.0.8.42
+    flags=[ SYSTEM HAS_CODE PERSISTENT ]
+    lastUpdateTime=2026-11-16 10:51:34
+    signatures=PackageSignatures{bbc70d4 version:3, signatures:[abd0c91b], past signatures:[cd97f879 flags: 1, abd0c91b flags: 17]}
+    pkgFlags=[ SYSTEM HAS_CODE PERSISTENT ]
+      android.permission.OBSERVE_SENSOR_PRIVACY: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.OBSERVE_SENSOR_PRIVACY: granted=false, userId=666
+      android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM: granted=false, userId=666
+      android.permission.MANAGE_SENSOR_PRIVACY: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.MANAGE_SENSOR_PRIVACY: granted=false, userId=666
+      android.permission.OBSERVE_SENSOR_PRIVACY: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.OBSERVE_SENSOR_PRIVACY: granted=false, userId=666
+      android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM: granted=false, userId=666
+      android.permission.MANAGE_SENSOR_PRIVACY: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.MANAGE_SENSOR_PRIVACY: granted=false, userId=666
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.BLUETOOTH_CONNECT: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_EXTERNAL_STORAGE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.CAMERA: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.BLUETOOTH_ADVERTISE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.GET_ACCOUNTS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.RECORD_AUDIO: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_CONTACTS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.BLUETOOTH_SCAN: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.BLUETOOTH_CONNECT: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_EXTERNAL_STORAGE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.CAMERA: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.BLUETOOTH_ADVERTISE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.GET_ACCOUNTS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.RECORD_AUDIO: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.READ_CONTACTS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.BLUETOOTH_SCAN: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+APK: /system/priv-app/SystemUI/SystemUI.apk
+-rw-r--r-- 1 root root 57M 2009-01-01 03:00 /system/priv-app/SystemUI/SystemUI.apk
+=== PACKAGE: com.vivo.systemuiplugin ===
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    codePath=/system/priv-app/SystemUIPlugin
+    resourcePath=/system/priv-app/SystemUIPlugin
+    versionCode=170080042 minSdk=37 targetSdk=37
+    versionName=17.0.8.42
+    flags=[ SYSTEM HAS_CODE ]
+    lastUpdateTime=2026-11-23 22:20:00
+    signatures=PackageSignatures{339ccff version:3, signatures:[abd0c91b], past signatures:[cd97f879 flags: 1, abd0c91b flags: 17]}
+    pkgFlags=[ SYSTEM HAS_CODE ]
+      android.permission.OBSERVE_SENSOR_PRIVACY: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.OBSERVE_SENSOR_PRIVACY: granted=false, userId=666
+      android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM: granted=false, userId=666
+      android.permission.MANAGE_SENSOR_PRIVACY: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.MANAGE_SENSOR_PRIVACY: granted=false, userId=666
+      android.permission.OBSERVE_SENSOR_PRIVACY: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.OBSERVE_SENSOR_PRIVACY: granted=false, userId=666
+      android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM: granted=false, userId=666
+      android.permission.MANAGE_SENSOR_PRIVACY: granted=true, flags=[ GRANTED_BY_ROLE]
+      android.permission.MANAGE_SENSOR_PRIVACY: granted=false, userId=666
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.BLUETOOTH_CONNECT: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_EXTERNAL_STORAGE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_INSTALLER_EXEMPT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.CAMERA: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.BLUETOOTH_ADVERTISE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.GET_ACCOUNTS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.RECORD_AUDIO: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_CONTACTS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.BLUETOOTH_SCAN: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.BLUETOOTH_CONNECT: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_EXTERNAL_STORAGE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|RESTRICTION_SYSTEM_EXEMPT|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.CAMERA: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.BLUETOOTH_ADVERTISE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.GET_ACCOUNTS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.RECORD_AUDIO: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.READ_CONTACTS: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.BLUETOOTH_SCAN: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+APK: /system/priv-app/SystemUIPlugin/SystemUIPlugin.apk
+-rw-r--r-- 1 root root 122M 2009-01-01 03:00 /system/priv-app/SystemUIPlugin/SystemUIPlugin.apk
+=== PACKAGE: com.vivo.musicwidgetmix ===
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    flags=0x0
+    codePath=/system/app/VivoMusicWidgetMix
+    resourcePath=/system/app/VivoMusicWidgetMix
+    versionCode=170102 minSdk=36 targetSdk=37
+    versionName=17.0.10.2
+    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    lastUpdateTime=2026-11-16 17:16:21
+    signatures=PackageSignatures{51271e7 version:3, signatures:[abd0c91b], past signatures:[cd97f879 flags: 1, abd0c91b flags: 17]}
+    pkgFlags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ GRANTED_BY_DEFAULT]
+        android.permission.ACCESS_FINE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED]
+        android.permission.BLUETOOTH_CONNECT: granted=true, flags=[ GRANTED_BY_DEFAULT]
+        android.permission.ACCESS_COARSE_LOCATION: granted=false, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED]
+        android.permission.BLUETOOTH_ADVERTISE: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED]
+        android.permission.BLUETOOTH_SCAN: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED]
+        android.permission.POST_NOTIFICATIONS: granted=true, flags=[ GRANTED_BY_DEFAULT]
+        android.permission.BLUETOOTH_CONNECT: granted=true, flags=[ GRANTED_BY_DEFAULT]
+        android.permission.ACCESS_COARSE_LOCATION: granted=false, flags=[ REVOKE_WHEN_REQUESTED]
+APK: /system/app/VivoMusicWidgetMix/VivoMusicWidgetMix.apk
+-rw-r--r-- 1 root root 24M 2009-01-01 03:00 /system/app/VivoMusicWidgetMix/VivoMusicWidgetMix.apk
+=== PACKAGE: com.custom.originislandbeautifier ===
+    codePath=/data/app/~~yuLH8l417rxNUVux8xyuPA==/com.custom.originislandbeautifier-04fh1tElNk1F8XsVrV_YYQ==
+    resourcePath=/data/app/~~yuLH8l417rxNUVux8xyuPA==/com.custom.originislandbeautifier-04fh1tElNk1F8XsVrV_YYQ==
+    versionCode=1 minSdk=33 targetSdk=35
+    versionName=1.0.0
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE ]
+    lastUpdateTime=2026-12-19 01:34:55
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE ]
+        android.permission.ACCESS_LOCAL_NETWORK: granted=true, flags=[ REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_LOCAL_NETWORK: granted=true, flags=[ REVOKE_WHEN_REQUESTED]
+APK: /data/app/~~yuLH8l417rxNUVux8xyuPA==/com.custom.originislandbeautifier-04fh1tElNk1F8XsVrV_YYQ==/base.apk
+-rw-r--r-- 1 system system 316K 2026-12-19 01:34 /data/app/~~yuLH8l417rxNUVux8xyuPA==/com.custom.originislandbeautifier-04fh1tElNk1F8XsVrV_YYQ==/base.apk
+=== SYSTEMUI CACHE ===
+ls: /data/user_de/0/com.android.systemui/cache/: No such file or directory
+ls: /data/user/0/com.android.systemui/cache/: No such file or directory

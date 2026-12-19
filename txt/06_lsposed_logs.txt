@@ -1,0 +1,393 @@
+=== LSPD LOGS & CONFIG ===
+/data/adb/lspd/config:
+total 328
+-rw-rw---- 1 root root  44K 2026-12-18 00:33 modules_config.db
+-rw------- 1 root root    0 2026-12-18 00:28 modules_config.db-journal
+-rw-rw---- 1 root root  32K 2026-12-19 01:34 modules_config.db-shm
+-rw-rw---- 1 root root 249K 2026-12-19 01:34 modules_config.db-wal
+
+/data/adb/lspd/log:
+total 4.1K
+-rw-rw-rw- 1 root root 4.0M 2026-12-18 00:33 kmsg.log
+-rwxrwx--- 1 root root   21 2026-12-18 00:33 modules_2026-12-18T00:33:06.693521.log
+-rw-rw-rw- 1 root root 111K 2026-12-18 00:33 props.txt
+-rwxrwx--- 1 root root  49K 2026-12-18 00:33 verbose_2026-12-18T00:33:06.693226.log
+=== MODULES LOG ===
+----part 1 start----
+=== VERBOSE LOG ===
+----part 1 start----
+[ 2026-12-18T00:31:22.171     1000:  1132:  1132 I/libpq_sec       ] mtk-brm-commit-id:b2b310217e5c5085dd6286d84f81631d3532fa41
+[ 2026-12-18T00:31:22.171     1000:  1132:  1132 I/libpq_sec       ] mtk-brm-change-id:I2364134bd11a0a040b6183e2d66ba1a8d446dc64
+[ 2026-12-18T00:31:22.171     1000:  1132:  1132 I/libpq_sec       ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.228     1046:  1136:  1136 I/libpq_sec       ] mtk-brm-commit-id:b2b310217e5c5085dd6286d84f81631d3532fa41
+[ 2026-12-18T00:31:22.228     1046:  1136:  1136 I/libpq_sec       ] mtk-brm-change-id:I2364134bd11a0a040b6183e2d66ba1a8d446dc64
+[ 2026-12-18T00:31:22.228     1046:  1136:  1136 I/libpq_sec       ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.369     1000:  1281:  1281 I/libmtkgpuserv   ] mtk-brm-commit-id:bac5a9186e6feb78a04ab31631a2e969025b04ab
+[ 2026-12-18T00:31:22.369     1000:  1281:  1281 I/libmtkgpuserv   ] mtk-brm-change-id:I4b6bca6e9bcdcceb29fd7b181e2027a7da0e5320
+[ 2026-12-18T00:31:22.369     1000:  1281:  1281 I/libmtkgpuserv   ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.369     1000:  1281:  1281 I/libmtkgpuserv   ] mtk-brm-commit-id:bac5a9186e6feb78a04ab31631a2e969025b04ab
+[ 2026-12-18T00:31:22.369     1000:  1281:  1281 I/libmtkgpuserv   ] mtk-brm-change-id:I4b6bca6e9bcdcceb29fd7b181e2027a7da0e5320
+[ 2026-12-18T00:31:22.369     1000:  1281:  1281 I/libmtkgpuserv   ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.369     1000:  1281:  1281 I/libmtkgpuserv   ] mtk-brm-commit-id:bac5a9186e6feb78a04ab31631a2e969025b04ab
+[ 2026-12-18T00:31:22.369     1000:  1281:  1281 I/libmtkgpuserv   ] mtk-brm-change-id:I4b6bca6e9bcdcceb29fd7b181e2027a7da0e5320
+[ 2026-12-18T00:31:22.369     1000:  1281:  1281 I/libmtkgpuserv   ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.529     1000:  1365:  1365 I/libneuralnetworks_sl_driver ] mtk-brm-commit-id:7be881096556aab2daacee3d8db89cade2e76d39
+[ 2026-12-18T00:31:22.529     1000:  1365:  1365 I/libneuralnetworks_sl_driver ] mtk-brm-change-id:I700d48976e4eab4f4c1efe4fe5e80a7f7e3f41a4
+[ 2026-12-18T00:31:22.529     1000:  1365:  1365 I/libneuralnetworks_sl_driver ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.530     1000:  1365:  1365 I/neuralnetworks_shim ] mtk-brm-commit-id:25a38658d8fcdbb20664f319d3ecf9d75fd3654c
+[ 2026-12-18T00:31:22.530     1000:  1365:  1365 I/neuralnetworks_shim ] mtk-brm-change-id:I98bca291cad1df955fc3a2dd4a672c689604df9b
+[ 2026-12-18T00:31:22.530     1000:  1365:  1365 I/neuralnetworks_shim ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.538        0:  1369:  1369 I/thermal_core    ] mtk-brm-commit-id:2c617fb9ee2a9ec00057df74d4a8a2a6b2fabb62
+[ 2026-12-18T00:31:22.538        0:  1369:  1369 I/thermal_core    ] mtk-brm-change-id:I7f61583dd112f7b50c41bf4fc260226492e0d4b8
+[ 2026-12-18T00:31:22.538        0:  1369:  1369 I/thermal_core    ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.581     1000:  1361:  1361 I/libimsma_adapt  ] mtk-brm-commit-id:none
+[ 2026-12-18T00:31:22.581     1000:  1361:  1361 I/libimsma_adapt  ] mtk-brm-change-id:none
+[ 2026-12-18T00:31:22.581     1000:  1361:  1361 I/libimsma_adapt  ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.714     2000:  1467:  1467 I/emdlogger       ] mtk-brm-commit-id:none
+[ 2026-12-18T00:31:22.714     2000:  1467:  1467 I/emdlogger       ] mtk-brm-change-id:none
+[ 2026-12-18T00:31:22.714     2000:  1467:  1467 I/emdlogger       ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.876     1000:  1529:  1529 I/libpq_sec       ] mtk-brm-commit-id:b2b310217e5c5085dd6286d84f81631d3532fa41
+[ 2026-12-18T00:31:22.876     1000:  1529:  1529 I/libpq_sec       ] mtk-brm-change-id:I2364134bd11a0a040b6183e2d66ba1a8d446dc64
+[ 2026-12-18T00:31:22.876     1000:  1529:  1529 I/libpq_sec       ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.964     1000:  1535:  1535 I/libpq_sec       ] mtk-brm-commit-id:b2b310217e5c5085dd6286d84f81631d3532fa41
+[ 2026-12-18T00:31:22.965     1000:  1535:  1535 I/libpq_sec       ] mtk-brm-change-id:I2364134bd11a0a040b6183e2d66ba1a8d446dc64
+[ 2026-12-18T00:31:22.965     1000:  1535:  1535 I/libpq_sec       ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:22.971     1000:  1597:  1597 I/jxnosfastswitch ] mtk-brm-commit-id:3737984d42fe53af612cb0de5c206e5f32913508
+[ 2026-12-18T00:31:22.972     1000:  1597:  1597 I/jxnosfastswitch ] mtk-brm-change-id:none
+[ 2026-12-18T00:31:22.972     1000:  1597:  1597 I/jxnosfastswitch ] mtk-brm-merge-id:df68475  576c391
+[ 2026-12-18T00:31:23.141     1000:  1234:  1688 I/libged          ] mtk-brm-commit-id:9a49f67a490b0fac43bca04b24d1967e7d7f135c
+[ 2026-12-18T00:31:23.141     1000:  1234:  1688 I/libged          ] mtk-brm-change-id:Ied7171944d3651e5d5c7ba6fda12c4c6eb16d0c5
+[ 2026-12-18T00:31:23.141     1000:  1234:  1688 I/libged          ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:23.142     1000:  1234:  1688 I/libGLES_mali    ] mtk-brm-commit-id:19bdafb67856aea5282428dee249ba6f63e1aaf6
+[ 2026-12-18T00:31:23.142     1000:  1234:  1688 I/libGLES_mali    ] mtk-brm-change-id:Iefdf7f213878d3b09eb8ad184ce1cf6a89c80b20
+[ 2026-12-18T00:31:23.142     1000:  1234:  1688 I/libGLES_mali    ] mtk-brm-merge-id:3453ce1467  9562e4999e
+[ 2026-12-18T00:31:24.208     1047:  1505:  1505 I/libpq_sec       ] mtk-brm-commit-id:b2b310217e5c5085dd6286d84f81631d3532fa41
+[ 2026-12-18T00:31:24.208     1047:  1505:  1505 I/libpq_sec       ] mtk-brm-change-id:I2364134bd11a0a040b6183e2d66ba1a8d446dc64
+[ 2026-12-18T00:31:24.208     1047:  1505:  1505 I/libpq_sec       ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:37.745        0:  4585:  4585 I/thermal_core    ] mtk-brm-commit-id:0f4cb03e425884205b87aca04023514396c0c80b
+[ 2026-12-18T00:31:37.745        0:  4585:  4585 I/thermal_core    ] mtk-brm-change-id:I7b2fa141941acb65d5483acd0857bd3bfa3f65c9
+[ 2026-12-18T00:31:37.745        0:  4585:  4585 I/thermal_core    ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:37.864        0:  4611:  4611 I/mbrain          ] mtk-brm-commit-id:71bddfb5afdd819906482fba3a5d9238ed89a1d4
+[ 2026-12-18T00:31:37.864        0:  4611:  4611 I/mbrain          ] mtk-brm-change-id:Iae3cdaa285c6279b829dd21bf9fb11e0b774f085
+[ 2026-12-18T00:31:37.864        0:  4611:  4611 I/mbrain          ] mtk-brm-merge-id:none
+[ 2026-12-18T00:31:37.895        0:  4611:  4611 I/libmbrain       ] mtk-brm-commit-id:90343fada67463756e627bb5eb930b85de11af1c
+[ 2026-12-18T00:31:37.895        0:  4611:  4611 I/libmbrain       ] mtk-brm-change-id:I340176770825eac7a73711b7e8de9466c0322cec
+[ 2026-12-18T00:31:37.895        0:  4611:  4611 I/libmbrain       ] mtk-brm-merge-id:none
+[ 2026-12-18T00:32:06.043     1013:  1212:  1212 I/liboemcrypto    ] mtk-brm-commit-id:e22ae2d7488e14f2f477d09848c3bdd0b92bb4ff
+[ 2026-12-18T00:32:06.043     1013:  1212:  1212 I/liboemcrypto    ] mtk-brm-change-id:I35994c7049d4885db17fa9fe4c7b40a25996d294
+[ 2026-12-18T00:32:06.043     1013:  1212:  1212 I/liboemcrypto    ] mtk-brm-merge-id:none
+[ 2026-12-18T00:32:26.291     2000: 14178: 14178 I/KernelSU        ] ksud::cli: command: Debug { command: ExtractBinary { name: "android15-6.6_kernelsu.ko", path: "/data/local/tmp/mgr_ko_raw.bin" } }
+[ 2026-12-18T00:32:53.701    10411: 15080: 15080 I/KernelSU        ] ksud::cli: command: Debug { command: Su { global_mnt: false } }
+[ 2026-12-18T00:32:53.714    10411: 15091: 15091 I/KernelSU        ] ksud::cli: command: Debug { command: Su { global_mnt: false } }
+[ 2026-12-18T00:32:53.737    10411: 15108: 15108 I/KernelSU        ] ksud::cli: command: Debug { command: Su { global_mnt: true } }
+[ 2026-12-18T00:32:53.753        0: 15120: 15120 I/KernelSU        ] ksud::cli: command: Install { libadbroot: Some("/data/app/~~eQNwR3Q-AsecuJSXITu64A==/com.sukisu.nova-LYz7DquaiXKAL8bszuj_nQ==/lib/arm64/libadbroot.so"), data_path: Some("/data/user_de/0/com.sukisu.nova") }
+[ 2026-12-18T00:32:53.925        0: 15158: 15158 I/KernelSU        ] ksud::cli: command: Module { command: List }
+[ 2026-12-18T00:32:53.930        0: 15158: 15158 I/KernelSU        ] ksud::module: path: /data/adb/modules/zygisksu
+[ 2026-12-18T00:32:53.956        0: 15158: 15158 I/KernelSU        ] ksud::builtin_zygisk: Zygisk daemon check for 'zygisksu': false
+[ 2026-12-18T00:32:53.956        0: 15158: 15158 I/KernelSU        ] ksud::module: path: /data/adb/modules/zygisk_vector
+[ 2026-12-18T00:32:53.959        0: 15158: 15158 I/KernelSU        ] ksud::module: path: /data/adb/modules/playintegrityfix
+[ 2026-12-18T00:32:53.960        0: 15158: 15158 I/KernelSU        ] ksud::module: path: /data/adb/modules/tricky_store
+[ 2026-12-18T00:32:53.968        0: 15158: 15158 I/KernelSU        ] ksud::module: path: /data/adb/modules/TA_utl
+[ 2026-12-18T00:32:53.968        0: 15158: 15158 I/KernelSU        ] ksud::module: path: /data/adb/modules/hma_oss_zygisk
+[ 2026-12-18T00:32:53.981        0: 15176: 15176 I/KernelSU        ] ksud::cli: command: Module { command: List }
+[ 2026-12-18T00:32:53.982        0: 15176: 15176 I/KernelSU        ] ksud::module: path: /data/adb/modules/zygisksu
+[ 2026-12-18T00:32:54.001        0: 15176: 15176 I/KernelSU        ] ksud::builtin_zygisk: Zygisk daemon check for 'zygisksu': false
+[ 2026-12-18T00:32:54.001        0: 15176: 15176 I/KernelSU        ] ksud::module: path: /data/adb/modules/zygisk_vector
+[ 2026-12-18T00:32:54.001        0: 15176: 15176 I/KernelSU        ] ksud::module: path: /data/adb/modules/playintegrityfix
+[ 2026-12-18T00:32:54.002        0: 15176: 15176 I/KernelSU        ] ksud::module: path: /data/adb/modules/tricky_store
+[ 2026-12-18T00:32:54.002        0: 15176: 15176 I/KernelSU        ] ksud::module: path: /data/adb/modules/TA_utl
+[ 2026-12-18T00:32:54.002        0: 15176: 15176 I/KernelSU        ] ksud::module: path: /data/adb/modules/hma_oss_zygisk
+[ 2026-12-18T00:32:54.022        0: 15183: 15183 I/KernelSU        ] ksud::cli: command: Zygisk { command: Info }
+[ 2026-12-18T00:32:54.039        0: 15183: 15183 I/KernelSU        ] ksud::builtin_zygisk: Zygisk daemon check for 'zygisksu': false
+[ 2026-12-18T00:32:54.062    10411: 15187: 15187 I/KernelSU        ] ksud::cli: command: Debug { command: Su { global_mnt: false } }
+[ 2026-12-18T00:32:54.064        0: 15188: 15188 I/KernelSU        ] ksud::cli: command: Feature { command: Check { id: "su_compat" } }
+[ 2026-12-18T00:32:54.118        0: 15204: 15204 I/KernelSU        ] ksud::cli: command: Extension { command: VersionSpoof { command: WarningGet } }
+[ 2026-12-18T00:32:54.130        0: 15211: 15211 I/KernelSU        ] ksud::cli: command: Feature { command: Get { id: "su_compat", config: true } }
+[ 2026-12-18T00:32:54.134        0: 15211: 15211 I/KernelSU        ] ksud::feature: Loaded 8 features from config
+[ 2026-12-18T00:32:54.147    10411: 15215: 15215 I/KernelSU        ] ksud::cli: command: Debug { command: Su { global_mnt: false } }
+[ 2026-12-18T00:32:54.154        0: 15224: 15224 I/KernelSU        ] ksud::cli: command: Feature { command: Check { id: "kernel_umount" } }
+[ 2026-12-18T00:32:54.171        0: 15231: 15231 I/KernelSU        ] ksud::cli: command: Feature { command: Check { id: "selinux_hide" } }
+[ 2026-12-18T00:32:54.184        0: 15235: 15235 I/KernelSU        ] ksud::cli: command: Extension { command: VersionSpoof { command: Get } }
+[ 2026-12-18T00:32:54.184        0: 15236: 15236 I/KernelSU        ] ksud::cli: command: Feature { command: Check { id: "avc_spoof" } }
+[ 2026-12-18T00:32:54.204        0: 15238: 15238 I/KernelSU        ] ksud::cli: command: Feature { command: Check { id: "mount_hide" } }
+[ 2026-12-18T00:32:54.226        0: 15243: 15243 I/KernelSU        ] ksud::cli: command: Feature { command: Check { id: "sulog" } }
+[ 2026-12-18T00:32:54.245        0: 15247: 15247 I/KernelSU        ] ksud::cli: command: Feature { command: Get { id: "sulog", config: true } }
+[ 2026-12-18T00:32:54.246        0: 15247: 15247 I/KernelSU        ] ksud::feature: Loaded 8 features from config
+[ 2026-12-18T00:32:54.265        0: 15250: 15250 I/KernelSU        ] ksud::cli: command: Susfs { command: Status }
+[ 2026-12-18T00:32:54.294        0: 15264: 15264 I/KernelSU        ] ksud::cli: command: Feature { command: Check { id: "adb_root" } }
+[ 2026-12-18T00:32:54.306        0: 15270: 15270 I/KernelSU        ] ksud::cli: command: Feature { command: Get { id: "adb_root", config: true } }
+[ 2026-12-18T00:32:54.306        0: 15270: 15270 I/KernelSU        ] ksud::feature: Loaded 8 features from config
+[ 2026-12-18T00:32:54.318        0: 15271: 15271 I/KernelSU        ] ksud::cli: command: Feature { command: Check { id: "shell_su_adb_only" } }
+[ 2026-12-18T00:32:54.330        0: 15274: 15274 I/KernelSU        ] ksud::cli: command: Feature { command: Get { id: "shell_su_adb_only", config: true } }
+[ 2026-12-18T00:32:54.330        0: 15274: 15274 I/KernelSU        ] ksud::feature: Loaded 8 features from config
+[ 2026-12-18T00:32:54.342        0: 15278: 15278 I/KernelSU        ] ksud::cli: command: Zygisk { command: Status }
+[ 2026-12-18T00:32:59.400        0: 16326: 16326 I/KernelSU        ] ksud::cli: command: Module { command: List }
+[ 2026-12-18T00:32:59.401        0: 16326: 16326 I/KernelSU        ] ksud::module: path: /data/adb/modules/zygisksu
+[ 2026-12-18T00:32:59.417        0: 16326: 16326 I/KernelSU        ] ksud::builtin_zygisk: Zygisk daemon check for 'zygisksu': false
+[ 2026-12-18T00:32:59.417        0: 16326: 16326 I/KernelSU        ] ksud::module: path: /data/adb/modules/zygisk_vector
+[ 2026-12-18T00:32:59.417        0: 16326: 16326 I/KernelSU        ] ksud::module: path: /data/adb/modules/playintegrityfix
+[ 2026-12-18T00:32:59.417        0: 16326: 16326 I/KernelSU        ] ksud::module: path: /data/adb/modules/tricky_store
+[ 2026-12-18T00:32:59.417        0: 16326: 16326 I/KernelSU        ] ksud::module: path: /data/adb/modules/TA_utl
+[ 2026-12-18T00:32:59.417        0: 16326: 16326 I/KernelSU        ] ksud::module: path: /data/adb/modules/hma_oss_zygisk
+[ 2026-12-18T00:32:59.430    10411: 16332: 16332 I/KernelSU        ] ksud::cli: command: Debug { command: Su { global_mnt: true } }
+[ 2026-12-18T00:32:59.457        0: 16339: 16339 I/KernelSU        ] ksud::cli: command: Module { command: Action { id: "zygisk_vector" } }
+[ 2026-12-18T00:32:59.457        0: 16339: 16339 I/KernelSU        ] ksud::module: exec /data/adb/modules/zygisk_vector/action.sh
+[ 2026-12-18T00:32:59.510    10411:  9235: 15077 I/KernelSU        ] Module runAction result: gh4@32ec641
+[ 2026-12-18T00:32:59.849     1017:   877:  6019 E/SELinux         ] avc:  op=load_policy lsm=selinux seqno=2 res=1
+[ 2026-12-18T00:33:01.273        0: 16879: 16879 I/KernelSU        ] ksud::cli: command: Module { command: List }
+[ 2026-12-18T00:33:01.274        0: 16879: 16879 I/KernelSU        ] ksud::module: path: /data/adb/modules/zygisksu
+[ 2026-12-18T00:33:01.287        0: 16879: 16879 I/KernelSU        ] ksud::builtin_zygisk: Zygisk daemon check for 'zygisksu': false
+[ 2026-12-18T00:33:01.287        0: 16879: 16879 I/KernelSU        ] ksud::module: path: /data/adb/modules/zygisk_vector
+[ 2026-12-18T00:33:01.287        0: 16879: 16879 I/KernelSU        ] ksud::module: path: /data/adb/modules/playintegrityfix
+[ 2026-12-18T00:33:01.287        0: 16879: 16879 I/KernelSU        ] ksud::module: path: /data/adb/modules/tricky_store
+[ 2026-12-18T00:33:01.287        0: 16879: 16879 I/KernelSU        ] ksud::module: path: /data/adb/modules/TA_utl
+[ 2026-12-18T00:33:01.287        0: 16879: 16879 I/KernelSU        ] ksud::module: path: /data/adb/modules/hma_oss_zygisk
+[ 2026-12-18T00:33:03.245        0: 17299: 17299 I/KernelSU        ] ksud::cli: command: Module { command: List }
+[ 2026-12-18T00:33:03.246        0: 17299: 17299 I/KernelSU        ] ksud::module: path: /data/adb/modules/zygisksu
+[ 2026-12-18T00:33:03.264        0: 17299: 17299 I/KernelSU        ] ksud::builtin_zygisk: Zygisk daemon check for 'zygisksu': false
+[ 2026-12-18T00:33:03.264        0: 17299: 17299 I/KernelSU        ] ksud::module: path: /data/adb/modules/zygisk_vector
+[ 2026-12-18T00:33:03.264        0: 17299: 17299 I/KernelSU        ] ksud::module: path: /data/adb/modules/playintegrityfix
+[ 2026-12-18T00:33:03.264        0: 17299: 17299 I/KernelSU        ] ksud::module: path: /data/adb/modules/tricky_store
+[ 2026-12-18T00:33:03.264        0: 17299: 17299 I/KernelSU        ] ksud::module: path: /data/adb/modules/TA_utl
+[ 2026-12-18T00:33:03.264        0: 17299: 17299 I/KernelSU        ] ksud::module: path: /data/adb/modules/hma_oss_zygisk
+[ 2026-12-18T00:33:03.276        0: 17305: 17305 I/KernelSU        ] ksud::cli: command: Zygisk { command: Info }
+[ 2026-12-18T00:33:03.293        0: 17305: 17305 I/KernelSU        ] ksud::builtin_zygisk: Zygisk daemon check for 'zygisksu': false
+[ 2026-12-18T00:33:03.307    10411: 17311: 17311 I/KernelSU        ] ksud::cli: command: Debug { command: Su { global_mnt: false } }
+[ 2026-12-18T00:33:03.333        0: 17318: 17318 I/KernelSU        ] ksud::cli: command: Extension { command: VersionSpoof { command: WarningGet } }
+[ 2026-12-18T00:33:03.345    10411: 17320: 17320 I/KernelSU        ] ksud::cli: command: Debug { command: Su { global_mnt: false } }
+[ 2026-12-18T00:33:03.379        0: 17326: 17326 I/KernelSU        ] ksud::cli: command: Extension { command: VersionSpoof { command: Get } }
+[ 2026-12-18T00:33:04.006    10411: 17440: 17440 I/KernelSU        ] ksud::cli: command: Debug { command: Su { global_mnt: true } }
+[ 2026-12-18T00:33:04.034        0: 17447: 17447 I/KernelSU        ] ksud::cli: command: SoftReboot
+[ 2026-12-18T00:33:04.036        0: 17451: 17451 I/KernelSU        ] ksud::soft_reboot: emulating soft_reboot!
+[ 2026-12-18T00:33:04.042        0: 17451: 17451 I/KernelSU        ] ksud::soft_reboot: reset boot complete prop to 0
+[ 2026-12-18T00:33:04.055        0: 17451: 17451 I/KernelSU        ] ksud::utils: safemode: false
+[ 2026-12-18T00:33:04.055        0: 17451: 17451 I/KernelSU        ] ksud::utils: kernel_safemode: false
+[ 2026-12-18T00:33:04.055        0: 17451: 17451 I/KernelSU        ] ksud::module: /data/adb/emulated-soft-reboot.d not exists, skip
+[ 2026-12-18T00:33:04.057        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/modules/zygisksu/emulated-soft-reboot.sh
+[ 2026-12-18T00:33:04.298        0: 17451: 17451 I/KernelSU        ] ksud::soft_reboot: stop
+[ 2026-12-18T00:33:05.157        0: 17451: 17451 I/KernelSU        ] ksud::soft_reboot: post-fs-data
+[ 2026-12-18T00:33:05.165        0: 17665: 17665 I/KernelSU        ] ksud::cli: command: TemporaryRoot { command: Watch }
+[ 2026-12-18T00:33:05.180        0: 17451: 17451 I/KernelSU        ] ksud::utils: safemode: false
+[ 2026-12-18T00:33:05.180        0: 17451: 17451 I/KernelSU        ] ksud::utils: kernel_safemode: false
+[ 2026-12-18T00:33:05.180        0: 17451: 17451 I/KernelSU        ] ksud::module: /data/adb/post-fs-data.d not exists, skip
+[ 2026-12-18T00:33:05.195        0: 17451: 17451 I/KernelSU        ] ksud::module: load policy: /data/adb/modules/zygisksu/sepolicy.rule
+[ 2026-12-18T00:33:05.263        0: 17451: 17451 W/KernelSU        ] ksud::sepolicy: apply sepolicy batch partially succeeded: 10/12
+[ 2026-12-18T00:33:05.263        0: 17451: 17451 I/KernelSU        ] ksud::module: load policy: /data/adb/modules/zygisk_vector/sepolicy.rule
+[ 2026-12-18T00:33:05.334        0: 17451: 17451 I/KernelSU        ] ksud::module: load policy: /data/adb/modules/tricky_store/sepolicy.rule
+[ 2026-12-18T00:33:05.398        0: 17451: 17451 I/KernelSU        ] ksud::profile: profile sepolicy dir not exists.
+[ 2026-12-18T00:33:05.398        0: 17451: 17451 I/KernelSU        ] ksud::utils: safemode: false
+[ 2026-12-18T00:33:05.398        0: 17451: 17451 I/KernelSU        ] ksud::utils: kernel_safemode: false
+[ 2026-12-18T00:33:05.398        0: 17451: 17451 I/KernelSU        ] ksud::feature: Initializing features from config...
+[ 2026-12-18T00:33:05.398        0: 17451: 17451 I/KernelSU        ] ksud::feature: Loaded 8 features from config
+[ 2026-12-18T00:33:05.398        0: 17451: 17451 I/KernelSU        ] ksud::feature: Applying feature configuration to kernel...
+[ 2026-12-18T00:33:05.398        0: 17451: 17451 I/KernelSU        ] ksud::feature: Set feature su_compat to 1
+[ 2026-12-18T00:33:05.398        0: 17451: 17451 I/KernelSU        ] ksud::feature: Set feature kernel_umount to 0
+[ 2026-12-18T00:33:05.404        0: 17451: 17451 I/KernelSU        ] ksud::feature: Set feature sulog to 1
+[ 2026-12-18T00:33:05.404        0: 17451: 17451 I/KernelSU        ] ksud::feature: Set feature avc_spoof to 1
+[ 2026-12-18T00:33:05.404        0: 17451: 17451 I/KernelSU        ] ksud::feature: Set feature mount_hide to 1
+[ 2026-12-18T00:33:05.405        0: 17451: 17451 I/KernelSU        ] ksud::feature: Set feature selinux_hide to 1
+[ 2026-12-18T00:33:05.405        0: 17451: 17451 I/KernelSU        ] ksud::feature: Set feature adb_root to 0
+[ 2026-12-18T00:33:05.405        0: 17451: 17451 I/KernelSU        ] ksud::feature: Set feature shell_su_adb_only to 0
+[ 2026-12-18T00:33:05.405        0: 17451: 17451 I/KernelSU        ] ksud::feature: Applied 8 features successfully
+[ 2026-12-18T00:33:05.407        0: 17451: 17451 I/KernelSU        ] ksud::feature: Saved 8 features to config
+[ 2026-12-18T00:33:05.407        0: 17451: 17451 I/KernelSU        ] ksud::feature: Saved feature configuration to file
+[ 2026-12-18T00:33:05.407        0: 17451: 17451 I/KernelSU        ] ksud::utils: safemode: false
+[ 2026-12-18T00:33:05.407        0: 17451: 17451 I/KernelSU        ] ksud::utils: kernel_safemode: false
+[ 2026-12-18T00:33:05.407        0: 17451: 17451 I/KernelSU        ] ksud::extension: Initializing extensions from config...
+[ 2026-12-18T00:33:05.407        0: 17451: 17451 I/KernelSU        ] ksud::extension: Extension config not found, using defaults
+[ 2026-12-18T00:33:05.407        0: 17451: 17451 I/KernelSU        ] ksud::extension: No extensions to apply, skipping initialization
+[ 2026-12-18T00:33:05.407        0: 17451: 17451 W/KernelSU        ] ksud::init_event: KPM: Failed to start KPM watcher: KPM version ioctl failed: Operation not supported on transport endpoint (os error 95)
+[ 2026-12-18T00:33:05.407        0: 17725: 17725 I/KernelSU        ] ksud::cli: command: Sulogd
+[ 2026-12-18T00:33:05.409        0: 17725: 17725 I/KernelSU        ] ksud::sulog: sulogd session started, boot_id=2caf5f80-c501-43c4-a227-142524ebdade, restart=0
+[ 2026-12-18T00:33:05.417        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/modules/zygisksu/post-fs-data.sh
+[ 2026-12-18T00:33:05.518        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/modules/playintegrityfix/post-fs-data.sh
+[ 2026-12-18T00:33:06.149        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/modules/tricky_store/post-fs-data.sh
+[ 2026-12-18T00:33:06.153        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/modules/TA_utl/post-fs-data.sh
+[ 2026-12-18T00:33:06.162        0: 17451: 17451 I/KernelSU        ] ksud::module: load /data/adb/modules/playintegrityfix system.prop
+[ 2026-12-18T00:33:06.163        0: 17451: 17451 I/KernelSU        ] ksud::resetprop: Loaded system.prop from /data/adb/modules/playintegrityfix/system.prop
+[ 2026-12-18T00:33:06.165        0: 17451: 17451 I/KernelSU        ] ksud::umount: Umount config file does not exist, skipping
+[ 2026-12-18T00:33:06.165        0: 17451: 17451 I/KernelSU        ] ksud::utils: safemode: false
+[ 2026-12-18T00:33:06.165        0: 17451: 17451 I/KernelSU        ] ksud::utils: kernel_safemode: false
+[ 2026-12-18T00:33:06.165        0: 17451: 17451 I/KernelSU        ] ksud::module: /data/adb/post-mount.d not exists, skip
+[ 2026-12-18T00:33:06.167        0: 17451: 17451 I/KernelSU        ] ksud::soft_reboot: start
+[ 2026-12-18T00:33:06.209        0: 17451: 17451 I/KernelSU        ] ksud::soft_reboot: services
+[ 2026-12-18T00:33:06.209        0: 17451: 17451 I/KernelSU        ] ksud::init_event: on_services triggered!
+[ 2026-12-18T00:33:06.209        0: 17451: 17451 I/KernelSU        ] ksud::utils: safemode: false
+[ 2026-12-18T00:33:06.209        0: 17451: 17451 I/KernelSU        ] ksud::utils: kernel_safemode: false
+[ 2026-12-18T00:33:06.210        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/service.d/.zn_cleanup.sh
+[ 2026-12-18T00:33:06.212        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/service.d/hosts.sh
+[ 2026-12-18T00:33:06.219        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/modules/zygisksu/service.sh
+[ 2026-12-18T00:33:06.221        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/modules/zygisk_vector/service.sh
+[ 2026-12-18T00:33:06.227        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/modules/playintegrityfix/service.sh
+[ 2026-12-18T00:33:06.229        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/modules/tricky_store/service.sh
+[ 2026-12-18T00:33:06.232        0: 17451: 17451 I/KernelSU        ] ksud::module: exec /data/adb/modules/TA_utl/service.sh
+[ 2026-12-18T00:33:06.243        0: 17451: 17451 I/KernelSU        ] ksud::soft_reboot: waiting for boot complete
+[ 2026-12-18T00:33:06.279        0: 17994: 17994 D/Vector          ] Starting daemon --system-server-max-retry=3
+[ 2026-12-18T00:33:06.312     1000: 17957: 18025 I/libged          ] mtk-brm-commit-id:9a49f67a490b0fac43bca04b24d1967e7d7f135c
+[ 2026-12-18T00:33:06.313     1000: 17957: 18025 I/libged          ] mtk-brm-change-id:Ied7171944d3651e5d5c7ba6fda12c4c6eb16d0c5
+[ 2026-12-18T00:33:06.313     1000: 17957: 18025 I/libged          ] mtk-brm-merge-id:none
+[ 2026-12-18T00:33:06.314     1000: 17957: 18025 I/libGLES_mali    ] mtk-brm-commit-id:19bdafb67856aea5282428dee249ba6f63e1aaf6
+[ 2026-12-18T00:33:06.314     1000: 17957: 18025 I/libGLES_mali    ] mtk-brm-change-id:Iefdf7f213878d3b09eb8ad184ce1cf6a89c80b20
+[ 2026-12-18T00:33:06.314     1000: 17957: 18025 I/libGLES_mali    ] mtk-brm-merge-id:3453ce1467  9562e4999e
+[ 2026-12-18T00:33:06.378        0: 17975: 17975 E/libbinder.Binder ] BBinder_init Processname  /system/bin/app_process  
+[ 2026-12-18T00:33:06.388        0: 17975: 17975 E/HWUI            ] Open system/etc/xdr-effect-params.json failed
+[ 2026-12-18T00:33:06.390        0: 17975: 17975 D/AndroidRuntime  ] >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+[ 2026-12-18T00:33:06.396        0: 17975: 17975 I/AndroidRuntime  ] Using default boot image
+[ 2026-12-18T00:33:06.396        0: 17975: 17975 I/AndroidRuntime  ] Leaving lock profiling enabled
+[ 2026-12-18T00:33:06.396        0: 17975: 17975 I/AndroidRuntime  ] Preload Ver: [0]
+[ 2026-12-18T00:33:06.400        0: 17975: 17975 I/lspd            ] Using generational CollectorTypeCC GC.
+[ 2026-12-18T00:33:06.481        0: 17975: 17975 D/nativeloader    ] InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+[ 2026-12-18T00:33:06.494        0: 17975: 17975 D/nativeloader    ] Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+[ 2026-12-18T00:33:06.495        0: 17975: 17975 D/lspd            ] u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/10/icu") succeeded. 
+[ 2026-12-18T00:33:06.495        0: 17975: 17975 D/lspd            ] I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt78l.dat
+[ 2026-12-18T00:33:06.495        0: 17975: 17975 D/nativeloader    ] Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+[ 2026-12-18T00:33:06.496        0: 17975: 17975 D/nativeloader    ] Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+[ 2026-12-18T00:33:06.497        0: 17975: 17975 I/lspd            ] Priority-to-niceness mapping: 19, 16, 13, 10, 0, -2, -4, -5, -6, -8
+[ 2026-12-18T00:33:06.499        0: 17975: 17975 E/lspd            ] No implementation found for boolean android.os.Trace.nativeIsTagEnabled(long) (tried Java_android_os_Trace_nativeIsTagEnabled and Java_android_os_Trace_nativeIsTagEnabled__J) - is the library loaded, e.g. System.loadLibrary?
+[ 2026-12-18T00:33:06.499        0: 17975: 17975 E/lspd            ] No implementation found for boolean android.os.Trace.nativeIsTagEnabled(long) (tried Java_android_os_Trace_nativeIsTagEnabled and Java_android_os_Trace_nativeIsTagEnabled__J) - is the library loaded, e.g. System.loadLibrary?
+[ 2026-12-18T00:33:06.499        0: 17975: 17975 E/System          ] openDexFile load detect error
+[ 2026-12-18T00:33:06.499        0: 17975: 17975 E/System          ] java.lang.reflect.InvocationTargetException
+	at java.lang.reflect.Method.invoke(Native Method)
+	at dalvik.system.DexFile.openDexFile(DexFile.java:422)
+	at dalvik.system.DexFile.<init>(DexFile.java:133)
+	at dalvik.system.DexFile.<init>(DexFile.java:106)
+	at dalvik.system.DexPathList.loadDexFile(DexPathList.java:438)
+	at dalvik.system.DexPathList.makeDexElements(DexPathList.java:397)
+	at dalvik.system.DexPathList.<init>(DexPathList.java:166)
+	at dalvik.system.BaseDexClassLoader.<init>(BaseDexClassLoader.java:160)
+	at dalvik.system.BaseDexClassLoader.<init>(BaseDexClassLoader.java:105)
+	at dalvik.system.PathClassLoader.<init>(PathClassLoader.java:71)
+	at java.lang.ClassLoader.createSystemClassLoader(ClassLoader.java:269)
+	at java.lang.ClassLoader.-$$Nest$smcreateSystemClassLoader(ClassLoader.java:0)
+	at java.lang.ClassLoader$SystemClassLoader.<clinit>(ClassLoader.java:219)
+	at java.lang.ClassLoader.getSystemClassLoader(ClassLoader.java:1914)
+Caused by: java.lang.UnsatisfiedLinkError: No implementation found for boolean android.os.Trace.nativeIsTagEnabled(long) (tried Java_android_os_Trace_nativeIsTagEnabled and Java_android_os_Trace_nativeIsTagEnabled__J) - is the library loaded, e.g. System.loadLibrary?
+	at android.os.Trace.nativeIsTagEnabled(Native Method)
+	at android.os.Trace.isTagEnabled(Trace.java:183)
+	at android.os.Trace.endSection(Trace.java:528)
+	at com.vivo.framework.securitydetect.DynamicLoadDetectManager.reportDexLoaded(DynamicLoadDetectManager.java:156)
+	... 14 more
+[ 2026-12-18T00:33:06.577        0: 17975: 17975 I/VivoSystemFrameworkFactory ] Instance implClass com.vivo.VivoSystemFrameworkFactoryImpl
+[ 2026-12-18T00:33:06.595        0: 17975: 17975 E/libbinder.Binder ] BBinder_init Processname  lspd  
+[ 2026-12-18T00:33:06.595        0: 17975: 17975 E/libbinder.Binder ] BBinder_init hasGetProcessName  lspd
+[ 2026-12-18T00:33:06.601        0: 17975: 17975 D/nativeloader    ] Load libstats_jni.so using APEX ns com_android_os_statsd for caller /apex/com.android.os.statsd/javalib/framework-statsd.jar: ok
+[ 2026-12-18T00:33:06.601        0: 17975: 17975 W/PlatformAconfigPackage ] android.os.flagging.AconfigStorageReadException: ERROR_CANNOT_READ_STORAGE_FILE: Fail to mmap storage
+[ 2026-12-18T00:33:06.602        0: 17975: 17975 I/AconfigPackage  ] com.android.devicelock.flags is mapped to com.android.devicelock
+[ 2026-12-18T00:33:06.602        0: 17975: 17975 I/AconfigPackage  ] com.android.wifi.flags is mapped to com.android.wifi
+[ 2026-12-18T00:33:06.602        0: 17975: 17975 I/AconfigPackage  ] com.android.media.extractor.flags is mapped to com.android.media
+[ 2026-12-18T00:33:06.602        0: 17975: 17975 I/AconfigPackage  ] com.android.media.metrics.flags is mapped to com.android.media
+[ 2026-12-18T00:33:06.602        0: 17975: 17975 I/AconfigPackage  ] com.android.media.mainline.flags is mapped to com.android.media
+[ 2026-12-18T00:33:06.602        0: 17975: 17975 I/AconfigPackage  ] com.android.healthfitness.flags is mapped to com.android.healthfitness
+[ 2026-12-18T00:33:06.602        0: 17975: 17975 I/AconfigPackage  ] com.android.system.virtualmachine.flags is mapped to com.android.virt
+[ 2026-12-18T00:33:06.602        0: 17975: 17975 I/AconfigPackage  ] android.media.swcodec.flags is mapped to com.android.media.swcodec
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.compos.flags is mapped to com.android.compos
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.webapp.flags is mapped to com.android.webapp
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.os.statsd.flags is mapped to com.android.os.statsd
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.uwb.flags is mapped to com.android.uwb
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.ranging.flags is mapped to com.android.uwb
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.ipsec.flags is mapped to com.android.ipsec
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.tethering.mainline.beta is mapped to com.android.tethering
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] android.net.http is mapped to com.android.tethering
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.tethering.readonly.flags is mapped to com.android.tethering
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] android.net.vcn is mapped to com.android.tethering
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.net.flags is mapped to com.android.tethering
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.tethering.flags is mapped to com.android.tethering
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.tethering.beta.test is mapped to com.android.tethering
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.nearby.flags is mapped to com.android.tethering
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.net.thread.flags is mapped to com.android.tethering
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.net.ct.flags is mapped to com.android.tethering
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.icu is mapped to com.android.i18n
+[ 2026-12-18T00:33:06.603        0: 17975: 17975 I/AconfigPackage  ] com.android.rkpd.flags is mapped to com.android.rkpd
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.art.flags is mapped to com.android.art
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.art.rw.flags is mapped to com.android.art
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.libcore is mapped to com.android.art
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.permission.flags is mapped to com.android.permission
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.adservices.ondevicepersonalization.flags is mapped to com.android.ondevicepersonalization
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.adservices.flags is mapped to com.android.adservices
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.sdksandbox.flags is mapped to com.android.adservices
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] android.app.sdksandbox.flags is mapped to com.android.adservices
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] android.provider.flags is mapped to com.android.configinfrastructure
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.server.deviceconfig is mapped to com.android.configinfrastructure
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] android.graphics.pdf.flags is mapped to com.android.mediaprovider
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.providers.media.flags is mapped to com.android.mediaprovider
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] android.graphics.pdf.flags.readonly is mapped to com.android.mediaprovider
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.appsearch.flags is mapped to com.android.appsearch
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.bluetooth.beta.flags is mapped to com.android.bt
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.bluetooth.flags is mapped to com.android.bt
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.org.conscrypt.flags is mapped to com.android.conscrypt
+[ 2026-12-18T00:33:06.604        0: 17975: 17975 I/AconfigPackage  ] com.android.org.conscrypt.net.flags is mapped to com.android.conscrypt
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 I/AconfigPackage  ] com.android.npumanager is mapped to com.android.npumanager
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 I/AconfigPackage  ] com.android.adbd.flags is mapped to com.android.adbd
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 I/AconfigPackage  ] com.android.crashrecovery.flags is mapped to com.android.crashrecovery
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 I/AconfigPackage  ] android.os.profiling is mapped to com.android.profiling
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 I/AconfigPackage  ] android.os.profiling.anomaly.flags is mapped to com.android.profiling
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 I/AconfigPackage  ] android.telecom.flags is mapped to com.android.telephonycore
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 I/AconfigPackage  ] com.android.internal.telecom.flags is mapped to com.android.telephonycore
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 I/AconfigPackage  ] com.android.telephony.flags is mapped to com.android.telephonycore
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 I/AconfigPackage  ] com.android.uprobestats.flags is mapped to com.android.uprobestats
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 I/AconfigPackage  ] android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+[ 2026-12-18T00:33:06.606        0: 17975: 17975 E/FeatureFlagsImplExport ] android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+[ 2026-12-18T00:33:06.608        0: 17975: 17975 D/UniFrameworkComponentFactory ] cusFactory not found, use unisoc-framework
+[ 2026-12-18T00:33:06.608        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.608        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.software.commonradius) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.609        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.609        0: 17975: 17975 E/_V_FtFeature    ] getFeatureAttribute(vivo.hardware.display.xdr,hdrui) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.622        0: 17975: 17975 D/nativeloader    ] Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+[ 2026-12-18T00:33:06.622        0: 17975: 17975 D/AndroidRuntime  ] Calling main entry org.matrix.vector.daemon.VectorDaemon
+[ 2026-12-18T00:33:06.673        0: 17975: 17975 I/VectorFileSystem ] Reinjection owner changed from `2359@1797542886226(pid=2359, claimedAt=1797542886240)` to `17975@1797543186636(pid=17975, claimedAt=1797543186672)`
+[ 2026-12-18T00:33:06.673        0: 17975: 17975 I/VectorDaemon    ] Vector daemon started: instance=17975@1797543186636, owner=17975@1797543186636(pid=17975, claimedAt=1797543186672), lateInject=false, proxy=serial
+[ 2026-12-18T00:33:06.674        0: 17975: 17975 I/VectorDaemon    ] Version 1.2 (3131)
+[ 2026-12-18T00:33:06.674        0: 17975: 17975 D/VectorSystemServer ] Registering bridge service for `system_server` with name `serial`.
+[ 2026-12-18T00:33:06.679        0: 17975: 17975 D/nativeloader    ] InitApexLibraries:
+  com_android_art: libnativehelper.so
+  com_android_i18n: libicui18n.so:libicuuc.so:libicu.so
+  com_android_neuralnetworks: libneuralnetworks.so
+[ 2026-12-18T00:33:06.679        0: 17975: 17975 D/nativeloader    ] InitDefaultPublicLibraries for_preload=0: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libclang_rt.hwasan-aarch64-android.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+[ 2026-12-18T00:33:06.679        0: 17975: 17975 D/nativeloader    ] Configuring clns-1 for other apk . target_sdk_version=0, uses_libraries=ALL, library_path=/system/lib64:/system_ext/lib64, permitted_path=/data:/mnt/expand
+[ 2026-12-18T00:33:06.679        0: 17975: 17975 D/nativeloader    ] InitExtendedPublicLibraries: libapuwareapusys_v2.mtk.so:libapuwarexrp_v2.mtk.so:libapuwareutils_v2.mtk.so:libapuwareaiste.mtk.so:libneuronusdk_adapter.mtk.so:libtflite_mtk.mtk.so:libmvpu_runtime.mtk.so:libmvpu_runtime_pub.mtk.so:libmvpu_engine_pub.mtk.so:libmvpu_pattern_pub.mtk.so:libmvpuop_mtk_cv.mtk.so:libmvpuop_mtk_nn.mtk.so:libmvpu_runtime_25.mtk.so:libmvpu_runtime_25_pub.mtk.so:libmvpu_engine_25_pub.mtk.so:libmvpu_pattern_25_pub.mtk.so:libmvpuop25_mtk_cv.mtk.so:libmvpuop25_mtk_nn.mtk.so:libmvpu_config.mtk.so:libmvpu_engine_30.mtk.so:libmvpu_pattern_30.mtk.so:libmvpu_cic_ci_compiler_30.mtk.so:libmvpu_runtime_30.mtk.so:libmvpu_clc_30_mvpu_debuginfo.mtk.so:libmvpu_clc_30_mvpu_elf.mtk.so:libmvpu_clc_30_mvpu_utility.mtk.so:libneuronservice_adapter.mtk.so:libneuron_sys_util.mtk.so:libmvpuop30_mtk_nn.mtk.so:libneuronusdk_adapter.9.mtk.so:libmvpu_cic_ci_compiler_31.mtk.so:libmvpu_engine_31.mtk.so:libmvpu_pattern_31.mtk.so:libmvpu_runtime_31.mtk.so:libmvpuop31_mtk_nn.mtk.so:libneuronusdk_adapter.10.mtk.so:libneu
+[ 2026-12-18T00:33:06.679        0: 17975: 17975 D/nativeloader    ] Extending system_exposed_libraries: libapuwareapusys_v2.mtk.so:libapuwarexrp_v2.mtk.so:libapuwareutils_v2.mtk.so:libapuwareaiste.mtk.so:libneuronusdk_adapter.mtk.so:libtflite_mtk.mtk.so:libmvpu_runtime.mtk.so:libmvpu_runtime_pub.mtk.so:libmvpu_engine_pub.mtk.so:libmvpu_pattern_pub.mtk.so:libmvpuop_mtk_cv.mtk.so:libmvpuop_mtk_nn.mtk.so:libmvpu_runtime_25.mtk.so:libmvpu_runtime_25_pub.mtk.so:libmvpu_engine_25_pub.mtk.so:libmvpu_pattern_25_pub.mtk.so:libmvpuop25_mtk_cv.mtk.so:libmvpuop25_mtk_nn.mtk.so:libmvpu_config.mtk.so:libmvpu_engine_30.mtk.so:libmvpu_pattern_30.mtk.so:libmvpu_cic_ci_compiler_30.mtk.so:libmvpu_runtime_30.mtk.so:libmvpu_clc_30_mvpu_debuginfo.mtk.so:libmvpu_clc_30_mvpu_elf.mtk.so:libmvpu_clc_30_mvpu_utility.mtk.so:libneuronservice_adapter.mtk.so:libneuron_sys_util.mtk.so:libmvpuop30_mtk_nn.mtk.so:libneuronusdk_adapter.9.mtk.so:libmvpu_cic_ci_compiler_31.mtk.so:libmvpu_engine_31.mtk.so:libmvpu_pattern_31.mtk.so:libmvpu_runtime_31.mtk.so:libmvpuop31_mtk_nn.mtk.so:libneuronusdk_adapter.10.mtk.so
+[ 2026-12-18T00:33:06.680        0: 17975: 17975 D/nativeloader    ] InitApexLibraries:
+  
+[ 2026-12-18T00:33:06.680        0: 17975: 17975 D/nativeloader    ] InitVendorPublicLibraries: libOpenCL.so:libnir_neon_driver_ndk.mtk.vndk.so:libcmdl_ndk.mtk.vndk.so:libarmnn_ndk.mtk.vndk.so:libvcap_npu_network.so:libvcap_npu_network_v1.so:libvdnn.so:liblava.so
+[ 2026-12-18T00:33:06.680        0: 17975: 17975 D/nativeloader    ] InitProductPublicLibraries: 
+[ 2026-12-18T00:33:06.685        0: 17975: 17975 D/nativeloader    ] Load /data/adb/modules/zygisk_vector/daemon.apk!/lib/arm64-v8a/libdaemon.so using isolated ns clns-1 (caller=/data/adb/modules/zygisk_vector/daemon.apk!classes16.dex): ok
+[ 2026-12-18T00:33:06.692        0: 17975: 17975 I/VectorDex2Oat   ] Detected /apex/com.android.art/bin/dex2oat32 -> Assigned Index 0
+[ 2026-12-18T00:33:06.693        0: 17975: 18170 I/VectorLogcat    ] Logcat daemon starting
+[ 2026-12-18T00:33:06.693        0: 17975: 18170 I/VectorLogcat    ] New log file: /data/adb/lspd/log/verbose_2026-12-18T00:33:06.693226.log
+[ 2026-12-18T00:33:06.693        0: 17975: 18170 I/VectorLogcat    ] New log file: /data/adb/lspd/log/modules_2026-12-18T00:33:06.693521.log
+[ 2026-12-18T00:33:06.694        0: 17975: 17975 I/VectorDex2Oat   ] Detected /apex/com.android.art/bin/dex2oat64 -> Assigned Index 2
+[ 2026-12-18T00:33:06.694        0: 17975: 17975 I/VectorNativeDaemon ] Enable dex2oat wrapper
+[ 2026-12-18T00:33:06.700        0: 18176: 18176 I/VectorNativeDaemon ] Enable dex2oat wrapper
+[ 2026-12-18T00:33:06.707        0: 17975: 17975 E/SELinux         ] avc:  denied  { execute } for  scontext=u:r:untrusted_app:s0 tcontext=u:object_r:dex2oat_exec:s0 tclass=file permissive=0
+[ 2026-12-18T00:33:06.707        0: 17975: 17975 E/SELinux         ] avc:  denied  { execute_no_trans } for  scontext=u:r:untrusted_app:s0 tcontext=u:object_r:dex2oat_exec:s0 tclass=file permissive=0
+[ 2026-12-18T00:33:06.707        0: 17975: 18169 I/VectorDex2Oat   ] Dex2oat wrapper daemon start
+[ 2026-12-18T00:33:06.707        0: 17975: 18169 D/VectorDex2Oat   ] wrapper path: sjz5natsgs68hpe0x0zbt2tip5dwynnl
+[ 2026-12-18T00:33:06.709        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.710        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.software.globaltheme) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.715        0: 17975: 18173 I/VectorWorkarounds ] SQLiteGlobal.sDefaultSyncMode initialized to NORMAL.
+[ 2026-12-18T00:33:06.715        0: 17975: 18173 I/VectorWorkarounds ] SQLiteCompatibilityWalFlags successfully bypassed.
+[ 2026-12-18T00:33:06.720        0: 17975: 17975 D/nativeloader    ] Load libjavacrypto.so using APEX ns com_android_conscrypt for caller /apex/com.android.conscrypt/javalib/conscrypt.jar: ok
+[ 2026-12-18T00:33:06.725        0: 17975: 18182 D/VectorFileSystem ] Existing socket /data/adb/lspd/.cli_sock deleted
+[ 2026-12-18T00:33:06.725        0: 17975: 18182 D/VectorCliSever  ] CLI server started at /data/adb/lspd/.cli_sock
+[ 2026-12-18T00:33:06.729        0: 17975: 17975 W/OverlayConfig   ] partition_order.xml does not exist.
+[ 2026-12-18T00:33:06.805        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.805        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.software.globaltheme) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.806        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.806        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.software.globaltheme) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.807        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.807        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.software.pem.ddc) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.807        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.807        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.software.globaltheme) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.808        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.808        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.software.globaltheme) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.809        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.809        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.software.globaltheme) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.810        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.810        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.software.globaltheme) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.812        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.812        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.hardware.pogo) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.812        0: 17975: 17975 E/tn_kb           ] systemserviceregistry pogokeyboard service isSupportPogoKeyboard:false
+[ 2026-12-18T00:33:06.813        0: 17975: 17975 D/_V_VivoSystemServiceRegistry ] registerVivoSystemService
+[ 2026-12-18T00:33:06.813        0: 17975: 17975 W/_V_VivoCommonManager ] VivoCommonService missing, binder failed, return null
+[ 2026-12-18T00:33:06.813        0: 17975: 17975 E/_V_FtFeature    ] isFeatureSupport(vivo.software.pcmode) get internal error Attempt to invoke virtual method 'boolean java.lang.String.isEmpty()' on a null object reference
+[ 2026-12-18T00:33:06.824        0: 17975: 17975 I/VectorDaemon    ] Waiting system service: package for 1s
