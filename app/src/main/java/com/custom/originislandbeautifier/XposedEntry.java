@@ -2631,13 +2631,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     XposedBridge.hookMethod(ubaMethod, new XC_MethodHook() {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) {
-                            boolean wantVivo = HookPrefs.liquidGlass;
-                            if (wantVivo && param.args != null && param.args.length > 0 && param.args[0] instanceof Boolean) {
-                                param.args[0] = Boolean.TRUE;
-                                vivoMaterialActive[0] = true;
-                            } else if (!wantVivo) {
-                                vivoMaterialActive[0] = false;
+                            if (HookPrefs.liquidGlass && param.args != null && param.args.length > 0 && param.args[0] instanceof Boolean) {
+                                param.args[0] = Boolean.FALSE;
                             }
+                            vivoMaterialActive[0] = false;
                         }
                     });
                     vivoMaterialHooked[0] = true;
@@ -3149,37 +3146,16 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                     } catch (Throwable ignored) {}
                                 }
                             }
-                            boolean drewRealGlass = false;
-                            boolean usedNativeBlur = false;
-                            if (vivoMaterialHooked[0] && vivoMaterialActive[0]) {
-                                liquidGlassEngine.hideNativeBlur();
-                                liquidGlassEngine.applyVivoViewGlass(
-                                        container, rect, density, isCollapsed,
-                                        effRefMul,
-                                        HookPrefs.lgEdgeWidth / 100f,
-                                        HookPrefs.lgDispersion / 100f,
-                                        HookPrefs.lgRefractLive);
-                                liquidGlassEngine.drawGlassOverlay(
-                                        canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
-                                        effRefMul,
-                                        HookPrefs.lgEdgeWidth / 100f,
-                                        HookPrefs.lgDispersion / 100f,
-                                        HookPrefs.lgRim / 100f,
-                                        true, false);
-                                drewRealGlass = true;
-                                usedNativeBlur = true;
-                            } else {
-                                drewRealGlass = liquidGlassEngine.drawNative(
-                                        canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
-                                        (float) HookPrefs.lgBlur,
-                                        effRefMul,
-                                        HookPrefs.lgEdgeWidth / 100f,
-                                        HookPrefs.lgDispersion / 100f,
-                                        HookPrefs.lgRim / 100f,
-                                        true,
-                                        HookPrefs.lgRefractLive);
-                                usedNativeBlur = drewRealGlass;
-                            }
+                            boolean drewRealGlass = liquidGlassEngine.drawNative(
+                                    canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
+                                    (float) HookPrefs.lgBlur,
+                                    effRefMul,
+                                    HookPrefs.lgEdgeWidth / 100f,
+                                    HookPrefs.lgDispersion / 100f,
+                                    HookPrefs.lgRim / 100f,
+                                    true,
+                                    HookPrefs.lgRefractLive);
+                            boolean usedNativeBlur = drewRealGlass;
                             if (!drewRealGlass) {
                                 spotPaint.setMaskFilter(null);
                                 spotPaint.setShader(null);

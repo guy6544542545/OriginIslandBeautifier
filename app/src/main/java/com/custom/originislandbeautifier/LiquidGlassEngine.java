@@ -573,13 +573,23 @@ public final class LiquidGlassEngine {
             float lightRot = (float) Math.atan2(lightY, lightX);
             try {
                 if (mBlurEnableG2 != null) mBlurEnableG2.invoke(blurD, 1);
-                if (mBlurSetGlass != null) mBlurSetGlass.invoke(blurD, rangePx, intensityPx);
+                if (mBlurSetGlass != null) {
+                    mBlurSetGlass.invoke(blurD, rangePx, intensityPx);
+                }
                 if (mBlurSetLensRefract != null) mBlurSetLensRefract.invoke(blurD, lensScalePx);
                 if (mBlurSetDispersion != null) mBlurSetDispersion.invoke(blurD, dispVal);
-                if (mBlurSetDispSat != null) mBlurSetDispSat.invoke(blurD, 1.35f);
+                if (mBlurSetDispSat != null) mBlurSetDispSat.invoke(blurD, 1.45f);
                 if (mBlurSetStrokeRot != null) mBlurSetStrokeRot.invoke(blurD, lightRot);
                 if (mBlurSetFps != null) mBlurSetFps.invoke(blurD, 120f);
-            } catch (Throwable ignored) {}
+                if (!loggedVivoGlassOk) {
+                    loggedVivoGlassOk = true;
+                    android.util.Log.i("OIB_LG", "BackgroundBlurDrawable GlassEffect active: blurPx=" + blurPx
+                            + " range=" + rangePx + " int=" + intensityPx + " lens=" + lensScalePx
+                            + " disp=" + dispVal + " hasGlass=" + (mBlurSetGlass != null));
+                }
+            } catch (Throwable t) {
+                android.util.Log.w("OIB_LG", "BackgroundBlurDrawable GlassEffect err: " + t);
+            }
             blurD.setBounds(
                     Math.round(rect.left), Math.round(rect.top),
                     Math.round(rect.right), Math.round(rect.bottom));

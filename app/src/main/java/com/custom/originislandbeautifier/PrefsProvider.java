@@ -18,20 +18,15 @@ public class PrefsProvider extends ContentProvider {
     public Bundle call(String method, String arg, Bundle extras) {
         Context ctx = getContext();
         if (ctx == null) return new Bundle();
-        String caller = getCallingPackage();
-        if (caller != null
-                && !caller.equals("com.android.systemui")
-                && !caller.equals("com.vivo.systemuiplugin")
-                && !caller.equals("com.vivo.musicwidgetmix")
-                && !caller.equals("com.custom.originislandbeautifier")
-                && !caller.equals("android")) {
-            return new Bundle();
-        }
         if ("get".equals(method)) {
             SharedPreferences sp = ctx.getSharedPreferences(PrefsConfig.PREFS_NAME, Context.MODE_PRIVATE);
             return PrefsConfig.toBundle(sp);
         }
         if ("lyrics".equals(method) && extras != null) {
+            int uid = android.os.Binder.getCallingUid();
+            if (uid > 10500 && uid != android.os.Process.myUid()) {
+                return new Bundle();
+            }
             String artist = extras.getString("artist", "");
             String title = extras.getString("title", "");
             long durationMs = extras.getLong("durationMs", -1L);
