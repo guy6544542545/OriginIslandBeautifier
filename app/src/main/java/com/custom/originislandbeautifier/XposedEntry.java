@@ -1340,7 +1340,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             String ds = (String) dex;
                             if (ds.contains("SystemUIPlugin")) {
                                 hookIslandServiceProxy((ClassLoader) param.thisObject);
-                            } else if (ds.contains("VivoMusicWidgetMix") || ds.contains("musicwidgetmix")) {
+                            } else if (ds.contains("VivoMusicWidgetMix") || ds.contains("musicwidgetmix") || ds.contains("VivoMusicMixCard") || ds.contains("musicmixcard")) {
                                 attachMixPluginClassLoader((ClassLoader) param.thisObject);
                             }
                         }
@@ -5963,6 +5963,110 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         }
                     }
                 });
+            }
+
+            // Notification Shade / Control Center card (com.vivo.musicmixcard)
+            Class<?> mixCardCtrlCls = XposedHelpers.findClassIfExists("com.vivo.musicmixcard.view.MusicControlPanelView", cl);
+            if (mixCardCtrlCls != null) {
+                android.util.Log.i("OIB_MIX", "Hooking com.vivo.musicmixcard.view.MusicControlPanelView");
+                try {
+                    XposedHelpers.findAndHookMethod(mixCardCtrlCls, "d", new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            param.setResult(Boolean.TRUE);
+                        }
+                    });
+                } catch (Throwable ignored) {}
+                try {
+                    XposedHelpers.findAndHookMethod(mixCardCtrlCls, "setFavorite", boolean.class, new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                View ctrlV = (View) param.thisObject;
+                                Context ctx = ctrlV != null ? ctrlV.getContext() : null;
+                                if (ctx == null) return;
+                                android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
+                                if (mc != null && "com.android.bbkmusic".equals(mc.getPackageName())) return;
+                                long now = android.os.SystemClock.uptimeMillis();
+                                boolean desired = ((now - lastManualLikeMs) < 2500L)
+                                        ? lastManualLikeState
+                                        : MediaTracker.isCurrentTrackLiked(ctx);
+                                param.args[0] = desired;
+                            } catch (Throwable ignored) {}
+                        }
+                        @Override protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                Object fv = XposedHelpers.callMethod(param.thisObject, "getFavoriteView");
+                                if (fv instanceof View) {
+                                    View v = (View) fv;
+                                    v.setEnabled(true);
+                                    v.setClickable(true);
+                                    if (v.getAlpha() < 0.85f) v.setAlpha(1f);
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    });
+                } catch (Throwable ignored) {}
+                try {
+                    XposedHelpers.findAndHookMethod(mixCardCtrlCls, "setPackageName", String.class, new XC_MethodHook() {
+                        @Override protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                View ctrlV = (View) param.thisObject;
+                                Context ctx = ctrlV != null ? ctrlV.getContext() : null;
+                                if (ctx == null) return;
+                                android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
+                                if (mc != null && "com.android.bbkmusic".equals(mc.getPackageName())) return;
+                                long now = android.os.SystemClock.uptimeMillis();
+                                boolean desired = ((now - lastManualLikeMs) < 2500L)
+                                        ? lastManualLikeState
+                                        : MediaTracker.isCurrentTrackLiked(ctx);
+                                XposedHelpers.callMethod(param.thisObject, "setFavorite", desired);
+                            } catch (Throwable ignored) {}
+                        }
+                    });
+                } catch (Throwable ignored) {}
+                try {
+                    XposedHelpers.findAndHookMethod(mixCardCtrlCls, "onClick", View.class, new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                View clicked = (param.args != null && param.args.length > 0 && param.args[0] instanceof View)
+                                        ? (View) param.args[0] : null;
+                                if (clicked == null) return;
+                                Object favObj = XposedHelpers.callMethod(param.thisObject, "getFavoriteView");
+                                if (!(favObj instanceof View)) return;
+                                View favView = (View) favObj;
+                                boolean isFav = (clicked == favView)
+                                        || (clicked.getId() != View.NO_ID && clicked.getId() == favView.getId());
+                                if (!isFav) return;
+                                final View ctrlV = (View) param.thisObject;
+                                Context ctx = ctrlV != null ? ctrlV.getContext() : null;
+                                if (ctx == null) return;
+                                android.media.session.MediaController mc = MediaTracker.getActiveController(ctx);
+                                if (mc != null && "com.android.bbkmusic".equals(mc.getPackageName())) return;
+                                long now = android.os.SystemClock.uptimeMillis();
+                                final boolean nextLiked;
+                                if ((now - lastManualLikeMs) < 2500L) {
+                                    nextLiked = !lastManualLikeState;
+                                    MediaTracker.toggleLike(ctx);
+                                } else {
+                                    nextLiked = MediaTracker.toggleLike(ctx);
+                                }
+                                lastManualLikeMs = now;
+                                lastManualLikeState = nextLiked;
+                                clicked.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                                XposedHelpers.callMethod(param.thisObject, "setFavorite", nextLiked);
+                                final Object targetCtrl = param.thisObject;
+                                ctrlV.postDelayed(new Runnable() {
+                                    @Override public void run() {
+                                        try { XposedHelpers.callMethod(targetCtrl, "setFavorite", nextLiked); } catch (Throwable ignored) {}
+                                    }
+                                }, 180L);
+                                android.util.Log.i("OIB_MIX", "MixCard fav click -> nextLiked=" + nextLiked);
+                                param.setResult(null);
+                            } catch (Throwable t) {
+                                android.util.Log.w("OIB_MIX", "MixCard onClick err: " + t);
+                            }
+                        }
+                    });
+                } catch (Throwable ignored) {}
             }
 
             // Universal Heart / Like across ALL surfaces: Dynamic Island, Control Center, Lockscreen, Widget
