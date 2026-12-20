@@ -1,0 +1,75 @@
+=== TIMESTAMP: 2026-12-20 22:57:49 ===
+=== DEVICE ===
+V2419A
+17.0
+17
+
+=== TARGET PROCESSES ===
+u0_a343      13483 18532   16042132 326588 do_epoll_wait       0 S com.vivo.musicwidgetmix
+u0_a72       13509 18532   18759112 656172 0                   0 R com.android.systemui
+u0_a396      31000 18532   15681112 195776 do_epoll_wait       0 S com.custom.originislandbeautifier
+
+=== OIB LOGCAT (last 250) ===
+12-20 22:57:28.604 W/OIB_SUPERX( 8501): dispatchIslandBean: classLoader is null (id=88406)
+12-20 22:57:28.612 I/OIB_SUPERX( 8501): Fallback NM posted id=88406 (directInjector=true)
+12-20 22:57:28.638 I/OIB_SUPERX( 8990): Receiver notified id=88406 main=0|com.vivo.musicwidgetmix|10001|VIVO_SUPERX_TAG|10343
+12-20 22:57:28.638 I/OIB_SUPERX( 8990): Direct-injected SuperX id=88406
+12-20 22:57:28.802 I/OIB_SUPERX( 8990): Sync id=88406 mStart=60.0 mEnd=60.0 baseSt=0 rect=Rect(386, 0 - 693, 96) islSt=1 onlyCap=false adj=true tr=SkRegion((386,0,672,96))
+12-20 22:57:29.152 I/OIB_SUPERX( 8990): Sync id=88406 mStart=60.0 mEnd=60.0 baseSt=0 rect=Rect(276, 0 - 804, 96) islSt=3 onlyCap=false adj=true tr=SkRegion((0,0,1080,126))
+12-20 22:57:35.116 W/OIB_SUPERX( 8501): dispatchIslandBean: classLoader is null (id=88406)
+12-20 22:57:35.175 I/OIB_SUPERX( 8990): Receiver deleted id=88406
+12-20 22:57:44.671 I/OIB_SUPERX(13483): HLP pkg=com.vivo.musicwidgetmix proc=com.vivo.musicwidgetmix
+12-20 22:57:44.681 I/VectorLegacyBridge(13483): [OIB_MEDIA_CARD] Installed safely for com.vivo.musicwidgetmix
+12-20 22:57:44.804 I/OIB_SUPERX(13509): HLP pkg=com.android.systemui proc=com.android.systemui
+12-20 22:57:44.815 I/VectorLegacyBridge(13509): [OIB_MEDIA_CARD] Installed safely for com.android.systemui
+12-20 22:57:44.836 I/OIB_CLIP(13509): Hooked ClipboardListener.onPrimaryClipChanged
+12-20 22:57:44.871 I/VectorLegacyBridge(13509): [OIB_VOL_UI] Hooked WindowManagerImpl.addView for system volume slider
+12-20 22:57:45.159 I/VectorLegacyBridge(13509): [OIB_VOL] VolumeBoostEngine initialized in com.android.systemui
+12-20 22:57:45.192 I/OIB_CLIP(13509): Registered SystemUI ClipboardManager listener
+12-20 22:57:46.841 I/OIB_SUPERX(13509): HLP pkg=com.android.systemui proc=com.android.systemui
+12-20 22:57:47.444 I/OIB_SUPERX(13509): Hooked IslandServiceProxy in com.android.systemui
+12-20 22:57:48.763 I/OIB_MIX (13509): Attaching MusicWidgetMix hooks to plugin ClassLoader: dalvik.system.PathClassLoader[DexPathList[[zip file "/system/app/VivoMusicWidgetMix/VivoMusicWidgetMix.apk"],nativeLibraryDirectories=[/system/app/VivoMusicWidgetMix/lib/arm64, /system/app/VivoMusicWidgetMix/VivoMusicWidgetMix.apk!/lib/arm64-v8a, /system/lib64, /system_ext/lib64, /system/lib64, /system_ext/lib64]]]
+12-20 22:57:48.819 I/OIB_SUPERX(13509): HLP pkg=com.vivo.musicwidgetmix proc=com.android.systemui
+12-20 22:57:49.324 I/OIB_MIX (13509): Attaching MusicWidgetMix hooks to plugin ClassLoader: dalvik.system.PathClassLoader[DexPathList[[],nativeLibraryDirectories=[/system/priv-app/SystemUI/lib/arm64, /system/priv-app/SystemUI/SystemUI.apk!/lib/arm64-v8a, /system/lib64, /system_ext/lib64, /system/lib64, /system_ext/lib64]]]
+12-20 22:57:49.569 I/OIB_SUPERX(13509): Auto-binding IslandServiceProxy (lateHook)
+12-20 22:57:49.571 W/OIB_SUPERX(13509): ensureProxyBound err (lateHook): de.robv.android.xposed.XposedHelpers$InvocationTargetError: java.lang.NullPointerException: Attempt to invoke virtual method 'java.lang.Object com.vivo.systemuiplugin.LocalDependency.getDependencyInner(java.lang.Object)' on a null object reference
+12-20 22:57:52.128 I/OIB_SUPERX(13929): HLP pkg=com.vivo.systemuiplugin proc=com.vivo.systemuiplugin:island
+12-20 22:57:52.142 I/VectorLegacyBridge(13929): [OIB_MEDIA_CARD] Installed safely for com.vivo.systemuiplugin
+12-20 22:57:52.172 I/VectorLegacyBridge(13929): [OIB_LG] Hooked OriginOS native updateBlurAppearance
+12-20 22:57:52.210 I/OIB_SUPERX(13929): Found AtomIslandDisplayController in cl
+12-20 22:57:52.471 I/OIB_MIX (13509): Attaching MusicWidgetMix hooks to plugin ClassLoader: dalvik.system.PathClassLoader[DexPathList[[zip file "/system/app/VivoMusicMixCard/VivoMusicMixCard.apk"],nativeLibraryDirectories=[/system/app/VivoMusicMixCard/lib/arm64, /system/app/VivoMusicMixCard/VivoMusicMixCard.apk!/lib/arm64-v8a, /system/lib64, /system_ext/lib64, /system/lib64, /system_ext/lib64]]]
+12-20 22:57:59.026 I/VectorLegacyBridge(13929): [OIB_LG] captureDisplay OK 864x637
+
+=== MEDIA SESSION ===
+  Sessions Stack - have 1 sessions:
+    androidx.media3.session.id. ru.yandex.music/androidx.media3.session.id./2 (userId=0)
+      ownerPid=5029, ownerUid=10375, userId=0
+      package=ru.yandex.music
+      launchIntent=PendingIntent{5c32bb9: PendingIntentRecord{6d09bd7 ru.yandex.music startActivity}}
+      mediaButtonReceiver=MBR {pi=null, componentName=ComponentInfo{ru.yandex.music/com.yandex.music.shared.media.session.session.MusicMediaButtonReceiver}, type=1, pkg=ru.yandex.music}
+      active=true
+      flags=3
+      rating type=1
+      controllers: 5
+      state=PlaybackState {state=PLAYING(3), position=108043, buffered position=0, speed=1.0, updated=104295909, actions=524283, custom actions=[Action:mName='Не нравится Не выбрано, mIcon=2131231423, mExtras=Bundle[EMPTY_PARCEL], Action:mName='Нравится Не выбрано, mIcon=2131231519, mExtras=Bundle[EMPTY_PARCEL]], active item id=8, error=null}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null
+      volumeType=LOCAL, controlType=ABSOLUTE, max=0, current=0, volumeControlId=null
+      metadata: size=18, description=Futility, Yakui The Maid, null
+      queueTitle=null, size=9
+Audio playback (lastly played comes first)
+  uid=10375 packages=ru.yandex.music 
+mMediaButtionCustomizationEnabled:true
+Media session config:
+  media_session_calback_fgs_allowlist_duration_ms: [cur: 10000, def: 10000]
+  media_session_callback_fgs_while_in_use_temp_allow_duration_ms: [cur: 10000, def: 10000]
+  media_session_temp_user_engaged_duration_ms: [cur: 600000, def: 600000]
+
+=== WINDOWS ===
+  Window #5 Window{com.android.systemui:e2771fc u0 ScreenDecorOverlayBottom type=2017}:
+  Window #6 Window{com.android.systemui:582771e u0 ScreenDecorOverlay type=2017}:
+  Window #7 Window{com.android.systemui:42f0ab1 u0 NotificationShade type=2040}:
+  Window #8 Window{com.android.systemui:40a92b2 u0 StatusBar type=2000}:
+  Window #9 Window{com.android.systemui:4bf0435 u0 ShellDropTarget type=2038}:
+
+=== UI HIERARCHY ===
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0"><node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.termux" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2344]" drawing-order="0" hint=""><node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.termux" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2344]" drawing-order="1" hint=""><node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.termux" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2344]" drawing-order="2" hint=""><node index="0" text="" resource-id="com.termux:id/action_bar_root" class="android.widget.LinearLayout" package="com.termux" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2344]" drawing-order="1" hint=""><node index="0" text="" resource-id="android:id/content" class="android.widget.FrameLayout" package="com.termux" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2344]" drawing-order="2" hint=""><node index="0" text="" resource-id="com.termux:id/activity_termux_root_relative_layout" class="android.widget.RelativeLayout" package="com.termux" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2344]" drawing-order="1" hint=""><node index="0" text="" resource-id="com.termux:id/drawer_layout" class="androidx.drawerlayout.widget.DrawerLayout" package="com.termux" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,126][1080,1212]" drawing-order="1" hint=""><node index="0" text="" resource-id="com.termux:id/terminal_view" class="android.view.View" package="com.termux" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="true" focused="true" scrollable="false" long-clickable="true" password="false" selected="false" bounds="[0,126][1080,1212]" drawing-order="1" hint="" /></node><node index="1" text="" resource-id="com.termux:id/terminal_toolbar_view_pager" class="androidx.viewpager.widget.ViewPager" package="com.termux" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="true" focused="false" scrollable="true" long-clickable="false" password="false" selected="false" bounds="[0,1212][1080,1438]" drawing-order="2" hint=""><node index="0" text="" resource-id="com.termux:id/terminal_toolbar_extra_keys" class="android.widget.GridLayout" package="com.termux" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,1212][1080,1438]" drawing-order="1" hint=""><node index="0" text="ESC" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,1212][154,1325]" drawing-order="1" hint="" /><node index="1" text="/" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[154,1212][308,1325]" drawing-order="2" hint="" /><node index="2" text="―" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[308,1212][462,1325]" drawing-order="3" hint="" /><node index="3" text="HOME" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[462,1212][617,1325]" drawing-order="4" hint="" /><node index="4" text="↑" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[617,1212][771,1325]" drawing-order="5" hint="" /><node index="5" text="END" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[771,1212][926,1325]" drawing-order="6" hint="" /><node index="6" text="PGUP" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[926,1212][1080,1325]" drawing-order="7" hint="" /><node index="7" text="TAB" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,1325][154,1438]" drawing-order="8" hint="" /><node index="8" text="CTRL" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[154,1325][308,1438]" drawing-order="9" hint="" /><node index="9" text="ALT" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[308,1325][462,1438]" drawing-order="10" hint="" /><node index="10" text="←" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[462,1325][617,1438]" drawing-order="11" hint="" /><node index="11" text="↓" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[617,1325][771,1438]" drawing-order="12" hint="" /><node index="12" text="→" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[771,1325][926,1438]" drawing-order="13" hint="" /><node index="13" text="PGDN" resource-id="" class="android.widget.Button" package="com.termux" content-desc="" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[926,1325][1080,1438]" drawing-order="14" hint="" /></node></node></node></node></node></node></node></node></hierarchy>
