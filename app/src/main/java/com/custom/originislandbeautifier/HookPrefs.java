@@ -53,7 +53,6 @@ public final class HookPrefs {
     public static volatile boolean infiniteMarquee = false;
     public static volatile boolean noIconDim = false;
     public static volatile boolean torchIndicator = false;
-    public static volatile boolean chargeIsland = false;
     public static volatile boolean otpCopy = false;
 
     public static volatile boolean doubleTapPlay = false;
@@ -66,7 +65,6 @@ public final class HookPrefs {
     public static volatile int rainbowSpeed = 100;
     public static volatile boolean chargingGlow = false;
     public static volatile boolean twsPopup = false;
-    public static volatile boolean volumePill = false;
     public static volatile boolean privacyDotGlow = false;
     public static volatile boolean hapticIsland = false;
     public static volatile boolean compactShadow = false;
@@ -201,7 +199,6 @@ public final class HookPrefs {
                 infiniteMarquee = b.getBoolean(PrefsConfig.KEY_INFINITE_MARQUEE, false);
                 noIconDim = b.getBoolean(PrefsConfig.KEY_NO_ICON_DIM, false);
                 torchIndicator = b.getBoolean(PrefsConfig.KEY_TORCH_INDICATOR, false);
-                chargeIsland = false;
                 otpCopy = b.getBoolean(PrefsConfig.KEY_OTP_COPY, false);
 
                 doubleTapPlay = b.getBoolean(PrefsConfig.KEY_DOUBLE_TAP_PLAY, false);
@@ -214,7 +211,6 @@ public final class HookPrefs {
                 rainbowSpeed = b.getInt(PrefsConfig.KEY_RAINBOW_SPEED, 100);
                 chargingGlow = b.getBoolean(PrefsConfig.KEY_CHARGING_GLOW, false);
                 twsPopup = b.getBoolean(PrefsConfig.KEY_TWS_POPUP, false);
-                volumePill = false;
                 privacyDotGlow = b.getBoolean(PrefsConfig.KEY_PRIVACY_DOT_GLOW, false);
                 hapticIsland = b.getBoolean(PrefsConfig.KEY_HAPTIC_ISLAND, false);
                 compactShadow = b.getBoolean(PrefsConfig.KEY_COMPACT_SHADOW, false);

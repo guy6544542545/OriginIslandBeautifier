@@ -49,7 +49,6 @@ public final class PrefsConfig {
     public static final String KEY_INFINITE_MARQUEE = "infinite_marquee";
     public static final String KEY_NO_ICON_DIM = "no_icon_dim";
     public static final String KEY_TORCH_INDICATOR = "torch_indicator";
-    public static final String KEY_CHARGE_ISLAND = "charge_island";
     public static final String KEY_OTP_COPY = "otp_copy";
 
     public static final String KEY_DOUBLE_TAP_PLAY = "double_tap_play";
@@ -62,7 +61,6 @@ public final class PrefsConfig {
     public static final String KEY_RAINBOW_SPEED = "rainbow_speed"; // 50..200 (%)
     public static final String KEY_CHARGING_GLOW = "charging_glow";
     public static final String KEY_TWS_POPUP = "tws_popup";
-    public static final String KEY_VOLUME_PILL = "volume_pill";
     public static final String KEY_PRIVACY_DOT_GLOW = "privacy_dot_glow";
     public static final String KEY_HAPTIC_ISLAND = "haptic_island";
     public static final String KEY_COMPACT_SHADOW = "compact_shadow";
@@ -134,7 +132,6 @@ public final class PrefsConfig {
         b.putBoolean(KEY_INFINITE_MARQUEE, sp.getBoolean(KEY_INFINITE_MARQUEE, false));
         b.putBoolean(KEY_NO_ICON_DIM, sp.getBoolean(KEY_NO_ICON_DIM, false));
         b.putBoolean(KEY_TORCH_INDICATOR, sp.getBoolean(KEY_TORCH_INDICATOR, false));
-        b.putBoolean(KEY_CHARGE_ISLAND, false);
         b.putBoolean(KEY_OTP_COPY, sp.getBoolean(KEY_OTP_COPY, false));
 
         b.putBoolean(KEY_DOUBLE_TAP_PLAY, sp.getBoolean(KEY_DOUBLE_TAP_PLAY, false));
@@ -147,7 +144,6 @@ public final class PrefsConfig {
         b.putInt(KEY_RAINBOW_SPEED, sp.getInt(KEY_RAINBOW_SPEED, 100));
         b.putBoolean(KEY_CHARGING_GLOW, sp.getBoolean(KEY_CHARGING_GLOW, false));
         b.putBoolean(KEY_TWS_POPUP, sp.getBoolean(KEY_TWS_POPUP, false));
-        b.putBoolean(KEY_VOLUME_PILL, false);
         b.putBoolean(KEY_PRIVACY_DOT_GLOW, sp.getBoolean(KEY_PRIVACY_DOT_GLOW, false));
         b.putBoolean(KEY_HAPTIC_ISLAND, sp.getBoolean(KEY_HAPTIC_ISLAND, false));
         b.putBoolean(KEY_COMPACT_SHADOW, sp.getBoolean(KEY_COMPACT_SHADOW, false));

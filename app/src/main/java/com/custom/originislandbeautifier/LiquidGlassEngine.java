@@ -419,7 +419,8 @@ public final class LiquidGlassEngine {
             boolean isCollapsed,
             float refractionMul,
             float edgeMul,
-            float dispersionMul
+            float dispersionMul,
+            boolean lens3d
     ) {
         if (container == null || rect == null || rect.width() < 10f || rect.height() < 10f) return false;
         ensureVivoViewGlassMethods();
@@ -436,11 +437,11 @@ public final class LiquidGlassEngine {
         // rangeY = min(uLensRefractionScale, refractionRange)
         float rangePx = Math.min(minDim * 0.48f, (isCollapsed ? 18f : 32f) * density * safeEdgeMul);
         float intensityPx = Math.min(minDim * 0.28f, (isCollapsed ? 14f : 26f) * density * safeRefMul);
-        float lensScalePx = (safeRefMul > 0.05f) ? (rangePx * 0.85f) : -1f;
+        float lensScalePx = (lens3d && safeRefMul > 0.05f) ? (rangePx * 0.85f) : -1f;
         float dispVal = (safeDisp > 0.02f) ? (safeDisp * 0.9f) : 0f;
         float lightRot = (float) Math.atan2(lightY, lightX);
 
-        int sig = (Math.round(rangePx) * 31) ^ (Math.round(intensityPx) * 131) ^ (Math.round(dispVal * 20f) * 17);
+        int sig = (Math.round(rangePx) * 31) ^ (Math.round(intensityPx) * 131) ^ (Math.round(dispVal * 20f) * 17) ^ (lens3d ? 0x55AA : 0);
         boolean viewChanged = (container != lastGlassView);
         if (viewChanged || sig != lastViewGlassSig) {
             lastGlassView = container;
@@ -501,7 +502,7 @@ public final class LiquidGlassEngine {
                     if (isMain) mainNativeBlur = d; else subNativeBlur = d;
                     if (!loggedNativeBlurOk) {
                         loggedNativeBlurOk = true;
-                        XposedBridge.log(LOG_TAG + "Native SurfaceFlinger BackgroundBlurDrawable OK");
+                        android.util.Log.i("OIB_LG", "Native SurfaceFlinger BackgroundBlurDrawable OK");
                     }
                 }
             }
@@ -543,7 +544,8 @@ public final class LiquidGlassEngine {
             float edgeMul,
             float dispersionMul,
             float rimMul,
-            boolean isMain
+            boolean isMain,
+            boolean lens3d
     ) {
         if (Build.VERSION.SDK_INT < 33 || !canvas.isHardwareAccelerated()) return false;
         if (rect.width() < 10f || rect.height() < 10f) return false;
@@ -566,7 +568,7 @@ public final class LiquidGlassEngine {
             float safeDisp = Math.max(0f, Math.min(2.5f, dispersionMul));
             float rangePx = Math.min(minDim * 0.48f, (isCollapsed ? 18f : 32f) * density * safeEdgeMul);
             float intensityPx = Math.min(minDim * 0.28f, (isCollapsed ? 14f : 26f) * density * safeRefMul);
-            float lensScalePx = (safeRefMul > 0.05f) ? (rangePx * 0.85f) : -1f;
+            float lensScalePx = (lens3d && safeRefMul > 0.05f) ? (rangePx * 0.85f) : -1f;
             float dispVal = (safeDisp > 0.02f) ? (safeDisp * 0.9f) : 0f;
             float lightRot = (float) Math.atan2(lightY, lightX);
             try {
@@ -618,7 +620,7 @@ public final class LiquidGlassEngine {
                 nativeGlassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 subNativeGlassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             } catch (Throwable t) {
-                XposedBridge.log(LOG_TAG + "NativeGlassShader init err: " + t);
+                android.util.Log.i("OIB_LG", "NativeGlassShader init err: " + t);
                 nativeGlassShader = null;
             }
         }
@@ -698,6 +700,23 @@ public final class LiquidGlassEngine {
         auraColor2 = col2;
     }
     private boolean sensorRegistered = false;
+    private SensorManager sensorMgr = null;
+    private SensorEventListener sensorListener = null;
+    private volatile long lastGyroMoveMs = 0L;
+
+    public boolean isGyroActive() {
+        return gyroBoost && (SystemClock.uptimeMillis() - lastGyroMoveMs) < 900L;
+    }
+
+    public void pauseSensor() {
+        if (!sensorRegistered) return;
+        sensorRegistered = false;
+        try {
+            if (sensorMgr != null && sensorListener != null) {
+                sensorMgr.unregisterListener(sensorListener);
+            }
+        } catch (Throwable ignored) {}
+    }
 
     private void ensureBridge() {
         if (bridgeInitDone) return;
@@ -740,50 +759,66 @@ public final class LiquidGlassEngine {
                 }
             }
             if (captureDisplayMethod == null || captureArgsBuilderClass == null || listenerCtor == null) {
-                XposedBridge.log(LOG_TAG + "ScreenCapture unavailable: wms=" + (windowManagerService != null)
+                android.util.Log.i("OIB_LG", "ScreenCapture unavailable: wms=" + (windowManagerService != null)
                         + " m=" + (captureDisplayMethod != null)
                         + " b=" + (captureArgsBuilderClass != null)
                         + " l=" + (listenerCtor != null));
             }
         } catch (Throwable t) {
-            XposedBridge.log(LOG_TAG + "ensureBridge err: " + t);
+            android.util.Log.i("OIB_LG", "ensureBridge err: " + t);
         }
     }
 
     private void ensureSensor(Context ctx) {
+        if (!gyroBoost) {
+            pauseSensor();
+            lightX = 0.707f;
+            lightY = 0.707f;
+            return;
+        }
         if (sensorRegistered || ctx == null) return;
-        sensorRegistered = true;
         try {
             SensorManager sm = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
             if (sm == null) return;
             Sensor grav = sm.getDefaultSensor(Sensor.TYPE_GRAVITY);
             if (grav == null) grav = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             if (grav == null) return;
-            sm.registerListener(new SensorEventListener() {
-                @Override
-                public void onSensorChanged(SensorEvent ev) {
-                    if (ev == null || ev.values == null || ev.values.length < 2) return;
-                    if (!gyroBoost) {
-                        lightX = lightX * 0.9f + 0.707f * 0.1f;
-                        lightY = lightY * 0.9f + 0.707f * 0.1f;
-                        return;
+            if (sensorListener == null) {
+                sensorListener = new SensorEventListener() {
+                    @Override
+                    public void onSensorChanged(SensorEvent ev) {
+                        if (ev == null || ev.values == null || ev.values.length < 2) return;
+                        if (!gyroBoost) {
+                            pauseSensor();
+                            return;
+                        }
+                        float tx = Math.max(-1f, Math.min(1f, -ev.values[0] / 4.2f));
+                        float ty = Math.max(-1f, Math.min(1f, -0.65f + (ev.values[1] - 5.2f) / 6.5f));
+                        float len = (float) Math.hypot(tx, ty);
+                        if (len > 0.05f) {
+                            float nx = lightX * 0.78f + (tx / len) * 0.22f;
+                            float ny = lightY * 0.78f + (ty / len) * 0.22f;
+                            if (Math.abs(nx - lightX) > 0.008f || Math.abs(ny - lightY) > 0.008f) {
+                                lastGyroMoveMs = SystemClock.uptimeMillis();
+                            }
+                            lightX = nx;
+                            lightY = ny;
+                        }
                     }
-                    float tx = Math.max(-1f, Math.min(1f, -ev.values[0] / 4.2f));
-                    float ty = Math.max(-1f, Math.min(1f, -0.65f + (ev.values[1] - 5.2f) / 6.5f));
-                    float len = (float) Math.hypot(tx, ty);
-                    if (len > 0.05f) {
-                        lightX = lightX * 0.78f + (tx / len) * 0.22f;
-                        lightY = lightY * 0.78f + (ty / len) * 0.22f;
-                    }
-                }
 
-                @Override
-                public void onAccuracyChanged(Sensor sensor, int accuracy) {}
-            }, grav, SensorManager.SENSOR_DELAY_UI);
+                    @Override
+                    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+                };
+            }
+            sensorMgr = sm;
+            if (sm.registerListener(sensorListener, grav, SensorManager.SENSOR_DELAY_UI)) {
+                sensorRegistered = true;
+            }
         } catch (Throwable ignored) {}
     }
 
     private void requestCaptureIfNeeded(final View container, final RectF pillRect) {
+        if (true) return; // Disabled: OriginOS 7 HW GlassEffect replaces screen capture
         ensureBridge();
         if (windowManagerService == null || captureDisplayMethod == null
                 || captureArgsBuilderClass == null || listenerCtor == null) {
@@ -878,7 +913,7 @@ public final class LiquidGlassEngine {
                                     latestFrame = new Frame((Bitmap) bmpObj, crop, CAPTURE_SCALE);
                                     if (!loggedCaptureOk) {
                                         loggedCaptureOk = true;
-                                        XposedBridge.log(LOG_TAG + "captureDisplay OK "
+                                        android.util.Log.i("OIB_LG", "captureDisplay OK "
                                                 + ((Bitmap) bmpObj).getWidth() + "x" + ((Bitmap) bmpObj).getHeight());
                                     }
                                     container.postInvalidateOnAnimation();
@@ -886,7 +921,7 @@ public final class LiquidGlassEngine {
                             } catch (Throwable t) {
                                 if (!loggedCaptureErr) {
                                     loggedCaptureErr = true;
-                                    XposedBridge.log(LOG_TAG + "buffer->bitmap err: " + t);
+                                    android.util.Log.i("OIB_LG", "buffer->bitmap err: " + t);
                                 }
                             }
                         }
@@ -897,7 +932,7 @@ public final class LiquidGlassEngine {
                     inFlight.set(false);
                     if (!loggedCaptureErr) {
                         loggedCaptureErr = true;
-                        XposedBridge.log(LOG_TAG + "captureDisplay err: " + t);
+                        android.util.Log.i("OIB_LG", "captureDisplay err: " + t);
                     }
                 }
             }
@@ -964,7 +999,7 @@ public final class LiquidGlassEngine {
                 bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
                 shaderMatrix = new Matrix();
             } catch (Throwable t) {
-                XposedBridge.log(LOG_TAG + "RuntimeShader init err: " + t);
+                android.util.Log.i("OIB_LG", "RuntimeShader init err: " + t);
                 shader = null;
             }
         }

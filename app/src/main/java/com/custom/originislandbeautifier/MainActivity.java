@@ -298,7 +298,7 @@ public class MainActivity extends Activity {
         LinearLayout secGlass = addSectionCard(page, "Жидкое стекло (Liquid Glass)", "◈", 0xFF38BDF8);
         final Switch[] lgSwitchRef = new Switch[1];
         lgSwitchRef[0] = addSwitchRowRef(secGlass, PrefsConfig.KEY_LIQUID_GLASS, "Жидкое стекло (Liquid Glass)", "Нативный SurfaceFlinger блюр 120 FPS (0 мс) + оптика стекла");
-        addSwitchRow(secGlass, PrefsConfig.KEY_LG_REFRACT_LIVE, "Режим 3D-линзы (преломление фона)", "Искажать фон по краям через ScreenCapture (может быть задержка)");
+        addSwitchRow(secGlass, PrefsConfig.KEY_LG_REFRACT_LIVE, "Аппаратная 3D-линза (OriginOS 7)", "Выпуклое оптическое преломление краёв в SurfaceFlinger (120 FPS, без захвата экрана)");
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_AURA_GLOW, "Ауросвечение при нажатии (OS 7)", "Атмосферная световая волна и ореол от точки касания");
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_CAUSTICS, "Жидкие каустики стекла", "Мягкие переливы преломлённого света по фаске островка");
         addSwitchRow(secGlass, PrefsConfig.KEY_LG_GRAIN, "Сатиновое микрозерно", "Благородная текстура матового сапфирового стекла без бандинга");

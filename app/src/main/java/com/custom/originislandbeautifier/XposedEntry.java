@@ -1483,7 +1483,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                 ? islandClassLoader
                 : (liveSuperXController != null ? liveSuperXController.getClass().getClassLoader() : null);
         if (cl == null) {
-            android.util.Log.w("OIB_SUPERX", "dispatchIslandBean: classLoader is null (id=" + id + ")");
             return false;
         }
         Runnable r = new Runnable() {
@@ -2602,6 +2601,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
             final boolean[] vivoMaterialActive = new boolean[]{false};
             final int[] lastMaterialSig = new int[]{Integer.MIN_VALUE};
             final java.lang.ref.WeakReference<?>[] lastIslandContainerRef = new java.lang.ref.WeakReference<?>[]{null};
+            @SuppressWarnings("unchecked")
+            final java.lang.ref.WeakReference<ImageView>[] cachedCoverRef = new java.lang.ref.WeakReference[1];
+            final long[] lastCoverScanMs = new long[]{0L};
+            final int[] lastStripSig = new int[]{Integer.MIN_VALUE};
             final java.lang.reflect.Method[] updateBlurMethodHolder = new java.lang.reflect.Method[]{null};
             final java.lang.reflect.Field[] blurVisibleFieldHolder = new java.lang.reflect.Field[]{null};
 
@@ -2903,9 +2906,14 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             lastRunnerTimeMs = 0L;
                         }
 
-                        // Beat Cover Bounce (ONLY collapsed, smooth & noticeable on strong bass hits)
+                        // Beat Cover Bounce (cached ImageView lookup to avoid per-frame full tree walks)
+                        ImageView coverIv = (cachedCoverRef[0] != null) ? cachedCoverRef[0].get() : null;
+                        if (coverIv == null || !coverIv.isAttachedToWindow() || (frameNowMs - lastCoverScanMs[0]) > 600L) {
+                            lastCoverScanMs[0] = frameNowMs;
+                            coverIv = findCoverImageView(container);
+                            cachedCoverRef[0] = (coverIv != null) ? new java.lang.ref.WeakReference<ImageView>(coverIv) : null;
+                        }
                         if (HookPrefs.beatCoverBounce && allowCollapsedRhythm) {
-                            ImageView coverIv = findCoverImageView(container);
                             if (coverIv != null && coverIv.getTag(TAG_ACTIVE_ANIM) == null) {
                                 if (coverIv.getParent() instanceof ViewGroup) {
                                     ((ViewGroup) coverIv.getParent()).setClipChildren(false);
@@ -2915,7 +2923,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 coverIv.setScaleY(bs);
                             }
                         } else if (HookPrefs.coverMotion == 0 || !isCollapsed) {
-                            ImageView coverIv = findCoverImageView(container);
                             if (coverIv != null && coverIv.getTag(TAG_ACTIVE_ANIM) == null
                                     && (coverIv.getScaleX() != 1f || coverIv.getScaleY() != 1f)) {
                                 coverIv.setScaleX(1f);
@@ -3106,7 +3113,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             glowPaint.setMaskFilter(null);
 
                             if (!isCollapsed) {
-                                stripExpandedCardOpaqueBg(container, true, rect.width(), rect.height(), 0);
+                                int sSig = (Math.round(rect.width()) * 31) ^ (Math.round(rect.height()) * 17) ^ container.getChildCount();
+                                if (sSig != lastStripSig[0]) {
+                                    lastStripSig[0] = sSig;
+                                    stripExpandedCardOpaqueBg(container, true, rect.width(), rect.height(), 0);
+                                }
                             }
 
                             int tintAlpha = Math.max(0, Math.min(255, Math.round(255f * (HookPrefs.lgTintAlpha / 100f))));
@@ -3146,7 +3157,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                         container, rect, density, isCollapsed,
                                         effRefMul,
                                         HookPrefs.lgEdgeWidth / 100f,
-                                        HookPrefs.lgDispersion / 100f);
+                                        HookPrefs.lgDispersion / 100f,
+                                        HookPrefs.lgRefractLive);
                                 liquidGlassEngine.drawGlassOverlay(
                                         canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
                                         effRefMul,
@@ -3164,19 +3176,9 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                         HookPrefs.lgEdgeWidth / 100f,
                                         HookPrefs.lgDispersion / 100f,
                                         HookPrefs.lgRim / 100f,
-                                        true);
+                                        true,
+                                        HookPrefs.lgRefractLive);
                                 usedNativeBlur = drewRealGlass;
-                            }
-                            if (!drewRealGlass) {
-                                drewRealGlass = liquidGlassEngine.draw(
-                                        canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
-                                        (float) HookPrefs.lgBlur,
-                                        effRefMul,
-                                        HookPrefs.lgEdgeWidth / 100f,
-                                        HookPrefs.lgDispersion / 100f,
-                                        HookPrefs.lgRim / 100f,
-                                        HookPrefs.lgSaturation / 100f,
-                                        true);
                             }
                             if (!drewRealGlass) {
                                 spotPaint.setMaskFilter(null);
@@ -3250,18 +3252,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                                     HookPrefs.lgEdgeWidth / 100f,
                                                     HookPrefs.lgDispersion / 100f,
                                                     HookPrefs.lgRim / 100f,
-                                                    false);
-                                        }
-                                        if (!drewSub) {
-                                            drewSub = liquidGlassEngine.draw(
-                                                    canvas, container, subPath, subRect, subRad, density, true, lgTint,
-                                                    (float) HookPrefs.lgBlur,
-                                                    effRefMul,
-                                                    HookPrefs.lgEdgeWidth / 100f,
-                                                    HookPrefs.lgDispersion / 100f,
-                                                    HookPrefs.lgRim / 100f,
-                                                    HookPrefs.lgSaturation / 100f,
-                                                    false);
+                                                    false,
+                                                    HookPrefs.lgRefractLive);
                                         }
                                         if (!drewSub) {
                                             spotPaint.setMaskFilter(null);
@@ -3276,12 +3268,16 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             if (!drewAnySub) {
                                 liquidGlassEngine.hideSubNativeBlur();
                             }
-                            if (viewVisible && (!usedNativeBlur || HookPrefs.lgCaustics || HookPrefs.lgGyroSpec)) {
+                            if (!viewVisible) {
+                                liquidGlassEngine.pauseSensor();
+                            } else if (!usedNativeBlur || HookPrefs.lgCaustics || liquidGlassEngine.isGyroActive() || auraAlpha > 0.004f || auraHold > 0.004f) {
                                 container.postInvalidateOnAnimation();
                             }
                         } else {
                             liquidGlassEngine.hideNativeBlur();
+                            liquidGlassEngine.pauseSensor();
                             liquidGlassEngine.clearVivoViewGlass(container);
+                            lastStripSig[0] = Integer.MIN_VALUE;
                             if (vivoMaterialHooked[0] && lastMaterialSig[0] != 0 && updateBlurMethodHolder[0] != null) {
                                 lastMaterialSig[0] = 0;
                                 vivoMaterialActive[0] = false;

@@ -56,6 +56,8 @@ public final class MediaCardBeautifier {
         final RectF rect = new RectF();
         GestureDetector gd;
         long lastScanMs = 0L;
+        long lastPlayCheckMs = 0L;
+        boolean cachedPlaying = false;
 
         CardState() {
             rimPaint.setStyle(Paint.Style.STROKE);
@@ -322,8 +324,14 @@ public final class MediaCardBeautifier {
             st.rimPaint.setShader(null);
         }
 
-        if (anyAnim && MediaTracker.isPlaying(vg.getContext())) {
-            vg.postInvalidateOnAnimation();
+        if (anyAnim) {
+            if (now - st.lastPlayCheckMs > 250L) {
+                st.lastPlayCheckMs = now;
+                st.cachedPlaying = MediaTracker.isPlaying(vg.getContext());
+            }
+            if (st.cachedPlaying) {
+                vg.postInvalidateOnAnimation();
+            }
         }
     }
 
