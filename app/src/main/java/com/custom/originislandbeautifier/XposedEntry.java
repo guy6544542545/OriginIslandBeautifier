@@ -3113,7 +3113,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             glowPaint.setMaskFilter(null);
 
                             if (!isCollapsed) {
-                                int sSig = (Math.round(rect.width()) * 31) ^ (Math.round(rect.height()) * 17) ^ container.getChildCount();
+                                int sSig = (Math.round(rect.width()) * 31) ^ (Math.round(rect.height()) * 17) ^ ((container instanceof ViewGroup) ? ((ViewGroup) container).getChildCount() : 0);
                                 if (sSig != lastStripSig[0]) {
                                     lastStripSig[0] = sSig;
                                     stripExpandedCardOpaqueBg(container, true, rect.width(), rect.height(), 0);
