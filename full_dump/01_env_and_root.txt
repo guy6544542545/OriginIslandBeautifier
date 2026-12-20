@@ -1,0 +1,369 @@
+=== UNAME ===
+Linux localhost 6.6.127-android15-8-gd489d4ad2a70-abogki573773666-4k #1 SMP PREEMPT Sun Oct  4 12:31:37 UTC 2026 aarch64 Toybox
+=== GETENFORCE ===
+Enforcing
+=== DF ===
+Filesystem        Size Used Avail Use% Mounted on
+tmpfs             7.4G  13M  7.4G   1% /dev
+tmpfs             7.4G    0  7.4G   0% /mnt
+/dev/block/sdc16   68M  47M   21M  70% /metadata
+/dev/block/dm-14  9.4G 9.4G     0 100% /
+/dev/block/dm-15  335M 335M     0 100% /system_ext
+/dev/block/dm-16  3.6G 3.6G     0 100% /vendor
+/dev/block/dm-17  382M 382M     0 100% /product
+/dev/block/dm-18   56M  56M     0 100% /odm
+/dev/block/dm-19   24M  24M     0 100% /vendor_dlkm
+/dev/block/dm-20   40K  40K     0 100% /odm_dlkm
+/dev/block/dm-21  7.9M 7.9M     0 100% /system_dlkm
+/dev/block/dm-22  2.2M 2.2M     0 100% /oem
+/dev/block/dm-23  8.0K 8.0K     0 100% /mnt/vendor/vgc
+tmpfs             7.4G  16K  7.4G   1% /apex
+tmpfs             7.4G 1.1M  7.4G   1% /linkerconfig
+/dev/block/loop9   15M  15M   32K 100% /apex/com.android.ondevicepersonalization@370399999
+/dev/block/loop3   64M  64M     0 100% /apex/com.android.virt@370399999
+/dev/block/loop0  139M 139M     0 100% /apex/com.google.android.gmssystem@13
+/dev/block/loop29 4.5M 4.4M   28K 100% /apex/com.android.compos@370399999
+/dev/block/loop10 5.0M 5.0M   32K 100% /apex/com.google.android.widevine@190240725
+/dev/block/loop19  83M  83M   36K 100% /apex/com.android.mediaprovider@370399999
+/dev/block/loop34  50M  50M   40K 100% /apex/com.android.art@370399999
+/dev/block/loop42  40M  40M   48K 100% /apex/com.android.vndk.v34@1
+/dev/block/loop11  45M  45M   28K 100% /apex/com.android.vndk.v33@1
+/dev/block/loop1   51M  51M   32K 100% /apex/com.android.wifi@370399999
+/dev/block/loop33  20M  20M   28K 100% /apex/com.android.extservices@370399999
+/dev/block/loop20 836K 808K   28K  97% /apex/com.android.ipsec@370399999
+/dev/block/loop26 8.0M 8.0M   32K 100% /apex/com.android.conscrypt@370399999
+/dev/block/loop28 5.6M 5.6M   28K 100% /apex/com.android.configinfrastructure@370399999
+/dev/block/loop35 2.3M 2.2M   32K  99% /apex/com.android.profiling@370399999
+/dev/block/loop5  1.1M 1.1M   32K  98% /apex/com.android.sdkext@370399999
+/dev/block/loop17  12M  12M   28K 100% /apex/com.android.adbd@370399999
+/dev/block/loop7   14M  14M   44K 100% /apex/com.android.runtime@1
+/dev/block/loop27 232K 164K   68K  71% /apex/com.android.hardware.cas@1
+/dev/block/loop21  41M  41M   28K 100% /apex/com.android.i18n@1
+/dev/block/loop8  232K  24K  208K  11% /apex/com.android.resolv@370399999
+/dev/block/loop43 4.2M 4.2M   32K 100% /apex/com.android.appsearch@370399999
+/dev/block/loop24 5.1M 5.1M   32K 100% /apex/com.android.devicelock@1
+/dev/block/loop41  35M  35M   28K 100% /apex/com.android.bt@370399999
+/dev/block/loop39  12M  12M   32K 100% /apex/com.android.healthfitness@370399999
+/dev/block/loop12 1.2M 1.2M   32K  98% /apex/com.android.rkpd@370399999
+/dev/block/loop36 232K 108K  124K  47% /apex/com.android.apex.cts.shim@1
+/dev/block/loop2  5.8M 5.8M   28K 100% /apex/com.android.webapp@370399999
+/dev/block/loop25 796K 764K   32K  96% /apex/com.android.tzdata@370399999
+/dev/block/loop40 340K 308K   32K  91% /apex/com.android.crashrecovery@370399999
+/dev/block/loop13 7.4M 7.3M   28K 100% /apex/com.android.media@370399999
+/dev/block/loop14 3.6M 3.6M   28K 100% /apex/com.android.os.statsd@370399999
+/dev/block/loop6  232K 108K  124K  47% /apex/com.android.scheduling@370399999
+/dev/block/loop30  11M  11M   32K 100% /apex/com.android.permission@370399999
+/dev/block/loop18  43M  43M   32K 100% /apex/com.android.media.swcodec@370399999
+/dev/block/loop31 6.5M 6.5M   28K 100% /apex/com.android.uwb@370399999
+/dev/block/loop4   37M  37M   32K 100% /apex/com.android.tethering@370399999
+/dev/block/loop32 3.8M 3.8M   28K 100% /apex/com.android.telephonycore@370399999
+/dev/block/loop16 3.8M 3.8M   32K 100% /apex/com.android.uprobestats@370399999
+/dev/block/loop22  39M  39M   28K 100% /apex/com.android.vndk.v31@1
+/dev/block/loop37  10M  10M   32K 100% /apex/com.android.npumanager@370399999
+/dev/block/loop23  17M  17M   32K 100% /apex/com.android.adservices@370399999
+/dev/block/loop38 632K 604K   28K  96% /apex/com.android.hardware.biometrics.fingerprint.virtual@1
+/dev/block/loop15 8.2M 8.2M   32K 100% /apex/com.android.neuralnetworks@370399999
+tmpfs             7.4G    0  7.4G   0% /tmp
+tmpfs             7.4G    0  7.4G   0% /mnt/vm
+/dev/block/sdc98  224M  36M  188M  17% /logdata
+/dev/block/sdc17  2.9M 992K  2.0M  33% /mnt/vendor/protect_f
+/dev/block/sdc18  2.9M 224K  2.7M   8% /mnt/vendor/protect_s
+/dev/block/sdc7    66M  26M   40M  41% /mnt/vendor/nvdata
+/dev/block/sdc8   2.9M  20K  2.9M   1% /mnt/vendor/md_sec
+/dev/block/sdc6    52M 1.5M   50M   4% /mnt/vendor/nvcfg
+/dev/block/sdc9    80M  21M   59M  27% /mnt/vendor/persist
+/dev/block/dm-24  458G 112G  346G  25% /data
+tmpfs             7.4G    0  7.4G   0% /data_mirror
+/dev/block/sdc25   24M  14M  9.3M  61% /mnt/vendor/mdota
+/dev/block/dm-25  927M 927M     0 100% /system/dyn
+/dev/fuse         458G 112G  346G  25% /mnt/user/0/emulated
+/dev/fuse         458G 112G  346G  25% /mnt/user/666/emulated
+=== MEMINFO ===
+MemTotal:       15718180 kB
+MemFree:         1144924 kB
+MemAvailable:    5864908 kB
+Buffers:           20908 kB
+Cached:          4249008 kB
+SwapCached:        73080 kB
+Active:          2894772 kB
+Inactive:        4850088 kB
+Active(anon):    1250492 kB
+Inactive(anon):  3063532 kB
+Active(file):    1644280 kB
+Inactive(file):  1786556 kB
+Unevictable:       72504 kB
+Mlocked:           72504 kB
+SwapTotal:      29360116 kB
+SwapFree:       25390792 kB
+Dirty:               436 kB
+Writeback:             0 kB
+AnonPages:       4112092 kB
+Mapped:          2145464 kB
+Shmem:             41200 kB
+KReclaimable:     910852 kB
+Slab:             881692 kB
+SReclaimable:     250572 kB
+SUnreclaim:       631120 kB
+KernelStack:       73332 kB
+ShadowCallStack:       0 kB
+PageTables:       335132 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+=== CPUINFO ===
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 dgh bti ecv afp wfxt
+CPU part	: 0xd81
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 dgh bti ecv afp wfxt
+CPU part	: 0xd81
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 dgh bti ecv afp wfxt
+CPU part	: 0xd81
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 dgh bti ecv afp wfxt
+CPU part	: 0xd81
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 dgh bti ecv afp wfxt
+CPU part	: 0xd82
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 dgh bti ecv afp wfxt
+CPU part	: 0xd82
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 dgh bti ecv afp wfxt
+CPU part	: 0xd82
+Features	: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svepmull svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 dgh bti ecv afp wfxt
+CPU part	: 0xd85
+=== MOUNT ===
+tmpfs on /dev type tmpfs (rw,seclabel,nosuid,relatime,size=7840144k,nr_inodes=1960036,mode=755)
+devpts on /dev/pts type devpts (rw,seclabel,relatime,mode=600,ptmxmode=000)
+proc on /proc type proc (rw,relatime,gid=3009,hidepid=invisible)
+sysfs on /sys type sysfs (rw,seclabel,relatime)
+selinuxfs on /sys/fs/selinux type selinuxfs (rw,relatime)
+tmpfs on /mnt type tmpfs (rw,seclabel,nosuid,nodev,noexec,relatime,size=7840144k,nr_inodes=1960036,mode=755,gid=1000)
+/dev/block/sdc16 on /metadata type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,flush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,alloc_mode=reuse,checkpoint_merge,fsync_mode=posix,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/dm-14 on / type erofs (ro,seclabel,nodev,relatime,user_xattr,acl,cache_strategy=readaround)
+/dev/block/dm-15 on /system_ext type erofs (ro,seclabel,relatime,user_xattr,acl,cache_strategy=readaround)
+/dev/block/dm-16 on /vendor type erofs (ro,seclabel,relatime,user_xattr,acl,cache_strategy=readaround)
+/dev/block/dm-17 on /product type erofs (ro,seclabel,relatime,user_xattr,acl,cache_strategy=readaround)
+/dev/block/dm-18 on /odm type erofs (ro,seclabel,relatime,user_xattr,acl,cache_strategy=readaround)
+/dev/block/dm-19 on /vendor_dlkm type erofs (ro,seclabel,relatime,user_xattr,acl,cache_strategy=readaround)
+/dev/block/dm-20 on /odm_dlkm type erofs (ro,seclabel,relatime,user_xattr,acl,cache_strategy=readaround)
+/dev/block/dm-21 on /system_dlkm type erofs (ro,seclabel,relatime,user_xattr,acl,cache_strategy=readaround)
+/dev/block/dm-22 on /oem type erofs (ro,seclabel,relatime,user_xattr,acl,cache_strategy=readaround)
+/dev/block/dm-23 on /mnt/vendor/vgc type erofs (ro,seclabel,relatime,user_xattr,acl,cache_strategy=readaround)
+tmpfs on /apex type tmpfs (rw,seclabel,nosuid,nodev,noexec,relatime,size=7840144k,nr_inodes=1960036,mode=755)
+tmpfs on /linkerconfig type tmpfs (rw,seclabel,nosuid,nodev,noexec,relatime,size=7840144k,nr_inodes=1960036,mode=755)
+tmpfs on /mnt/installer type tmpfs (rw,seclabel,nosuid,nodev,noexec,relatime,size=7840144k,nr_inodes=1960036,mode=755,gid=1000)
+tmpfs on /mnt/androidwritable type tmpfs (rw,seclabel,nosuid,nodev,noexec,relatime,size=7840144k,nr_inodes=1960036,mode=755,gid=1000)
+none on /dev/blkio type cgroup (rw,nosuid,nodev,noexec,relatime,blkio,favordynmods)
+none on /sys/fs/cgroup type cgroup2 (rw,nosuid,nodev,noexec,relatime,memory_recursiveprot)
+none on /dev/cpuctl type cgroup (rw,nosuid,nodev,noexec,relatime,cpu,favordynmods)
+none on /dev/cpuset type cgroup (rw,nosuid,nodev,noexec,relatime,cpuset,noprefix,cpuset_v2_mode,favordynmods)
+tmpfs on /linkerconfig type tmpfs (rw,seclabel,nosuid,nodev,noexec,relatime,size=7840144k,nr_inodes=1960036,mode=755)
+tracefs on /sys/kernel/tracing type tracefs (rw,seclabel,relatime,gid=3012)
+/dev/block/loop9 on /apex/com.android.ondevicepersonalization@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop9 on /apex/com.android.ondevicepersonalization type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop3 on /apex/com.android.virt@370399999 type erofs (ro,dirsync,seclabel,nodev,noatime,user_xattr,acl,cache_strategy=readaround,file=/system/apex/com.android.devicelock.apex)
+/dev/block/loop3 on /apex/com.android.virt type erofs (ro,dirsync,seclabel,nodev,noatime,user_xattr,acl,cache_strategy=readaround,file=/system/apex/com.android.devicelock.apex)
+/dev/block/loop0 on /apex/com.google.android.gmssystem@13 type erofs (ro,dirsync,seclabel,nodev,noatime,user_xattr,acl,cache_strategy=readaround,file=/product/apex/com.google.android.gmssystem.prodvic.apex)
+/dev/block/loop0 on /apex/com.google.android.gmssystem type erofs (ro,dirsync,seclabel,nodev,noatime,user_xattr,acl,cache_strategy=readaround,file=/product/apex/com.google.android.gmssystem.prodvic.apex)
+/dev/block/loop29 on /apex/com.android.compos@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop10 on /apex/com.google.android.widevine@190240725 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop10 on /apex/com.google.android.widevine type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop19 on /apex/com.android.mediaprovider@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop34 on /apex/com.android.art@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop42 on /apex/com.android.vndk.v34@1 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop11 on /apex/com.android.vndk.v33@1 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop1 on /apex/com.android.wifi@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime,file=/system/apex/com.android.resolv.apex)
+/dev/block/loop19 on /apex/com.android.mediaprovider type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop34 on /apex/com.android.art type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop11 on /apex/com.android.vndk.v33 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop42 on /apex/com.android.vndk.v34 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop29 on /apex/com.android.compos type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop1 on /apex/com.android.wifi type ext4 (ro,dirsync,seclabel,nodev,noatime,file=/system/apex/com.android.resolv.apex)
+/dev/block/loop33 on /apex/com.android.extservices@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop33 on /apex/com.android.extservices type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop20 on /apex/com.android.ipsec@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop26 on /apex/com.android.conscrypt@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop28 on /apex/com.android.configinfrastructure@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop35 on /apex/com.android.profiling@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop5 on /apex/com.android.sdkext@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime,file=/system/apex/com.android.crashrecovery.apex)
+/dev/block/loop26 on /apex/com.android.conscrypt type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop20 on /apex/com.android.ipsec type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop28 on /apex/com.android.configinfrastructure type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop17 on /apex/com.android.adbd@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop35 on /apex/com.android.profiling type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop5 on /apex/com.android.sdkext type ext4 (ro,dirsync,seclabel,nodev,noatime,file=/system/apex/com.android.crashrecovery.apex)
+/dev/block/loop7 on /apex/com.android.runtime@1 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop17 on /apex/com.android.adbd type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop7 on /apex/com.android.runtime type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop27 on /apex/com.android.hardware.cas@1 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop21 on /apex/com.android.i18n@1 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop8 on /apex/com.android.resolv@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop27 on /apex/com.android.hardware.cas type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop8 on /apex/com.android.resolv type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop21 on /apex/com.android.i18n type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop43 on /apex/com.android.appsearch@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop24 on /apex/com.android.devicelock@1 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop41 on /apex/com.android.bt@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop39 on /apex/com.android.healthfitness@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop43 on /apex/com.android.appsearch type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop12 on /apex/com.android.rkpd@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop24 on /apex/com.android.devicelock type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop36 on /apex/com.android.apex.cts.shim@1 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop41 on /apex/com.android.bt type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop39 on /apex/com.android.healthfitness type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop2 on /apex/com.android.webapp@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime,file=/system/apex/com.android.uprobestats.apex)
+/dev/block/loop25 on /apex/com.android.tzdata@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop12 on /apex/com.android.rkpd type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop25 on /apex/com.android.tzdata type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop2 on /apex/com.android.webapp type ext4 (ro,dirsync,seclabel,nodev,noatime,file=/system/apex/com.android.uprobestats.apex)
+/dev/block/loop36 on /apex/com.android.apex.cts.shim type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop40 on /apex/com.android.crashrecovery@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop13 on /apex/com.android.media@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop14 on /apex/com.android.os.statsd@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop6 on /apex/com.android.scheduling@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop30 on /apex/com.android.permission@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop18 on /apex/com.android.media.swcodec@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop31 on /apex/com.android.uwb@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop4 on /apex/com.android.tethering@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime,file=/system/apex/com.android.telephonycore.apex)
+/dev/block/loop32 on /apex/com.android.telephonycore@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop16 on /apex/com.android.uprobestats@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop22 on /apex/com.android.vndk.v31@1 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop37 on /apex/com.android.npumanager@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop40 on /apex/com.android.crashrecovery type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop23 on /apex/com.android.adservices@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop38 on /apex/com.android.hardware.biometrics.fingerprint.virtual@1 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop15 on /apex/com.android.neuralnetworks@370399999 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop32 on /apex/com.android.telephonycore type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop15 on /apex/com.android.neuralnetworks type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop6 on /apex/com.android.scheduling type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop14 on /apex/com.android.os.statsd type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop22 on /apex/com.android.vndk.v31 type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop23 on /apex/com.android.adservices type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop38 on /apex/com.android.hardware.biometrics.fingerprint.virtual type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop16 on /apex/com.android.uprobestats type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop13 on /apex/com.android.media type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop37 on /apex/com.android.npumanager type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop4 on /apex/com.android.tethering type ext4 (ro,dirsync,seclabel,nodev,noatime,file=/system/apex/com.android.telephonycore.apex)
+/dev/block/loop30 on /apex/com.android.permission type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop18 on /apex/com.android.media.swcodec type ext4 (ro,dirsync,seclabel,nodev,noatime)
+/dev/block/loop31 on /apex/com.android.uwb type ext4 (ro,dirsync,seclabel,nodev,noatime)
+tmpfs on /tmp type tmpfs (rw,seclabel,relatime,size=7840144k,nr_inodes=1960036)
+none on /config type configfs (rw,nosuid,nodev,noexec,relatime)
+binder on /dev/binderfs type binder (rw,relatime,max=1048576,stats=global)
+none on /sys/fs/fuse/connections type fusectl (rw,relatime)
+bpf on /sys/fs/bpf type bpf (rw,nosuid,nodev,noexec,relatime)
+pstore on /sys/fs/pstore type pstore (rw,seclabel,nosuid,nodev,noexec,relatime)
+tmpfs on /mnt/vm type tmpfs (rw,seclabel,nosuid,nodev,noexec,relatime,size=7840144k,nr_inodes=1960036)
+/dev/block/dm-23 on /vgc type erofs (ro,seclabel,relatime,user_xattr,acl,cache_strategy=readaround)
+/dev/block/sdc98 on /logdata type ext4 (rw,seclabel,nosuid,nodev,noatime,discard)
+/dev/block/sdc17 on /mnt/vendor/protect_f type ext4 (rw,seclabel,nosuid,nodev,noatime,nodelalloc,noauto_da_alloc,commit=1)
+/dev/block/sdc18 on /mnt/vendor/protect_s type ext4 (rw,seclabel,nosuid,nodev,noatime,nodelalloc,noauto_da_alloc,commit=1)
+/dev/block/sdc7 on /mnt/vendor/nvdata type ext4 (rw,seclabel,nosuid,nodev,noatime,nodelalloc,noauto_da_alloc,commit=1)
+/dev/block/sdc8 on /mnt/vendor/md_sec type ext4 (rw,seclabel,nosuid,nodev,noatime,nodelalloc,noauto_da_alloc,commit=1)
+/dev/block/sdc6 on /mnt/vendor/nvcfg type ext4 (rw,seclabel,nosuid,nodev,noatime,nodelalloc,noauto_da_alloc,commit=1)
+/dev/block/sdc9 on /mnt/vendor/persist type ext4 (rw,seclabel,nosuid,nodev,noatime,nodelalloc,noauto_da_alloc,commit=1)
+tmpfs on /storage type tmpfs (rw,seclabel,nosuid,nodev,noexec,relatime,size=7840144k,nr_inodes=1960036,mode=755,gid=1000)
+adb on /dev/usb-ffs/adb type functionfs (rw,seclabel,relatime)
+mtp on /dev/usb-ffs/mtp type functionfs (rw,seclabel,relatime)
+ptp on /dev/usb-ffs/ptp type functionfs (rw,seclabel,relatime)
+none on /dev/net_prio type cgroup (rw,relatime,net_prio)
+/dev/block/dm-24 on /data type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+none on /proc/sys/fs/binfmt_misc type binfmt_misc (rw,relatime)
+tmpfs on /data_mirror type tmpfs (rw,seclabel,nosuid,nodev,noexec,relatime,size=7840144k,nr_inodes=1960036,mode=700,gid=1000)
+/dev/block/dm-24 on /data_mirror/data_ce/null type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/dm-24 on /data_mirror/data_de/null type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/dm-24 on /data_mirror/misc_ce/null type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/dm-24 on /data_mirror/misc_de/null type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/dm-24 on /data_mirror/storage_area type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/dm-24 on /data_mirror/cur_profiles type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/dm-24 on /data_mirror/ref_profiles type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+securityfs on /sys/kernel/security type securityfs (rw,relatime)
+/dev/block/dm-24 on /data/user/0 type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/dm-24 on /data_mirror/data_ce/null/0 type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/sdc9 on /mnt/saleinfo type ext4 (rw,seclabel,nosuid,nodev,noatime,nodelalloc,noauto_da_alloc,commit=1)
+/dev/block/sdc25 on /mnt/vendor/mdota type ext4 (ro,seclabel,noatime)
+/dev/block/dm-25 on /system/dyn type erofs (ro,dirsync,seclabel,nodev,noatime,user_xattr,acl,cache_strategy=readaround)
+/proc/2711/fd/15 on /data/incremental/MT_data_app_vmdl195/mount type incremental-fs (rw,seclabel,nosuid,nodev,noatime,read_timeout_ms=10000,readahead=0,report_uid,sysfs_name=MT_data_app_vmdl195a59fdef1-af17-478f-a7e3-8ff1f6278bdb)
+/proc/2711/fd/15 on /data/app/~~kE9QsYfnFGGcAm5QCZR6LQ== type incremental-fs (rw,seclabel,nosuid,nodev,noatime,read_timeout_ms=10000,readahead=0,report_uid,sysfs_name=MT_data_app_vmdl195a59fdef1-af17-478f-a7e3-8ff1f6278bdb)
+/proc/2711/fd/15 on /data/incremental/MT_data_app_vmdl297/mount type incremental-fs (rw,seclabel,nosuid,nodev,noatime,read_timeout_ms=10000,readahead=0,report_uid,sysfs_name=MT_data_app_vmdl297ffd47274-dcdc-4fd4-b38f-c2e42718d4d1)
+/proc/2711/fd/15 on /data/app/~~m0bkDNJIjUpMWfeuDqCSTA== type incremental-fs (rw,seclabel,nosuid,nodev,noatime,read_timeout_ms=10000,readahead=0,report_uid,sysfs_name=MT_data_app_vmdl297ffd47274-dcdc-4fd4-b38f-c2e42718d4d1)
+/proc/2711/fd/15 on /data/incremental/MT_data_app_vmdl314/mount type incremental-fs (rw,seclabel,nosuid,nodev,noatime,read_timeout_ms=10000,readahead=0,report_uid,sysfs_name=MT_data_app_vmdl314e6bef1ef-0522-47b2-8ef9-ac634851e205)
+/proc/2711/fd/15 on /data/app/~~AUEToYOof1UUjxxW6VD09Q== type incremental-fs (rw,seclabel,nosuid,nodev,noatime,read_timeout_ms=10000,readahead=0,report_uid,sysfs_name=MT_data_app_vmdl314e6bef1ef-0522-47b2-8ef9-ac634851e205)
+/dev/block/dm-24 on /system/etc/hosts type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/dm-24 on /apex/com.android.art/bin/dex2oat32 type f2fs (ro,lazytime,seclabel,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/block/dm-24 on /apex/com.android.art/bin/dex2oat64 type f2fs (ro,lazytime,seclabel,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/fuse on /mnt/user/0/emulated type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/fuse on /mnt/installer/0/emulated type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/fuse on /mnt/androidwritable/0/emulated type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/fuse on /storage/emulated type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/block/dm-24 on /mnt/pass_through/0/emulated type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+/dev/fuse on /mnt/user/666/emulated type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/fuse on /mnt/installer/666/emulated type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/fuse on /mnt/androidwritable/666/emulated type fuse (rw,lazytime,nosuid,nodev,noexec,noatime,user_id=0,group_id=0,allow_other)
+/dev/block/dm-24 on /mnt/pass_through/666/emulated type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=8192,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,fsync_mode=nobarrier,compress_algorithm=zstd:1,compress_log_size=3,compress_mode=user,compress_cache,memory=normal,errors=continue,lookup_mode=perf)
+=== KSU/MAGISK MODULES ===
+--- /data/adb/modules/hma_oss_zygisk/module.prop ---
+# Generated by ZygoteLoader. DO NOT EDIT.
+version=oss-179
+versionCode=7304662
+minSdkVersion=29
+id=hma_oss_zygisk
+name=HMA-OSS Zygisk
+author=frknkrc44
+description=[⏳ Loading] A Zygisk module to hide your app list, settings, package installers and some more.
+entrypoint=org.frknkrc44.hma_oss.zygote.ZygoteEntry
+updateJson=https://furkank.net/hma_oss_update_checker.json
+attachNativeLibs=false
+--- /data/adb/modules/playintegrityfix/module.prop ---
+id=playintegrityfix
+name=Play Integrity Fix [INJECT]
+version=v4.9-inject-s
+versionCode=490
+author=chiteroman, KOWX712
+description=Universal modular fix for Play Integrity on devices running Android 8-17
+updateJson=https://fastly.jsdelivr.net/gh/KOWX712/playintegrityfix@inject_s/update.json
+--- /data/adb/modules/tricky_store/module.prop ---
+id=tricky_store
+name=Tricky Store
+version=v1.4.1 (245-72b2e84-release)
+versionCode=245
+author=5ec1cff, aviraxp and Cyberenchanter
+description=A trick of keystore
+updateJson=https://5ec1cff.github.io/TrickyStore/update.json
+--- /data/adb/modules/zygisk_vector/module.prop ---
+id=zygisk_vector
+name=Vector-SR
+version=v1.2 (3131)
+versionCode=3131
+author=JingMatrix, byemaxx
+description=A Vector fork focused on KernelSU soft-restart reliability. (Android 8.1 ~ 17 Beta)
+updateJson=
+--- /data/adb/modules/zygisksu/module.prop ---
+id=zygisksu
+name=Zygisk Next
+version=1.5.3 (880-22a1bf5-release)
+versionCode=880
+author=LSPosed Developers
+description=[✅zygote, Root: ✅KernelSU (35000), ZL] Standalone implementation of Zygisk.
+updateJson=https://lsposed.zip/zygisk-next/update.json
+=== LSPD ===
+root           399     2          0      0 issue_checkpoint_thread 0 S [f2fs_ckpt-259:0]
+root           400     2          0      0 issue_flush_thread  0 S [f2fs_flush-259:0]
+root           401     2          0      0 issue_discard_thread 0 S [f2fs_discard-259:0]
+logd           785     1   11105068  16968 sigsuspend          0 S logd
+root           879     2          0      0 osal_thread_wait_for_event 0 S [sub_gps_thrd]
+root           880     2          0      0 osal_thread_wait_for_event 0 S [sub_mawd_thrd]
+root           881     2          0      0 osal_thread_wait_for_event 0 S [sub_conninfra_t]
+root           885     2          0      0 osal_thread_wait_for_event 0 S [sub_bt_thrd]
+root           886     2          0      0 osal_thread_wait_for_event 0 S [sub_wifi_thrd]
+root           887     2          0      0 osal_thread_wait_for_event 0 S [sub_md_thrd]
+system         961     1   11018488   6644 binder_thread_read  0 S android.system.suspend-service
+root           987     2          0      0 issue_checkpoint_thread 0 S [f2fs_ckpt-254:24]
+root           988     2          0      0 issue_discard_thread 0 S [f2fs_discard-254:24]
+system        1138     1   11637060  11996 binder_thread_read  0 S android.hardware.graphics.composer@3.3-service
+root          2696  2678   10854680   4748 sigsuspend          0 S sh
+shell        14738 25314   10842388   3532 sigsuspend          0 S sh
+shell        14743 14738   10871060   3576 sigsuspend          0 S sh
+shell        14744 14743   10885312   3400 sigsuspend          0 S x200_auto
+system       18524     1   13721828 230524 0                   0 R surfaceflinger
+system       18552     1   14488724 172308 do_epoll_wait       0 S lspd
+root         19922     2          0      0 rescuer_thread      0 I [kworker/R-fs_su]
+wifi         21277     1   10970100   8124 do_select           0 S wpa_supplicant
+shell        25597     1    8680164    100 sigsuspend          0 S sh
+u0_a72       28687 18532   20085308 660644 do_epoll_wait       0 S com.android.systemui
+u0_a72       29445 18532   17514580 1006496 do_epoll_wait      0 S com.vivo.systemuiplugin:island
