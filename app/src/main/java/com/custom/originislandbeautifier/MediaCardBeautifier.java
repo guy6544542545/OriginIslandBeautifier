@@ -185,14 +185,64 @@ public final class MediaCardBeautifier {
         return st;
     }
 
+    private static float resolveCardCornerRadius(ViewGroup vg, float w, float h, float d) {
+        try {
+            View cur = vg;
+            for (int depth = 0; cur != null && depth < 3; depth++) {
+                android.view.ViewOutlineProvider op = cur.getOutlineProvider();
+                if (op != null && cur.getWidth() > 0 && cur.getHeight() > 0) {
+                    android.graphics.Outline out = new android.graphics.Outline();
+                    op.getOutline(cur, out);
+                    float r = out.getRadius();
+                    if (r > 6f * d && r <= Math.min(w, h) * 0.5f) {
+                        return r;
+                    }
+                }
+                android.graphics.drawable.Drawable bg = cur.getBackground();
+                if (bg instanceof GradientDrawable) {
+                    float r = ((GradientDrawable) bg).getCornerRadius();
+                    if (r > 6f * d && r <= Math.min(w, h) * 0.5f) {
+                        return r;
+                    }
+                }
+                ViewParent p = cur.getParent();
+                cur = (p instanceof View) ? (View) p : null;
+            }
+        } catch (Throwable ignored) {}
+        if (h > w * 1.15f) {
+            return Math.min(54f * d, Math.min(w, h) * 0.165f);
+        }
+        return Math.min(28f * d, Math.min(w, h) * 0.22f);
+    }
+
+    private static int liftCometColor(int col) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(col, hsv);
+        hsv[1] = Math.max(0.48f, Math.min(0.85f, hsv[1]));
+        hsv[2] = Math.max(0.95f, hsv[2]);
+        return Color.HSVToColor(255, hsv);
+    }
+
+    private static int blendWithWhite(int rgb, float whiteFrac) {
+        int r = Color.red(rgb);
+        int g = Color.green(rgb);
+        int b = Color.blue(rgb);
+        int nr = Math.min(255, Math.round(r + (255 - r) * whiteFrac));
+        int ng = Math.min(255, Math.round(g + (255 - g) * whiteFrac));
+        int nb = Math.min(255, Math.round(b + (255 - b) * whiteFrac));
+        return Color.rgb(nr, ng, nb);
+    }
+
     private static void drawCardBackground(ViewGroup vg, Canvas c, CardState st) {
         if (!HookPrefs.liquidGlass && !HookPrefs.glowEnabled) return;
         float d = vg.getResources().getDisplayMetrics().density;
-        float rad = Math.min(28f * d, Math.min(vg.getWidth(), vg.getHeight()) * 0.22f);
-        st.rect.set(0f, 0f, vg.getWidth(), vg.getHeight());
+        float w = vg.getWidth();
+        float h = vg.getHeight();
+        float rad = resolveCardCornerRadius(vg, w, h, d);
+        st.rect.set(0f, 0f, w, h);
         // Subtle translucent glass tint ONLY (never opaque black)
         if (HookPrefs.liquidGlass) {
-            st.bgPaint.setColor(HookPrefs.lgDarkTone ? 0x1A0B0F18 : 0x14FFFFFF);
+            st.bgPaint.setColor(HookPrefs.lgDarkTone ? 0x160B0F18 : 0x12FFFFFF);
             c.drawRoundRect(st.rect, rad, rad, st.bgPaint);
         }
     }
@@ -204,60 +254,71 @@ public final class MediaCardBeautifier {
         float d = vg.getResources().getDisplayMetrics().density;
         float w = vg.getWidth();
         float h = vg.getHeight();
-        float rad = Math.min(28f * d, Math.min(w, h) * 0.22f);
-        float inset = 1.1f * d;
+        float outerRad = resolveCardCornerRadius(vg, w, h, d);
+        float inset = 1.6f * d;
+        float rad = Math.max(4f * d, outerRad - inset);
         st.rect.set(inset, inset, w - inset, h - inset);
 
-        // Glass rim
+        int c1 = liftCometColor(ColorUtils.currentAccentColor);
+        int c2 = liftCometColor(ColorUtils.secondaryAccentColor);
+
+        // Glass rim (concentric with real card corner radius)
         if (HookPrefs.glassRim || HookPrefs.liquidGlass) {
             st.rimPaint.setShader(new LinearGradient(
                     0f, 0f, w, h,
-                    new int[]{0x55FFFFFF, 0x14FFFFFF, 0x38FFFFFF},
+                    new int[]{0x48FFFFFF, 0x10FFFFFF, 0x2EFFFFFF},
                     new float[]{0f, 0.5f, 1f},
                     Shader.TileMode.CLAMP));
-            st.rimPaint.setStrokeWidth(1.1f * d);
+            st.rimPaint.setStrokeWidth(1.0f * d);
             c.drawRoundRect(st.rect, rad, rad, st.rimPaint);
             st.rimPaint.setShader(null);
         }
 
         long now = SystemClock.uptimeMillis();
-        float t = (now % 3200L) / 3200f;
+        float t = (now % 4800L) / 4800f;
 
         // Rainbow border
         if (HookPrefs.rainbowBorder) {
-            int[] cols = new int[]{0xCC38BDF8, 0xCCC084FC, 0xCCFB7185, 0xCCFBBF24, 0xCC38BDF8};
+            int[] cols = new int[]{
+                    (c1 & 0x00FFFFFF) | 0xB8000000,
+                    (c2 & 0x00FFFFFF) | 0xB8000000,
+                    0xB8FB7185,
+                    0xB8FBBF24,
+                    (c1 & 0x00FFFFFF) | 0xB8000000
+            };
             SweepGradient sg = new SweepGradient(w * 0.5f, h * 0.5f, cols, null);
             android.graphics.Matrix m = new android.graphics.Matrix();
             m.setRotate(t * 360f, w * 0.5f, h * 0.5f);
             sg.setLocalMatrix(m);
             st.rimPaint.setShader(sg);
-            st.rimPaint.setStrokeWidth(1.8f * d);
+            st.rimPaint.setStrokeWidth(1.6f * d);
             c.drawRoundRect(st.rect, rad, rad, st.rimPaint);
             st.rimPaint.setShader(null);
         }
 
-        // Comet / Dual comet along card perimeter
+        // Premium tapered glowing comet / dual comet along concentric card perimeter
         if (HookPrefs.beatRunner || HookPrefs.dualComet) {
             st.borderPath.rewind();
             st.borderPath.addRoundRect(st.rect, rad, rad, Path.Direction.CW);
             st.pm.setPath(st.borderPath, true);
             float len = st.pm.getLength();
-            if (len > 20f) {
-                float seg = len * 0.16f;
-                drawComet(c, st, len, (t * len) % len, seg, 0xDD38BDF8, 2.2f * d);
+            if (len > 40f) {
+                float seg = len * 0.20f;
+                drawComet(c, st, len, (t * len) % len, seg, c1, d);
                 if (HookPrefs.dualComet) {
-                    drawComet(c, st, len, ((t + 0.5f) * len) % len, seg, 0xDDC084FC, 2.2f * d);
+                    drawComet(c, st, len, ((t + 0.5f) * len) % len, seg, c2, d);
                 }
             }
         }
 
         // Cyber scanline
         if (HookPrefs.cyberScanline) {
-            float y = h * ((now % 2600L) / 2600f);
-            st.rimPaint.setStrokeWidth(1.2f * d);
+            float y = h * ((now % 2800L) / 2800f);
+            int sc = c1 & 0x00FFFFFF;
+            st.rimPaint.setStrokeWidth(1.1f * d);
             st.rimPaint.setShader(new LinearGradient(0f, y, w, y,
-                    new int[]{0x0038BDF8, 0x5538BDF8, 0x0038BDF8}, null, Shader.TileMode.CLAMP));
-            c.drawLine(rad * 0.4f, y, w - rad * 0.4f, y, st.rimPaint);
+                    new int[]{sc, sc | 0x48000000, sc}, null, Shader.TileMode.CLAMP));
+            c.drawLine(rad * 0.45f, y, w - rad * 0.45f, y, st.rimPaint);
             st.rimPaint.setShader(null);
         }
 
@@ -266,17 +327,56 @@ public final class MediaCardBeautifier {
         }
     }
 
-    private static void drawComet(Canvas c, CardState st, float totalLen, float start, float segLen, int color, float strokeW) {
-        st.cometPath.rewind();
-        float end = start + segLen;
+    private static void appendWrappedSegment(PathMeasure pm, float totalLen, float s, float e, Path out) {
+        out.rewind();
+        float start = ((s % totalLen) + totalLen) % totalLen;
+        float span = e - s;
+        if (span <= 0.5f) return;
+        float end = start + span;
         if (end <= totalLen) {
-            st.pm.getSegment(start, end, st.cometPath, true);
+            pm.getSegment(start, end, out, true);
         } else {
-            st.pm.getSegment(start, totalLen, st.cometPath, true);
-            st.pm.getSegment(0f, end - totalLen, st.cometPath, true);
+            pm.getSegment(start, totalLen, out, true);
+            pm.getSegment(0f, end - totalLen, out, true);
         }
-        st.glowPaint.setColor(color);
-        st.glowPaint.setStrokeWidth(strokeW);
+    }
+
+    private static void drawComet(Canvas c, CardState st, float totalLen, float start, float segLen, int rgb, float d) {
+        final int steps = 10;
+        final float stepLen = segLen / steps;
+        final int baseRgb = rgb & 0x00FFFFFF;
+        final int headRgb = blendWithWhite(rgb, 0.58f) & 0x00FFFFFF;
+
+        // Pass 1: soft outer aura glow (tapers from tail to head)
+        for (int i = 0; i < steps; i++) {
+            float f = (i + 1f) / steps;
+            float ease = f * f;
+            int alpha = Math.round(46f * ease);
+            if (alpha < 3) continue;
+            appendWrappedSegment(st.pm, totalLen, start + i * stepLen, start + (i + 1.15f) * stepLen, st.cometPath);
+            st.glowPaint.setColor((alpha << 24) | baseRgb);
+            st.glowPaint.setStrokeWidth((1.8f + 3.6f * ease) * d);
+            c.drawPath(st.cometPath, st.glowPaint);
+        }
+
+        // Pass 2: smooth luminous core ribbon
+        for (int i = 0; i < steps; i++) {
+            float f = (i + 1f) / steps;
+            float ease = f * f * (0.4f + 0.6f * f);
+            int alpha = Math.round(215f * ease);
+            if (alpha < 6) continue;
+            appendWrappedSegment(st.pm, totalLen, start + i * stepLen, start + (i + 1.1f) * stepLen, st.cometPath);
+            st.glowPaint.setColor((alpha << 24) | baseRgb);
+            st.glowPaint.setStrokeWidth((0.6f + 1.55f * ease) * d);
+            c.drawPath(st.cometPath, st.glowPaint);
+        }
+
+        // Pass 3: crisp white-hot leading highlight at the comet head
+        float headStart = start + segLen * 0.84f;
+        float headEnd = start + segLen;
+        appendWrappedSegment(st.pm, totalLen, headStart, headEnd, st.cometPath);
+        st.glowPaint.setColor(0xE0000000 | headRgb);
+        st.glowPaint.setStrokeWidth(1.35f * d);
         c.drawPath(st.cometPath, st.glowPaint);
     }
 
