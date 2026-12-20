@@ -2628,7 +2628,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     XposedBridge.hookMethod(ubaMethod, new XC_MethodHook() {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) {
-                            boolean wantVivo = HookPrefs.liquidGlass && !HookPrefs.lgRefractLive;
+                            boolean wantVivo = HookPrefs.liquidGlass;
                             if (wantVivo && param.args != null && param.args.length > 0 && param.args[0] instanceof Boolean) {
                                 param.args[0] = Boolean.TRUE;
                                 vivoMaterialActive[0] = true;
@@ -2663,7 +2663,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         XposedBridge.hookMethod(mc, new XC_MethodHook() {
                             @Override
                             protected void beforeHookedMethod(MethodHookParam param) {
-                                if (!HookPrefs.liquidGlass || HookPrefs.lgRefractLive) return;
+                                if (!HookPrefs.liquidGlass) return;
                                 Object recv = param.thisObject;
                                 if (!(recv instanceof View)) return;
                                 Object tracked = lastIslandContainerRef[0] != null ? lastIslandContainerRef[0].get() : null;
@@ -2695,7 +2695,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                     XposedBridge.hookMethod(recM, new XC_MethodHook() {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) {
-                            if (!HookPrefs.liquidGlass || HookPrefs.lgRefractLive) return;
+                            if (!HookPrefs.liquidGlass) return;
                             Object recv = param.thisObject;
                             if (!(recv instanceof View)) return;
                             Object tracked = lastIslandContainerRef[0] != null ? lastIslandContainerRef[0].get() : null;
@@ -3140,8 +3140,13 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                             boolean drewRealGlass = false;
                             boolean usedNativeBlur = false;
-                            if (!HookPrefs.lgRefractLive && vivoMaterialHooked[0] && vivoMaterialActive[0]) {
+                            if (vivoMaterialHooked[0] && vivoMaterialActive[0]) {
                                 liquidGlassEngine.hideNativeBlur();
+                                liquidGlassEngine.applyVivoViewGlass(
+                                        container, rect, density, isCollapsed,
+                                        effRefMul,
+                                        HookPrefs.lgEdgeWidth / 100f,
+                                        HookPrefs.lgDispersion / 100f);
                                 liquidGlassEngine.drawGlassOverlay(
                                         canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
                                         effRefMul,
@@ -3151,7 +3156,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                         true, false);
                                 drewRealGlass = true;
                                 usedNativeBlur = true;
-                            } else if (!HookPrefs.lgRefractLive) {
+                            } else {
                                 drewRealGlass = liquidGlassEngine.drawNative(
                                         canvas, container, boundsPath, rect, lgRad, density, isCollapsed, lgTint,
                                         (float) HookPrefs.lgBlur,
@@ -3161,8 +3166,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                         HookPrefs.lgRim / 100f,
                                         true);
                                 usedNativeBlur = drewRealGlass;
-                            } else {
-                                liquidGlassEngine.hideNativeBlur();
                             }
                             if (!drewRealGlass) {
                                 drewRealGlass = liquidGlassEngine.draw(
@@ -3278,6 +3281,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                             }
                         } else {
                             liquidGlassEngine.hideNativeBlur();
+                            liquidGlassEngine.clearVivoViewGlass(container);
                             if (vivoMaterialHooked[0] && lastMaterialSig[0] != 0 && updateBlurMethodHolder[0] != null) {
                                 lastMaterialSig[0] = 0;
                                 vivoMaterialActive[0] = false;
