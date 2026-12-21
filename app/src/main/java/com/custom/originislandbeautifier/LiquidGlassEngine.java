@@ -381,6 +381,8 @@ public final class LiquidGlassEngine {
     private int lastViewGlassSig = Integer.MIN_VALUE;
     private float lastViewGlassRot = Float.NaN;
     private boolean loggedVivoGlassOk = false;
+    private int lastMainGlassSig = Integer.MIN_VALUE;
+    private int lastSubGlassSig = Integer.MIN_VALUE;
 
     private void ensureVivoViewGlassMethods() {
         if (vivoGlassResolved) return;
@@ -555,7 +557,8 @@ public final class LiquidGlassEngine {
 
         float minDim = Math.min(rect.width(), rect.height());
         float clampedR = Math.min(cornerRadius, minDim * 0.5f);
-        int blurPx = Math.max(0, Math.min(220, Math.round(blurDp * density * 2.15f)));
+        // Floor at 1px so SurfaceFlinger keeps BlurRegion active for refraction/dispersion even at 0 blur!
+        int blurPx = Math.max(1, Math.min(220, Math.round(blurDp * density * 2.15f)));
         try {
             blurD.setVisible(true, false);
             blurD.setAlpha(255);
@@ -566,25 +569,38 @@ public final class LiquidGlassEngine {
             float safeEdgeMul = Math.max(0.35f, Math.min(2.2f, edgeMul));
             float safeRefMul = Math.max(0f, Math.min(2.2f, refractionMul));
             float safeDisp = Math.max(0f, Math.min(2.5f, dispersionMul));
-            float rangePx = Math.min(minDim * 0.48f, (isCollapsed ? 18f : 32f) * density * safeEdgeMul);
-            float intensityPx = Math.min(minDim * 0.28f, (isCollapsed ? 14f : 26f) * density * safeRefMul);
-            float lensScalePx = (lens3d && safeRefMul > 0.05f) ? (rangePx * 0.85f) : -1f;
-            float dispVal = (safeDisp > 0.02f) ? (safeDisp * 0.9f) : 0f;
+            float rangePx = Math.min(minDim * 0.49f, (isCollapsed ? 22f : 38f) * density * safeEdgeMul);
+            float intensityPx = Math.min(minDim * 0.45f, (isCollapsed ? 20f : 34f) * density * safeRefMul);
+            float lensScalePx = (lens3d && safeRefMul > 0.05f) ? (rangePx * 0.90f) : -1f;
+            float dispVal = (safeDisp > 0.02f) ? (safeDisp * 1.4f) : 0f;
             float lightRot = (float) Math.atan2(lightY, lightX);
+            int gSig = (Math.round(rangePx) * 31) ^ (Math.round(intensityPx) * 131)
+                    ^ (Math.round(dispVal * 20f) * 17) ^ (lens3d ? 0x55AA : 0) ^ (blurPx << 16);
+            int prevSig = isMain ? lastMainGlassSig : lastSubGlassSig;
             try {
                 if (mBlurEnableG2 != null) mBlurEnableG2.invoke(blurD, 1);
+                // Bytecode-verified order in framework.jar: setGlassEffect(mRefractionIntensity, mRefractionRange)
                 if (mBlurSetGlass != null) {
-                    mBlurSetGlass.invoke(blurD, rangePx, intensityPx);
+                    mBlurSetGlass.invoke(blurD, intensityPx, rangePx);
                 }
                 if (mBlurSetLensRefract != null) mBlurSetLensRefract.invoke(blurD, lensScalePx);
                 if (mBlurSetDispersion != null) mBlurSetDispersion.invoke(blurD, dispVal);
-                if (mBlurSetDispSat != null) mBlurSetDispSat.invoke(blurD, 1.45f);
+                if (mBlurSetDispSat != null) mBlurSetDispSat.invoke(blurD, 1.6f);
                 if (mBlurSetStrokeRot != null) mBlurSetStrokeRot.invoke(blurD, lightRot);
                 if (mBlurSetFps != null) mBlurSetFps.invoke(blurD, 120f);
+                // setGlassEffect* only writes fields without notifying mAggregator — push update to SurfaceFlinger!
+                if (gSig != prevSig) {
+                    if (isMain) lastMainGlassSig = gSig; else lastSubGlassSig = gSig;
+                    blurD.invalidateSelf();
+                    Object agg = XposedHelpers.getObjectField(blurD, "mAggregator");
+                    if (agg != null) {
+                        XposedHelpers.callMethod(agg, "onBlurDrawableUpdated", blurD);
+                    }
+                }
                 if (!loggedVivoGlassOk) {
                     loggedVivoGlassOk = true;
                     android.util.Log.i("OIB_LG", "BackgroundBlurDrawable GlassEffect active: blurPx=" + blurPx
-                            + " range=" + rangePx + " int=" + intensityPx + " lens=" + lensScalePx
+                            + " int=" + intensityPx + " range=" + rangePx + " lens=" + lensScalePx
                             + " disp=" + dispVal + " hasGlass=" + (mBlurSetGlass != null));
                 }
             } catch (Throwable t) {
