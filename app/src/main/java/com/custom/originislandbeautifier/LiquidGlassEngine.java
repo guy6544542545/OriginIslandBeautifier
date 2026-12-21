@@ -370,6 +370,7 @@ public final class LiquidGlassEngine {
 
     private boolean blurGlassResolved = false;
     private Method mBlurEnableG2;
+    private Method mBlurSetStyle;
     private Method mBlurSetGlass;
     private Method mBlurSetLensRefract;
     private Method mBlurSetDispersion;
@@ -405,6 +406,7 @@ public final class LiquidGlassEngine {
         try {
             Class<?> dc = d.getClass();
             try { mBlurEnableG2 = dc.getDeclaredMethod("enableWindowBlurG2Style", int.class); mBlurEnableG2.setAccessible(true); } catch (Throwable ignored) {}
+            try { mBlurSetStyle = dc.getDeclaredMethod("setStyle", int.class); mBlurSetStyle.setAccessible(true); } catch (Throwable ignored) {}
             try { mBlurSetGlass = dc.getDeclaredMethod("setGlassEffect", float.class, float.class); mBlurSetGlass.setAccessible(true); } catch (Throwable ignored) {}
             try { mBlurSetLensRefract = dc.getDeclaredMethod("setGlassEffectLensRefraction", float.class); mBlurSetLensRefract.setAccessible(true); } catch (Throwable ignored) {}
             try { mBlurSetDispersion = dc.getDeclaredMethod("setGlassEffectDispersion", float.class); mBlurSetDispersion.setAccessible(true); } catch (Throwable ignored) {}
@@ -578,6 +580,11 @@ public final class LiquidGlassEngine {
                     ^ (Math.round(dispVal * 20f) * 17) ^ (lens3d ? 0x55AA : 0) ^ (blurPx << 16);
             int prevSig = isMain ? lastMainGlassSig : lastSubGlassSig;
             try {
+                // CRITICAL (verified in VivoViewImpl.setWindowGlassEffect):
+                // BackgroundBlurDrawable initializes mStyle = -2 (AOSP plain blur, ignores all GlassEffect slots).
+                // Must set style >= 0 so SurfaceFlinger enters OriginOS 7 GlassFilter pipeline!
+                if (mBlurSetStyle != null) mBlurSetStyle.invoke(blurD, 0);
+                try { XposedHelpers.setFloatField(blurD, "mFinalOpacity", 1.0f); } catch (Throwable ignored) {}
                 if (mBlurEnableG2 != null) mBlurEnableG2.invoke(blurD, 1);
                 // Bytecode-verified order in framework.jar: setGlassEffect(mRefractionIntensity, mRefractionRange)
                 if (mBlurSetGlass != null) {
