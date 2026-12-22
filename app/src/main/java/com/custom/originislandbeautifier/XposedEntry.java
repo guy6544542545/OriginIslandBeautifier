@@ -4727,8 +4727,6 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 if (HookPrefs.textEdgeFade) {
                                     applyTextEdgeFade(tv);
                                 }
-                                if (HookPrefs.textTransition == 0) return;
-
                                 CharSequence newCs = (CharSequence) param.args[0];
                                 String newStr = newCs != null ? newCs.toString().trim() : "";
                                 if (newStr.isEmpty() || isTimeText(newStr)) return;
@@ -4736,13 +4734,26 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                 CharSequence oldCs = tv.getText();
                                 String oldStr = oldCs != null ? oldCs.toString().trim() : "";
                                 String lastTag = (String) tv.getTag(TAG_LAST_TEXT_STR);
-                                if (oldStr.isEmpty() || oldStr.equals(newStr) || newStr.equals(lastTag)) {
+                                if (oldStr.equals(newStr) || newStr.equals(lastTag)) {
                                     tv.setTag(TAG_LAST_TEXT_STR, newStr);
                                     return;
                                 }
 
+                                int effStyle = HookPrefs.textTransition > 0 ? HookPrefs.textTransition : 1;
                                 tv.setTag(TAG_LAST_TEXT_STR, newStr);
-                                runTextTransition(tv, newCs, HookPrefs.textTransition);
+                                if (oldStr.isEmpty()) {
+                                    tv.setTag(TAG_TEXT_SELF_SET, Boolean.TRUE);
+                                    tv.setText(newCs);
+                                    tv.setTag(TAG_TEXT_SELF_SET, Boolean.FALSE);
+                                    tv.animate().cancel();
+                                    tv.setAlpha(0f);
+                                    tv.setTranslationY(4f * tv.getResources().getDisplayMetrics().density);
+                                    tv.animate().alpha(1f).translationY(0f).setDuration(220L)
+                                            .setInterpolator(new DecelerateInterpolator(1.8f)).start();
+                                    param.setResult(null);
+                                    return;
+                                }
+                                runTextTransition(tv, newCs, effStyle);
                                 param.setResult(null);
                             } catch (Throwable ignored) {}
                         }
@@ -4817,16 +4828,10 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static void runTextTransition(final TextView tv, final CharSequence newText, final int style) {
         triggerSyncedCoverFlip(tv);
         tv.animate().cancel();
-        tv.setAlpha(1f);
-        tv.setTranslationX(0f);
-        tv.setTranslationY(0f);
-        tv.setScaleX(1f);
-        tv.setScaleY(1f);
-        tv.setRotationX(0f);
         final float d = tv.getResources().getDisplayMetrics().density;
         final int dir = MediaTracker.peekFlipDirection();
-        final long outDur = 140L;
-        final long inDur = 240L;
+        final long outDur = 135L;
+        final long inDur = 250L;
 
         Runnable swapAndIn = new Runnable() {
             @Override
@@ -4834,64 +4839,74 @@ public class XposedEntry implements IXposedHookLoadPackage {
                 tv.setTag(TAG_TEXT_SELF_SET, Boolean.TRUE);
                 tv.setText(newText);
                 tv.setTag(TAG_TEXT_SELF_SET, Boolean.FALSE);
+                tv.setTranslationX(0f);
+                tv.setTranslationY(0f);
+                tv.setScaleX(1f);
+                tv.setScaleY(1f);
+                tv.setRotationX(0f);
 
-                if (style == 1) { // Crossfade
+                if (style == 1) {
                     tv.setAlpha(0f);
-                    tv.animate().alpha(1f).setDuration(inDur).setInterpolator(new DecelerateInterpolator()).start();
-                } else if (style == 2) { // Slide Up
+                    tv.animate().alpha(1f).setDuration(inDur).setInterpolator(new DecelerateInterpolator(1.6f)).start();
+                } else if (style == 2) {
                     tv.setAlpha(0f);
-                    tv.setTranslationY(10f * d);
-                    tv.animate().alpha(1f).translationY(0f).setDuration(inDur).setInterpolator(new DecelerateInterpolator(1.5f)).start();
-                } else if (style == 3) { // Slide Down
+                    tv.setTranslationY(9f * d);
+                    tv.animate().alpha(1f).translationY(0f).setDuration(inDur).setInterpolator(new DecelerateInterpolator(1.8f)).start();
+                } else if (style == 3) {
                     tv.setAlpha(0f);
-                    tv.setTranslationY(-10f * d);
-                    tv.animate().alpha(1f).translationY(0f).setDuration(inDur).setInterpolator(new DecelerateInterpolator(1.5f)).start();
-                } else if (style == 4) { // Slide Horizontal (Track Direction)
+                    tv.setTranslationY(-9f * d);
+                    tv.animate().alpha(1f).translationY(0f).setDuration(inDur).setInterpolator(new DecelerateInterpolator(1.8f)).start();
+                } else if (style == 4) {
                     tv.setAlpha(0f);
-                    tv.setTranslationX(18f * d * dir);
-                    tv.animate().alpha(1f).translationX(0f).setDuration(inDur).setInterpolator(new DecelerateInterpolator(1.6f)).start();
-                } else if (style == 5) { // Zoom Fade
+                    tv.setTranslationX(16f * d * dir);
+                    tv.animate().alpha(1f).translationX(0f).setDuration(inDur).setInterpolator(new DecelerateInterpolator(1.8f)).start();
+                } else if (style == 5) {
+                    tv.setAlpha(0f);
+                    tv.setScaleX(0.88f);
+                    tv.setScaleY(0.88f);
+                    tv.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(inDur).setInterpolator(new DecelerateInterpolator(1.6f)).start();
+                } else if (style == 6) {
+                    tv.setCameraDistance(4000f * d);
+                    tv.setAlpha(0f);
+                    tv.setRotationX(-72f);
+                    tv.animate().alpha(1f).rotationX(0f).setDuration(inDur + 40L).setInterpolator(new DecelerateInterpolator(1.7f)).start();
+                } else if (style == 7) {
                     tv.setAlpha(0f);
                     tv.setScaleX(0.84f);
                     tv.setScaleY(0.84f);
-                    tv.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(inDur).setInterpolator(new DecelerateInterpolator(1.4f)).start();
-                } else if (style == 6) { // 3D Flip X
-                    tv.setCameraDistance(4000f * d);
-                    tv.setAlpha(0.2f);
-                    tv.setRotationX(-80f);
-                    tv.animate().alpha(1f).rotationX(0f).setDuration(inDur + 40L).setInterpolator(new OvershootInterpolator(1.1f)).start();
-                } else if (style == 7) { // Spring Pop
-                    tv.setAlpha(0f);
-                    tv.setScaleX(0.76f);
-                    tv.setScaleY(0.76f);
                     tv.setTranslationY(6f * d);
-                    tv.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(inDur + 40L).setInterpolator(new OvershootInterpolator(1.5f)).start();
-                } else { // 8: Elastic Focus
+                    tv.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(inDur + 40L).setInterpolator(new OvershootInterpolator(1.25f)).start();
+                } else {
                     tv.setAlpha(0f);
-                    tv.setScaleX(1.16f);
-                    tv.setScaleY(0.88f);
-                    tv.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(inDur + 30L).setInterpolator(new OvershootInterpolator(1.2f)).start();
+                    tv.setScaleX(1.12f);
+                    tv.setScaleY(0.92f);
+                    tv.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(inDur + 30L).setInterpolator(new DecelerateInterpolator(1.7f)).start();
                 }
             }
         };
 
+        android.view.animation.AccelerateInterpolator outInterp = new android.view.animation.AccelerateInterpolator(1.3f);
+        if (tv.getAlpha() < 0.08f) {
+            swapAndIn.run();
+            return;
+        }
         if (style == 1) {
-            tv.animate().alpha(0f).setDuration(outDur).withEndAction(swapAndIn).start();
+            tv.animate().alpha(0f).setDuration(outDur).setInterpolator(outInterp).withEndAction(swapAndIn).start();
         } else if (style == 2) {
-            tv.animate().alpha(0f).translationY(-10f * d).setDuration(outDur).withEndAction(swapAndIn).start();
+            tv.animate().alpha(0f).translationY(-9f * d).setDuration(outDur).setInterpolator(outInterp).withEndAction(swapAndIn).start();
         } else if (style == 3) {
-            tv.animate().alpha(0f).translationY(10f * d).setDuration(outDur).withEndAction(swapAndIn).start();
+            tv.animate().alpha(0f).translationY(9f * d).setDuration(outDur).setInterpolator(outInterp).withEndAction(swapAndIn).start();
         } else if (style == 4) {
-            tv.animate().alpha(0f).translationX(-18f * d * dir).setDuration(outDur).withEndAction(swapAndIn).start();
+            tv.animate().alpha(0f).translationX(-16f * d * dir).setDuration(outDur).setInterpolator(outInterp).withEndAction(swapAndIn).start();
         } else if (style == 5) {
-            tv.animate().alpha(0f).scaleX(1.08f).scaleY(1.08f).setDuration(outDur).withEndAction(swapAndIn).start();
+            tv.animate().alpha(0f).scaleX(1.06f).scaleY(1.06f).setDuration(outDur).setInterpolator(outInterp).withEndAction(swapAndIn).start();
         } else if (style == 6) {
             tv.setCameraDistance(4000f * d);
-            tv.animate().alpha(0.2f).rotationX(80f).setDuration(outDur).withEndAction(swapAndIn).start();
+            tv.animate().alpha(0f).rotationX(72f).setDuration(outDur).setInterpolator(outInterp).withEndAction(swapAndIn).start();
         } else if (style == 7) {
-            tv.animate().alpha(0f).scaleX(0.88f).scaleY(0.88f).setDuration(outDur).withEndAction(swapAndIn).start();
+            tv.animate().alpha(0f).scaleX(0.90f).scaleY(0.90f).setDuration(outDur).setInterpolator(outInterp).withEndAction(swapAndIn).start();
         } else {
-            tv.animate().alpha(0f).scaleX(0.90f).scaleY(1.10f).setDuration(outDur).withEndAction(swapAndIn).start();
+            tv.animate().alpha(0f).scaleX(0.92f).scaleY(1.08f).setDuration(outDur).setInterpolator(outInterp).withEndAction(swapAndIn).start();
         }
     }
 
@@ -4963,7 +4978,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
             lyricsTickerRunning = false;
             return;
         }
-        long initDelay = HookPrefs.lyricsKaraoke ? 55L : 280L;
+        long initDelay = (HookPrefs.karaokeStyle > 0 || HookPrefs.lyricsKaraoke) ? 16L : 220L;
         h.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -4975,7 +4990,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         return;
                     }
                     updateExpandedLyricsSubtitle(c, appCtx);
-                    long nextDelay = (HookPrefs.karaokeStyle > 0 || HookPrefs.lyricsKaraoke) ? 40L : 260L;
+                    long nextDelay = (HookPrefs.karaokeStyle > 0 || HookPrefs.lyricsKaraoke) ? 16L : 220L;
                     h.postDelayed(this, nextDelay);
                 } catch (Throwable t) {
                     lyricsTickerRunning = false;
@@ -4999,6 +5014,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
         @Override
         public void updateDrawState(android.text.TextPaint tp) {
+            tp.setShader(null);
             tp.setColor(color);
             tp.baselineShift = shiftPx;
             if (glowRadius > 0.2f && (glowColor >>> 24) > 0) {
@@ -5136,7 +5152,7 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         int glowA = Math.round(115f * (1f - wp * 0.65f) * easeOut);
                         ssb.setSpan(new KaraokeLiftGlowSpan(col, shift, 4.2f * d, (glowA << 24) | 0xFFFFFF), sIdx, eIdx, 33);
                     } else {
-                        ssb.setSpan(new KaraokeLiftGlowSpan(0x00FFFFFF, 0f, 0f, 0), sIdx, eIdx, 33);
+                        ssb.setSpan(new KaraokeLiftGlowSpan(0x28FFFFFF, 0f, 0f, 0), sIdx, eIdx, 33);
                     }
                 } else if (kStyle == 2 || kStyle == 4) {
                     // Волна (Apple Music) & Фокус: плавная пословная градиентная заливка + мягкий подъём
@@ -5170,18 +5186,33 @@ public class XposedEntry implements IXposedHookLoadPackage {
             artistTv.setTag(TAG_LAST_TEXT_STR, fullLine);
             if (!cKey.equals(lastAppliedChunkKey)) {
                 lastAppliedChunkKey = cKey;
-                artistTv.setAlpha(0.22f);
-                artistTv.setTranslationY(4.2f * d);
+                final TextView kTv = artistTv;
+                final android.text.SpannableStringBuilder nextSsb = ssb;
+                final float slidePx = 6.5f * d;
+                kTv.animate().cancel();
+                Runnable swapIn = new Runnable() {
+                    @Override
+                    public void run() {
+                        kTv.setTag(TAG_TEXT_SELF_SET, Boolean.TRUE);
+                        kTv.setText(nextSsb, TextView.BufferType.SPANNABLE);
+                        kTv.setTag(TAG_TEXT_SELF_SET, Boolean.FALSE);
+                        kTv.setAlpha(0f);
+                        kTv.setTranslationY(slidePx);
+                        kTv.animate().alpha(1f).translationY(0f).setDuration(210L)
+                                .setInterpolator(new DecelerateInterpolator(1.9f)).start();
+                    }
+                };
+                if (kTv.getAlpha() > 0.15f && kTv.getText() != null && kTv.getText().length() > 0) {
+                    kTv.animate().alpha(0f).translationY(-slidePx * 0.75f).setDuration(105L)
+                            .setInterpolator(new android.view.animation.AccelerateInterpolator(1.2f))
+                            .withEndAction(swapIn).start();
+                } else {
+                    swapIn.run();
+                }
+            } else if (artistTv.getAlpha() > 0.25f) {
                 artistTv.setTag(TAG_TEXT_SELF_SET, Boolean.TRUE);
                 artistTv.setText(ssb, TextView.BufferType.SPANNABLE);
-                artistTv.setTag(TAG_TEXT_SELF_SET, null);
-                artistTv.animate().cancel();
-                artistTv.animate().alpha(1f).translationY(0f).setDuration(155L)
-                        .setInterpolator(new DecelerateInterpolator(1.8f)).start();
-            } else {
-                artistTv.setTag(TAG_TEXT_SELF_SET, Boolean.TRUE);
-                artistTv.setText(ssb, TextView.BufferType.SPANNABLE);
-                artistTv.setTag(TAG_TEXT_SELF_SET, null);
+                artistTv.setTag(TAG_TEXT_SELF_SET, Boolean.FALSE);
                 artistTv.invalidate();
             }
             return;
