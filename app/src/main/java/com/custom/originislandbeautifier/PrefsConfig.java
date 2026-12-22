@@ -88,6 +88,19 @@ public final class PrefsConfig {
     public static final String KEY_VOLUME_BOOST_ENABLED = "volume_boost_enabled";
     public static final String KEY_VOLUME_BOOST_LEVEL = "volume_boost_level";
     public static final String KEY_VOLUME_BOOST_ONLY_MAX = "volume_boost_only_max";
+    public static final String KEY_CLOCK_SECONDS = "clock_seconds";
+    public static final String KEY_SHADE_BLUR_ENABLED = "shade_blur_enabled";
+    public static final String KEY_SHADE_BLUR_RADIUS = "shade_blur_radius";
+    public static final String KEY_POWER_HIDE_SOS = "power_hide_sos";
+    public static final String KEY_POWER_SYSTEMUI_SLIDER = "power_systemui_slider";
+    public static final String KEY_LAUNCHER_DOCK_GLASS = "launcher_dock_glass";
+    public static final String KEY_LAUNCHER_WIDGET_GLASS = "launcher_widget_glass";
+    public static final String KEY_LAUNCHER_GLASS_STYLE = "launcher_glass_style";
+    public static final String KEY_MUSIC_UNLOCK_ALL = "music_unlock_all";
+    public static final String KEY_YANDEX_LIKE_SYNC = "yandex_like_sync";
+    public static final String KEY_SUPERX_TIMERS = "superx_timers";
+    public static final String KEY_SUPERX_CALLS = "superx_calls";
+    public static final String KEY_SUPERX_TAXI = "superx_taxi";
 
     public static Bundle toBundle(SharedPreferences sp) {
         Bundle b = new Bundle();
@@ -171,6 +184,19 @@ public final class PrefsConfig {
         b.putBoolean(KEY_VOLUME_BOOST_ENABLED, sp.getBoolean(KEY_VOLUME_BOOST_ENABLED, false));
         b.putInt(KEY_VOLUME_BOOST_LEVEL, sp.getInt(KEY_VOLUME_BOOST_LEVEL, 35));
         b.putBoolean(KEY_VOLUME_BOOST_ONLY_MAX, sp.getBoolean(KEY_VOLUME_BOOST_ONLY_MAX, false));
+        b.putBoolean(KEY_CLOCK_SECONDS, sp.getBoolean(KEY_CLOCK_SECONDS, false));
+        b.putBoolean(KEY_SHADE_BLUR_ENABLED, sp.getBoolean(KEY_SHADE_BLUR_ENABLED, false));
+        b.putInt(KEY_SHADE_BLUR_RADIUS, sp.getInt(KEY_SHADE_BLUR_RADIUS, 150));
+        b.putBoolean(KEY_POWER_HIDE_SOS, sp.getBoolean(KEY_POWER_HIDE_SOS, false));
+        b.putBoolean(KEY_POWER_SYSTEMUI_SLIDER, sp.getBoolean(KEY_POWER_SYSTEMUI_SLIDER, false));
+        b.putBoolean(KEY_LAUNCHER_DOCK_GLASS, sp.getBoolean(KEY_LAUNCHER_DOCK_GLASS, false));
+        b.putBoolean(KEY_LAUNCHER_WIDGET_GLASS, sp.getBoolean(KEY_LAUNCHER_WIDGET_GLASS, false));
+        b.putInt(KEY_LAUNCHER_GLASS_STYLE, sp.getInt(KEY_LAUNCHER_GLASS_STYLE, 0));
+        b.putBoolean(KEY_MUSIC_UNLOCK_ALL, sp.getBoolean(KEY_MUSIC_UNLOCK_ALL, false));
+        b.putBoolean(KEY_YANDEX_LIKE_SYNC, sp.getBoolean(KEY_YANDEX_LIKE_SYNC, false));
+        b.putBoolean(KEY_SUPERX_TIMERS, sp.getBoolean(KEY_SUPERX_TIMERS, false));
+        b.putBoolean(KEY_SUPERX_CALLS, sp.getBoolean(KEY_SUPERX_CALLS, false));
+        b.putBoolean(KEY_SUPERX_TAXI, sp.getBoolean(KEY_SUPERX_TAXI, false));
         return b;
     }
 }

@@ -47,6 +47,7 @@ public final class NativeIslandHelper {
     public static final int ID_CLIPBOARD = 88406;
     public static final int ID_DOWNLOAD = 88407;
     public static final int ID_CHARGE_WATT = 88408;
+    public static final int ID_SUPERX_EVENT = 88409;
 
     private static final String CHANNEL_ID = "oib_native_island_v3";
     private static volatile Handler mainHandler = null;
@@ -631,6 +632,40 @@ public final class NativeIslandHelper {
 
     public static void endChargeWattIsland(Context ctx) {
         endIsland(ctx, ID_CHARGE_WATT, "CAR_STATE");
+    }
+
+
+    public static void showSuperXEventIsland(final Context ctx, final String title, final String subText, final String glyph, final int accent) {
+        if (ctx == null) return;
+        Handler h = getMainHandler();
+        if (h == null) return;
+        h.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm == null) return;
+                    ensureChannel(nm);
+                    boolean isUpdate = Boolean.TRUE.equals(ACTIVE_IDS.get(ID_SUPERX_EVENT));
+                    String cleanTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : "Событие";
+                    String content = (subText != null && !subText.trim().isEmpty()) ? subText.trim() : cleanTitle;
+                    String sym = (glyph != null && !glyph.isEmpty()) ? glyph : "★";
+                    Icon icon = makeGlyphIcon(sym, accent);
+                    Bundle b = buildSuperXExtras(ctx, isUpdate ? 1 : 0, "CAR_STATE", cleanTitle, content,
+                            sym, accent, 0xFF0C1829, icon, -1, ACTION_NOOP, null, false, 12, null);
+                    Notification.Builder nb = new Notification.Builder(ctx, CHANNEL_ID)
+                            .setSmallIcon(icon).setLargeIcon(icon)
+                            .setContentTitle(cleanTitle).setContentText(content)
+                            .setOngoing(false).setAutoCancel(true).setOnlyAlertOnce(true)
+                            .setColor(accent).setVisibility(Notification.VISIBILITY_PUBLIC)
+                            .setContentIntent(makePendingBroadcast(ctx, 209, ACTION_NOOP, null))
+                            .addExtras(b);
+                    dispatchPost(ctx, nm, ID_SUPERX_EVENT, b, nb.build());
+                    ACTIVE_IDS.put(ID_SUPERX_EVENT, Boolean.TRUE);
+                    scheduleEnd(ctx, ID_SUPERX_EVENT, "CAR_STATE", 9000L);
+                } catch (Throwable t) { Log.e("OIB_SUPERX", "Error: " + t); }
+            }
+        });
     }
 
     public static void endIsland(final Context ctx, final int id, final String scene) {

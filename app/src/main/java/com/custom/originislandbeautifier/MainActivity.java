@@ -60,7 +60,12 @@ public class MainActivity extends Activity {
             PrefsConfig.KEY_DOWNLOAD_ISLAND, PrefsConfig.KEY_CHARGE_WATT_ISLAND, PrefsConfig.KEY_MIX_MESH_GRADIENT,
             PrefsConfig.KEY_SWIPE_SKIP, PrefsConfig.KEY_DOUBLE_TAP_PLAY, PrefsConfig.KEY_LONG_PRESS_APP,
             PrefsConfig.KEY_HAPTIC_ISLAND, PrefsConfig.KEY_AUTO_HIDE_IDLE
-    , PrefsConfig.KEY_VOLUME_BOOST_ENABLED, PrefsConfig.KEY_VOLUME_BOOST_ONLY_MAX
+    , PrefsConfig.KEY_VOLUME_BOOST_ENABLED, PrefsConfig.KEY_VOLUME_BOOST_ONLY_MAX,
+            PrefsConfig.KEY_CLOCK_SECONDS, PrefsConfig.KEY_SHADE_BLUR_ENABLED,
+            PrefsConfig.KEY_POWER_HIDE_SOS, PrefsConfig.KEY_POWER_SYSTEMUI_SLIDER,
+            PrefsConfig.KEY_LAUNCHER_DOCK_GLASS, PrefsConfig.KEY_LAUNCHER_WIDGET_GLASS,
+            PrefsConfig.KEY_MUSIC_UNLOCK_ALL, PrefsConfig.KEY_YANDEX_LIKE_SYNC,
+            PrefsConfig.KEY_SUPERX_TIMERS, PrefsConfig.KEY_SUPERX_CALLS, PrefsConfig.KEY_SUPERX_TAXI
     };
 
     private interface OnChipSelected {
@@ -435,6 +440,24 @@ public class MainActivity extends Activity {
         addSwitchRow(secSys, PrefsConfig.KEY_CLIPBOARD_ISLAND, "Островок буфера обмена", "Кнопки «Открыть» и «Очистить» при копировании");
         addSwitchRow(secSys, PrefsConfig.KEY_DOWNLOAD_ISLAND, "Индикатор активных загрузок", "Показывает прогресс скачивания файлов в островке");
         addSwitchRow(secSys, PrefsConfig.KEY_CHARGE_WATT_ISLAND, "Реальная мощность зарядки", "Живые Вт, мА и температура батареи во время зарядки");
+
+        LinearLayout secSuperX = addSectionCard(page, "SuperX-события (NeOrbit)", "✨", 0xFF34D399);
+        addSwitchRow(secSuperX, PrefsConfig.KEY_SUPERX_TIMERS, "Таймеры и секундомеры", "Показывает активные таймеры и секундомеры в островке");
+        addSwitchRow(secSuperX, PrefsConfig.KEY_SUPERX_CALLS, "VoIP-звонки", "Telegram, WhatsApp, Discord, VK и другие звонки в островке");
+        addSwitchRow(secSuperX, PrefsConfig.KEY_SUPERX_TAXI, "Такси и доставка", "Яндекс Go, Uber, Еда, Самокат, Ozon, WB в островке");
+
+        LinearLayout secUi = addSectionCard(page, "Система, шторка и меню питания", "⚙", 0xFF60A5FA);
+        addSwitchRow(secUi, PrefsConfig.KEY_CLOCK_SECONDS, "Секунды в часах статус-бара", "Отображает ЧЧ:ММ:СС с обновлением каждую секунду");
+        addSwitchRow(secUi, PrefsConfig.KEY_SHADE_BLUR_ENABLED, "Свой радиус размытия шторки", "Масштабирует размытие шторки и центра управления (OriginOS 7)");
+        addSliderRow(secUi, PrefsConfig.KEY_SHADE_BLUR_RADIUS, "Сила размытия шторки", 30, 250, 150, "%");
+        addSwitchRow(secUi, PrefsConfig.KEY_POWER_HIDE_SOS, "Скрыть SOS в меню питания", "Убирает лишний слайдер экстренного вызова");
+        addSwitchRow(secUi, PrefsConfig.KEY_POWER_SYSTEMUI_SLIDER, "4-й слайдер: Перезапуск SystemUI", "Безопасный перезапуск SystemUI вместо обновления (сохраняет temp-root)");
+
+        LinearLayout secLauncher = addSectionCard(page, "Лаунчер Liquid Glass (NeOrbit)", "🧊", 0xFF38BDF8);
+        addSwitchRow(secLauncher, PrefsConfig.KEY_LAUNCHER_DOCK_GLASS, "Живое стекло на док-панели", "OriginOS 7 VivoBlurRender на hotseat (отметьте com.bbk.launcher2 в Vector)");
+        addSwitchRow(secLauncher, PrefsConfig.KEY_LAUNCHER_WIDGET_GLASS, "Живое стекло на сторонних виджетах", "Прозрачное преломляющее стекло для виджетов рабочего стола");
+        addChipPicker(secLauncher, PrefsConfig.KEY_LAUNCHER_GLASS_STYLE, "Стиль стекла лаунчера",
+                new String[]{"Система", "Strong", "Medium", "Pure"}, null);
     }
 
     private void buildTabPlayerAndGestures(LinearLayout page) {
@@ -445,6 +468,8 @@ public class MainActivity extends Activity {
 
         LinearLayout secMix = addSectionCard(page, "Origin Player (плеер)", "♫", 0xFFC084FC);
         addSwitchRow(secMix, PrefsConfig.KEY_MIX_MESH_GRADIENT, "Живой градиент обложки", "Медленно переливающийся фон из цветов текущей обложки");
+        addSwitchRow(secMix, PrefsConfig.KEY_MUSIC_UNLOCK_ALL, "Разблокировать сторонние плееры", "Spotify, Яндекс Музыка, VK, YouTube Music, Apple Music, SoundCloud и др.");
+        addSwitchRow(secMix, PrefsConfig.KEY_YANDEX_LIKE_SYNC, "Лайк, плейлист и повтор (Яндекс / Spotify)", "Активирует кнопки «Нравится», «Плейлист» и «Повтор» в карточке острова");
 
         LinearLayout secGest = addSectionCard(page, "Жесты и поведение", "✋", 0xFF38BDF8);
         addSwitchRow(secGest, PrefsConfig.KEY_SWIPE_SKIP, "Свайп влево / вправо — смена трека", "Работает только когда островок свёрнут");

@@ -91,6 +91,19 @@ public final class HookPrefs {
     public static volatile boolean volumeBoostEnabled = false;
     public static volatile int volumeBoostLevel = 35;
     public static volatile boolean volumeBoostOnlyMax = false;
+    public static volatile boolean clockSeconds = false;
+    public static volatile boolean shadeBlurEnabled = false;
+    public static volatile int shadeBlurRadiusPct = 150;
+    public static volatile boolean powerHideSos = false;
+    public static volatile boolean powerSystemUiSlider = false;
+    public static volatile boolean launcherDockGlass = false;
+    public static volatile boolean launcherWidgetGlass = false;
+    public static volatile int launcherGlassStyle = 0;
+    public static volatile boolean musicUnlockAll = false;
+    public static volatile boolean yandexLikeSync = false;
+    public static volatile boolean superxTimers = false;
+    public static volatile boolean superxCalls = false;
+    public static volatile boolean superxTaxi = false;
 
     private static volatile boolean receiverRegistered = false;
     private static volatile long lastFetchMs = 0L;
@@ -237,6 +250,19 @@ public final class HookPrefs {
                 volumeBoostEnabled = b.getBoolean(PrefsConfig.KEY_VOLUME_BOOST_ENABLED, false);
                 volumeBoostLevel = b.getInt(PrefsConfig.KEY_VOLUME_BOOST_LEVEL, 35);
                 volumeBoostOnlyMax = b.getBoolean(PrefsConfig.KEY_VOLUME_BOOST_ONLY_MAX, false);
+                clockSeconds = b.getBoolean(PrefsConfig.KEY_CLOCK_SECONDS, false);
+                shadeBlurEnabled = b.getBoolean(PrefsConfig.KEY_SHADE_BLUR_ENABLED, false);
+                shadeBlurRadiusPct = b.getInt(PrefsConfig.KEY_SHADE_BLUR_RADIUS, 150);
+                powerHideSos = b.getBoolean(PrefsConfig.KEY_POWER_HIDE_SOS, false);
+                powerSystemUiSlider = b.getBoolean(PrefsConfig.KEY_POWER_SYSTEMUI_SLIDER, false);
+                launcherDockGlass = b.getBoolean(PrefsConfig.KEY_LAUNCHER_DOCK_GLASS, false);
+                launcherWidgetGlass = b.getBoolean(PrefsConfig.KEY_LAUNCHER_WIDGET_GLASS, false);
+                launcherGlassStyle = b.getInt(PrefsConfig.KEY_LAUNCHER_GLASS_STYLE, 0);
+                musicUnlockAll = b.getBoolean(PrefsConfig.KEY_MUSIC_UNLOCK_ALL, false);
+                yandexLikeSync = b.getBoolean(PrefsConfig.KEY_YANDEX_LIKE_SYNC, false);
+                superxTimers = b.getBoolean(PrefsConfig.KEY_SUPERX_TIMERS, false);
+                superxCalls = b.getBoolean(PrefsConfig.KEY_SUPERX_CALLS, false);
+                superxTaxi = b.getBoolean(PrefsConfig.KEY_SUPERX_TAXI, false);
                 VolumeBoostEngine.onPrefsUpdated(ctx);
             }
         } catch (Throwable ignored) {}

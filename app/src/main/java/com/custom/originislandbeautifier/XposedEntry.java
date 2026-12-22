@@ -534,14 +534,21 @@ public class XposedEntry implements IXposedHookLoadPackage {
         activeInstance = this;
         android.util.Log.i("OIB_SUPERX", "HLP pkg=" + lpparam.packageName + " proc=" + android.app.Application.getProcessName());
         MediaCardBeautifier.install(lpparam.classLoader, lpparam.packageName);
+        if ("com.bbk.launcher2".equals(lpparam.packageName)) {
+            NeOrbitHooks.installLauncherLiveGlass(lpparam.classLoader);
+            return;
+        }
         if ("com.vivo.musicwidgetmix".equals(lpparam.packageName)) {
             hookExpandedCoverAndSeekBar(lpparam.classLoader);
             hookMusicWidgetMix(lpparam.classLoader);
+            NeOrbitHooks.installMusicUnlockAndLikes(lpparam.classLoader);
             return;
         }
         if ("com.android.systemui".equals(lpparam.packageName)) {
             hookSystemUiPluginLoader(lpparam.classLoader);
             hookSystemUiClipboardBridge(lpparam.classLoader);
+            NeOrbitHooks.installStatusBarClock(lpparam.classLoader);
+            NeOrbitHooks.installShadeBlur();
         }
         if ("com.vivo.systemuiplugin".equals(lpparam.packageName)) {
             hookIslandServiceProxy(lpparam.classLoader);
@@ -563,6 +570,9 @@ public class XposedEntry implements IXposedHookLoadPackage {
         hookSuperXWhitelist(cl);
         hookSystemUiStartup(cl);
         VolumeSliderAnimator.install(cl);
+        NeOrbitHooks.installShadeBlur();
+        NeOrbitHooks.installPowerMenu(cl);
+        NeOrbitHooks.installSuperXEvents(cl);
     }
 
     private void hookSystemUiStartup(ClassLoader cl) {
@@ -1257,7 +1267,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
                         String pkg = (String) XposedHelpers.getObjectField(param.thisObject, "mPackageName");
                         if ("com.vivo.systemuiplugin".equals(pkg)) {
                             ClassLoader pcl = (ClassLoader) param.getResult();
-                            if (pcl != null) hookIslandServiceProxy(pcl);
+                            if (pcl != null) {
+                                hookIslandServiceProxy(pcl);
+                                NeOrbitHooks.installPowerMenu(pcl);
+                                NeOrbitHooks.installSuperXEvents(pcl);
+                            }
                         } else if ("com.vivo.musicwidgetmix".equals(pkg)) {
                             ClassLoader pcl = (ClassLoader) param.getResult();
                             if (pcl != null) attachMixPluginClassLoader(pcl);

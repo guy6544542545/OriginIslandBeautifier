@@ -21,6 +21,7 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
@@ -475,10 +476,14 @@ public final class LiquidGlassEngine {
 
     public void clearVivoViewGlass(View container) {
         if (container == null && lastGlassView == null) return;
-        View target = (container != null) ? container : lastGlassView;
+        View target = (container != null) ? container : (lastOriginMatView != null ? lastOriginMatView : lastGlassView);
         lastGlassView = null;
+        lastOriginMatView = null;
         lastViewGlassSig = Integer.MIN_VALUE;
+        lastOriginMatSig = Integer.MIN_VALUE;
         lastViewGlassRot = Float.NaN;
+        lastOriginStrokeRot = Float.NaN;
+        if (target != null) OriginGlassHelper.callSafe(target, "setMaterial", -2, 0);
         ensureVivoViewGlassMethods();
         try {
             if (mViewSetGlassCustom != null) mViewSetGlassCustom.invoke(target, 0f, 0f);
@@ -486,6 +491,116 @@ public final class LiquidGlassEngine {
             if (mViewSetDispersion != null) mViewSetDispersion.invoke(target, 0f);
             if (mViewClearGlass != null) mViewClearGlass.invoke(target);
         } catch (Throwable ignored) {}
+    }
+
+    private int lastOriginMatSig = Integer.MIN_VALUE;
+    private float lastOriginStrokeRot = Float.NaN;
+    private View lastOriginMatView = null;
+
+    private boolean applyOriginMaterialGlass(
+            View container, RectF rect, float cornerRadius, float density, boolean isCollapsed,
+            float blurDp, float refractionMul, float edgeMul, float dispersionMul, float rimMul, boolean lens3d) {
+        if (container == null || rect == null) return false;
+        float minDim = Math.min(rect.width(), rect.height());
+        if (minDim < 12f) return false;
+
+        float clampedR = Math.min(cornerRadius, minDim * 0.5f);
+        float safeRefMul = Math.max(0f, Math.min(2.2f, refractionMul));
+        float safeEdgeMul = Math.max(0.35f, Math.min(2.2f, edgeMul));
+        float safeDisp = Math.max(0f, Math.min(2.5f, dispersionMul));
+        float safeRim = Math.max(0f, Math.min(2.0f, rimMul));
+
+        boolean clearMode = blurDp <= 6f;
+        float normBlur = clearMode ? 0.02f : Math.min(0.75f, 0.06f + (blurDp / 30f) * 0.65f);
+        int iteration = clearMode ? 4 : 1;
+        float satVal = Math.max(12f, Math.min(60f, (HookPrefs.lgSaturation / 100f) * 28f));
+        boolean darkTone = HookPrefs.lgDarkTone;
+
+        float refIntensity = Math.min(260f, Math.max(0f, 150f * safeRefMul));
+        float refRange = Math.min(minDim * 0.48f, Math.max(18f, (isCollapsed ? 52f : 72f) * safeEdgeMul));
+        float dispVal = (safeDisp > 0.02f) ? (safeDisp * 1.45f) : 0f;
+        float lensScalePx = (lens3d && safeRefMul > 0.05f) ? Math.min(refRange, refRange * 0.90f) : -1f;
+        float lightRot = (float) Math.atan2(lightY, lightX);
+
+        int sig = (Math.round(rect.left) * 7) ^ (Math.round(rect.top) * 13)
+                ^ (Math.round(rect.width()) * 31) ^ (Math.round(rect.height()) * 53)
+                ^ (Math.round(clampedR) * 19) ^ (Math.round(normBlur * 100f) * 97)
+                ^ (Math.round(refIntensity) * 131) ^ (Math.round(refRange) * 41)
+                ^ (Math.round(dispVal * 20f) * 17) ^ (Math.round(safeRim * 20f) * 23)
+                ^ (darkTone ? 0x1111 : 0) ^ (lens3d ? 0x55AA : 0);
+
+        if (container != lastOriginMatView || sig != lastOriginMatSig) {
+            try {
+                Bundle mat = new Bundle();
+                mat.putInt("style", 0);
+                mat.putInt("contentType", 0);
+                Object res = XposedHelpers.callMethod(container, "setMaterial", mat);
+                if (res instanceof Boolean && !((Boolean) res)) return false;
+
+                OriginGlassHelper.callSafe(container, "setMaterialForceUpdateBg", true);
+                OriginGlassHelper.callSafe(container, "setMaterialOnlyAffectByWindowBelow", true);
+                OriginGlassHelper.callSafe(container, "setMaterialFPS", 120);
+                OriginGlassHelper.callSafe(container, "setMaterialGroupID", 3);
+
+                Bundle cust = new Bundle();
+                cust.putFloat("blurRadius", normBlur);
+                cust.putFloat("saturation", satVal);
+                cust.putFloat("finalOpacity", 1.0f);
+                cust.putInt("finalFusion", 0);
+                if (!clearMode || darkTone) {
+                    cust.putInt("maskColor1", darkTone ? 0x000000 : 0xF2F2F2);
+                    cust.putFloat("maskOpacity1", darkTone ? (clearMode ? 0.14f : 0.30f) : 0.10f);
+                    cust.putInt("maskFusion1", darkTone ? 2 : 0);
+                    cust.putInt("maskColor2", darkTone ? 0xBFBFBF : 0x262626);
+                    cust.putFloat("maskOpacity2", darkTone ? 0.06f : 0.10f);
+                    cust.putInt("maskFusion2", darkTone ? 0 : 7);
+                }
+                OriginGlassHelper.callSafe(container, "setMaterialCustomized", cust);
+                OriginGlassHelper.callSafe(container, "chooseMaterialBlurIteration", iteration);
+
+                OriginGlassHelper.callSafe(container, "setMaterialRegion", new RectF(rect), clampedR);
+                OriginGlassHelper.callSafe(container, "setMaterialCornerRadius", clampedR);
+                OriginGlassHelper.callSafe(container, "enableMaterialG2Style", clampedR < minDim * 0.45f);
+
+                Bundle refB = new Bundle();
+                refB.putFloat("refractionIntensity", refIntensity);
+                refB.putFloat("refractionRange", refRange);
+                OriginGlassHelper.callSafe(container, "setGlassEffectCustomized", refB);
+
+                Bundle strokeB = new Bundle();
+                strokeB.putInt("color", 0xFFFFFFFF);
+                strokeB.putFloat("alpha", Math.min(0.85f, Math.max(0.05f, 0.42f * safeRim)));
+                strokeB.putFloat("rotation", lightRot);
+                strokeB.putFloat("lengthL", 1f);
+                strokeB.putFloat("lengthR", 1f);
+                strokeB.putInt("strokeWidth", 4);
+                strokeB.putFloat("saturation", 0.35f);
+                OriginGlassHelper.callSafe(container, "setGlassEffectInnerStrokeLight", strokeB);
+
+                OriginGlassHelper.callSafe(container, "setGlassEffectDispersion", dispVal);
+                OriginGlassHelper.callSafe(container, "setGlassEffectDispersionSaturation", 1.6f);
+                OriginGlassHelper.callSafe(container, "setGlassEffectLensRefraction", lensScalePx);
+
+                lastOriginMatView = container;
+                lastOriginMatSig = sig;
+                lastOriginStrokeRot = lightRot;
+                if (!loggedVivoGlassOk) {
+                    loggedVivoGlassOk = true;
+                    android.util.Log.i("OIB_LG", "OriginOS 7 View Material LiquidGlass ACTIVE: blur=" + normBlur
+                            + " iter=" + iteration + " refInt=" + refIntensity + " refRange=" + refRange
+                            + " disp=" + dispVal + " lens=" + lensScalePx);
+                }
+                return true;
+            } catch (Throwable t) {
+                android.util.Log.w("OIB_LG", "applyOriginMaterialGlass fallback: " + t);
+                return false;
+            }
+        }
+        if (Float.isNaN(lastOriginStrokeRot) || Math.abs(lightRot - lastOriginStrokeRot) > 0.03f) {
+            lastOriginStrokeRot = lightRot;
+            OriginGlassHelper.callSafe(container, "setGlassEffectInnerStrokeLightRotation", lightRot);
+        }
+        return true;
     }
 
     private Drawable getOrCreateNativeBlur(View container, boolean isMain) {
@@ -554,6 +669,13 @@ public final class LiquidGlassEngine {
         if (Build.VERSION.SDK_INT < 33 || !canvas.isHardwareAccelerated()) return false;
         if (rect.width() < 10f || rect.height() < 10f) return false;
         ensureSensor(container.getContext());
+        if (isMain && applyOriginMaterialGlass(container, rect, cornerRadius, density, isCollapsed,
+                blurDp, refractionMul, edgeMul, dispersionMul, rimMul, lens3d)) {
+            hideNativeBlur();
+            drawGlassOverlay(canvas, container, boundsPath, rect, cornerRadius, density, isCollapsed,
+                    tintColor, refractionMul, edgeMul, dispersionMul, rimMul, isMain, true);
+            return true;
+        }
         Drawable blurD = getOrCreateNativeBlur(container, isMain);
         if (blurD == null) return false;
 
