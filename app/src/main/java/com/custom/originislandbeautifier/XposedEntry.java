@@ -4747,9 +4747,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
                                     tv.setTag(TAG_TEXT_SELF_SET, Boolean.FALSE);
                                     tv.animate().cancel();
                                     tv.setAlpha(0f);
-                                    tv.setTranslationY(4f * tv.getResources().getDisplayMetrics().density);
-                                    tv.animate().alpha(1f).translationY(0f).setDuration(220L)
-                                            .setInterpolator(new DecelerateInterpolator(1.8f)).start();
+                                    tv.animate().alpha(1f).setDuration(200L)
+                                            .setInterpolator(new DecelerateInterpolator(1.6f)).start();
                                     param.setResult(null);
                                     return;
                                 }
@@ -5084,6 +5083,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
             lastLyricsTrackKey = trackKey;
             lastAppliedLyric = "";
             lastAppliedChunkKey = "";
+            karaokeTransitioning = false;
+            pendingKaraokeSsb = null;
         }
         String title = MediaTracker.getTitle(ctx);
         String artist = MediaTracker.getArtist(ctx);
@@ -5091,9 +5092,14 @@ public class XposedEntry implements IXposedHookLoadPackage {
 
         LyricsManager.LyricState st = LyricsManager.getCurrentState(ctx);
         if (st == null || st.text == null || st.text.isEmpty()) {
-            if (artistTv != null && artistTv.getPaint().getShader() != null) {
-                artistTv.getPaint().setShader(null);
-                artistTv.invalidate();
+            karaokeTransitioning = false;
+            pendingKaraokeSsb = null;
+            if (artistTv != null) {
+                artistTv.setTag(TAG_IS_LYRICS_VIEW, null);
+                if (artistTv.getPaint().getShader() != null) {
+                    artistTv.getPaint().setShader(null);
+                    artistTv.invalidate();
+                }
             }
             return;
         }

@@ -61,6 +61,10 @@ public final class NeOrbitHooks {
     private static boolean sSuperXHooked = false;
     private static boolean sShadeBlurHooked = false;
     private static boolean sLauncherGlassHooked = false;
+    private static volatile boolean sLastClockSecOn = false;
+    private static volatile String sLastSuperXSig = "";
+    private static volatile long sLastSuperXMs = 0L;
+    private static final int TAG_GLASS_BOUND = 0x7F0A5099;
 
     private NeOrbitHooks() {}
 
@@ -113,7 +117,9 @@ public final class NeOrbitHooks {
                     }
                     try {
                         if (clock instanceof View && ((View) clock).isAttachedToWindow()) {
-                            if (HookPrefs.clockSeconds) {
+                            boolean wantSec = HookPrefs.clockSeconds;
+                            if (wantSec || sLastClockSecOn) {
+                                sLastClockSecOn = wantSec;
                                 XposedHelpers.callMethod(clock, "updateClock");
                             }
                             sMainHandler.postDelayed(this, 1000L);
@@ -302,6 +308,8 @@ public final class NeOrbitHooks {
         if (spec == null) return;
         float disp = (HookPrefs.lgDispersion > 5) ? (HookPrefs.lgDispersion / 100f) : 0f;
         OriginGlassHelper.applyToLauncherView(v, spec, disp);
+        if (Boolean.TRUE.equals(v.getTag(TAG_GLASS_BOUND))) return;
+        v.setTag(TAG_GLASS_BOUND, Boolean.TRUE);
         v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View view, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
@@ -528,6 +536,11 @@ public final class NeOrbitHooks {
                     if (isTimer || isVoip || isTaxi) {
                         String label = !title.isEmpty() ? title : (!text.isEmpty() ? text : pkg);
                         String sub = !text.isEmpty() ? text : (isTimer ? "Таймер" : (isVoip ? "Звонок" : "В пути"));
+                        long nowMs = android.os.SystemClock.uptimeMillis();
+                        String sxSig = sbn.getKey() + "|" + label + "|" + sub;
+                        if (sxSig.equals(sLastSuperXSig) || (nowMs - sLastSuperXMs) < 2000L) return;
+                        sLastSuperXSig = sxSig;
+                        sLastSuperXMs = nowMs;
                         int accent = isTimer ? 0xFFF59E0B : (isVoip ? 0xFF22C55E : 0xFF38BDF8);
                         try {
                             Context ctx = (Context) XposedHelpers.callStaticMethod(
