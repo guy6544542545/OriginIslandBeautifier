@@ -92,8 +92,8 @@ object HookRouter {
                 guarded("EdgeKeys") { EdgeKeysHook.install(loader) }
                 guarded("Island") { Island.install(loader) }
                 guarded("IslandVisualizer") { IslandVisualizer.install(null) }
-        guarded("IslandGlass") { IslandGlass.install(loader)
-        IslandPlayerExtras.install(loader) }
+        guarded("IslandGlass") { IslandGlass.install(loader) }
+                guarded("IslandPlayerExtras") { IslandPlayerExtras.install(loader) }
         guarded("IslandCoverFlip") { IslandCoverFlip.install(loader) }
         guarded("IslandKaraoke") { IslandKaraoke.install(loader) }
                 guarded("ShakeControlCenter") { ShakeToFall.installControlCenter() }
@@ -119,9 +119,13 @@ object HookRouter {
         guarded("IslandGlass") { IslandGlass.install(loader) }
         guarded("IslandCoverFlip") { IslandCoverFlip.install(loader) }
         guarded("IslandKaraoke") { IslandKaraoke.install(loader) }
+                guarded("IslandPlayerExtras") { IslandPlayerExtras.install(loader) }
                 guarded("IslandPlayerHook") { IslandPlayerHook.installIsland(loader) }
             }
             MUSIC_CARD -> {
+                guarded("IslandGlass") { IslandGlass.install(loader) }
+                guarded("IslandCoverFlip") { IslandCoverFlip.install(loader) }
+                guarded("IslandPlayerExtras") { IslandPlayerExtras.install(loader) }
                 guarded("IslandPlayerHook") { IslandPlayerHook.installMusicCard(loader) }
                 guarded("PlayerLyrics") { PlayerLyrics.install(loader) }
             }

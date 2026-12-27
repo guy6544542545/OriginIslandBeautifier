@@ -7,7 +7,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.SeekBar
-import zrx.zeroxware.core.ClassWatcher
 import zrx.zeroxware.core.DiagnosticHook
 import zrx.zeroxware.core.HookBridge
 import zrx.zeroxware.core.SettingCache
@@ -22,7 +21,7 @@ object IslandGlass {
 
     const val SETTING = "zeroxware_island_glass"
 
-    private val PANEL_CLASSES = listOf(
+    private val PANEL_CLASSES = setOf(
         "com.vivo.musicwidgetmix.view.MusicControlPanelView",
         "com.vivo.musicmixcard.view.MusicControlPanelView"
     )
@@ -30,7 +29,7 @@ object IslandGlass {
     private val styled = weakViews()
     private val lastSig = java.util.WeakHashMap<View, Int>()
 
-    fun install(loader: ClassLoader?) {
+    fun install(@Suppress("UNUSED_PARAMETER") loader: ClassLoader?) {
         if (installed) return
         installed = true
 
@@ -48,17 +47,10 @@ object IslandGlass {
             }
         }
 
-        for (clsName in PANEL_CLASSES) {
-            ClassWatcher.watch(clsName, loader) { cls ->
-                hookPanelClass(cls)
-            }
-        }
-    }
-
-    private fun hookPanelClass(cls: Class<*>) {
-        HookBridge.hookAllMethods(cls, "dispatchDraw", object : DiagnosticHook() {
+        HookBridge.hookAllMethods(ViewGroup::class.java, "dispatchDraw", object : DiagnosticHook() {
             override fun beforeSafe(param: MethodHookParam) {
                 val v = param.thisObject as? View ?: return
+                if (v.javaClass.name !in PANEL_CLASSES) return
                 if (SettingCache.on(SETTING)) {
                     applyGlass(v)
                 } else if (v in styled) {
@@ -66,17 +58,11 @@ object IslandGlass {
                 }
             }
         })
-        HookBridge.hookAllMethods(cls, "onAttachedToWindow", object : DiagnosticHook() {
+
+        HookBridge.hookAllMethods(View::class.java, "onDetachedFromWindow", object : DiagnosticHook() {
             override fun afterSafe(param: MethodHookParam) {
                 val v = param.thisObject as? View ?: return
-                if (SettingCache.on(SETTING)) {
-                    v.post { applyGlass(v) }
-                }
-            }
-        })
-        HookBridge.hookAllMethods(cls, "onDetachedFromWindow", object : DiagnosticHook() {
-            override fun afterSafe(param: MethodHookParam) {
-                val v = param.thisObject as? View ?: return
+                if (v.javaClass.name !in PANEL_CLASSES) return
                 styled.remove(v)
                 lastSig.remove(v)
             }
@@ -117,7 +103,6 @@ object IslandGlass {
         if (w < 32f || h < 32f) return
 
         stripOpaqueBackground(view, 0)
-        // Пробуем также очистить фон родительской обёртки карточки в островке
         val parent = view.parent as? View
         if (parent != null && parent.width <= (w * 1.15f) && parent.height <= (h * 1.15f)) {
             runCatching { parent.background?.mutate()?.alpha = 0 }

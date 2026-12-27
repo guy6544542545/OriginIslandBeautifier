@@ -26,11 +26,23 @@ android {
         compose true
     }
 
+    signingConfigs {
+        release {
+            def ks = file("../keystore/release.jks")
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv("KS_PASS") ?: ""
+                keyAlias "originisland"
+                keyPassword System.getenv("KEY_PASS") ?: ""
+            }
+        }
+    }
+
     buildTypes {
         release {
             // Hooks reach into the app's classes by name, so nothing is shrunk or renamed.
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            signingConfig file("../keystore/release.jks").exists() ? signingConfigs.release : signingConfigs.debug
         }
     }
 

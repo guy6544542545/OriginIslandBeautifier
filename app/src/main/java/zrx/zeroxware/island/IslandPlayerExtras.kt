@@ -19,14 +19,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.AbsSeekBar
-import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import java.util.Locale
 import java.util.WeakHashMap
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
-import zrx.zeroxware.core.ClassWatcher
 import zrx.zeroxware.core.DiagnosticHook
 import zrx.zeroxware.core.HookBridge
 import zrx.zeroxware.core.HookDiagnostics
@@ -39,7 +38,7 @@ object IslandPlayerExtras {
     const val SETTING_TOUCH_GLOW = "zeroxware_island_touch_glow"
     const val SETTING_YM_LIKE = "zeroxware_island_ym_like"
 
-    private val PANEL_CLASSES = listOf(
+    private val PANEL_CLASSES = setOf(
         "com.vivo.musicwidgetmix.view.MusicControlPanelView",
         "com.vivo.musicmixcard.view.MusicControlPanelView"
     )
@@ -77,53 +76,46 @@ object IslandPlayerExtras {
     private val waveStates = WeakHashMap<View, WaveState>()
     private val glowStates = WeakHashMap<View, GlowState>()
     private val lastTexts = WeakHashMap<TextView, String>()
-    private val wiredHearts = WeakHashMap<View, Long>()
 
-    fun install(loader: ClassLoader?) {
+    fun install(@Suppress("UNUSED_PARAMETER") loader: ClassLoader?) {
         if (installed) return
         installed = true
 
-        // 1. Хукаем саму MusicControlPanelView — Touch Glow + Лайк Яндекс Музыки
-        for (clsName in PANEL_CLASSES) {
-            ClassWatcher.watch(clsName, loader) { cls ->
-                HookBridge.hookAllMethods(cls, "dispatchTouchEvent", object : DiagnosticHook() {
-                    override fun beforeSafe(param: MethodHookParam) {
-                        if (!SettingCache.on(SETTING_TOUCH_GLOW)) return
-                        val v = param.thisObject as? View ?: return
-                        val ev = param.args.firstOrNull() as? MotionEvent ?: return
-                        val st = glowStates.getOrPut(v) { GlowState() }
-                        when (ev.actionMasked) {
-                            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                                st.x = ev.x
-                                st.y = ev.y
-                                st.pressed = true
-                                st.alpha = 1f
-                                st.lastMs = SystemClock.uptimeMillis()
-                                v.postInvalidateOnAnimation()
-                            }
-                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                                st.pressed = false
-                                st.lastMs = SystemClock.uptimeMillis()
-                                v.postInvalidateOnAnimation()
-                            }
-                        }
+        // 1. Touch Glow на MusicControlPanelView через базовые View / ViewGroup (0 METHOD_MISSING)
+        HookBridge.hookAllMethods(View::class.java, "dispatchTouchEvent", object : DiagnosticHook() {
+            override fun beforeSafe(param: MethodHookParam) {
+                if (!SettingCache.on(SETTING_TOUCH_GLOW)) return
+                val v = param.thisObject as? View ?: return
+                if (v.javaClass.name !in PANEL_CLASSES) return
+                val ev = param.args.firstOrNull() as? MotionEvent ?: return
+                val st = glowStates.getOrPut(v) { GlowState() }
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                        st.x = ev.x
+                        st.y = ev.y
+                        st.pressed = true
+                        st.alpha = 1f
+                        st.lastMs = SystemClock.uptimeMillis()
+                        v.postInvalidateOnAnimation()
                     }
-                })
-
-                HookBridge.hookAllMethods(cls, "dispatchDraw", object : DiagnosticHook() {
-                    override fun afterSafe(param: MethodHookParam) {
-                        val v = param.thisObject as? View ?: return
-                        if (SettingCache.on(SETTING_YM_LIKE)) {
-                            maybeWireYandexHeart(v)
-                        }
-                        if (SettingCache.on(SETTING_TOUCH_GLOW)) {
-                            val canvas = param.args.firstOrNull() as? Canvas ?: return
-                            drawTouchGlow(v, canvas)
-                        }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        st.pressed = false
+                        st.lastMs = SystemClock.uptimeMillis()
+                        v.postInvalidateOnAnimation()
                     }
-                })
+                }
             }
-        }
+        })
+
+        HookBridge.hookAllMethods(ViewGroup::class.java, "dispatchDraw", object : DiagnosticHook() {
+            override fun afterSafe(param: MethodHookParam) {
+                if (!SettingCache.on(SETTING_TOUCH_GLOW)) return
+                val v = param.thisObject as? View ?: return
+                if (v.javaClass.name !in PANEL_CLASSES) return
+                val canvas = param.args.firstOrNull() as? Canvas ?: return
+                drawTouchGlow(v, canvas)
+            }
+        })
 
         // 2. Волна Pixel + плавный 60 FPS SeekBar
         HookBridge.hookAllMethods(AbsSeekBar::class.java, "onDraw", object : DiagnosticHook() {
@@ -144,7 +136,7 @@ object IslandPlayerExtras {
                 if (!SettingCache.on(SETTING_TEXT_ANIM)) return
                 val tv = param.thisObject as? TextView ?: return
                 val cs = param.args.firstOrNull() as? CharSequence ?: return
-                if (cs is Spannable) return // не трогаем караоке
+                if (cs is Spannable) return
                 if (!isInsideMusicPanel(tv)) return
 
                 val nextStr = cs.toString().trim()
@@ -189,17 +181,20 @@ object IslandPlayerExtras {
         return true
     }
 
-    private fun activeController(context: Context): MediaController? {
+    private fun activeController(context: Context, pkgFilter: String? = null): MediaController? {
         val app = HookDiagnostics.currentApplication() ?: context
         val mgr = app.getSystemService(MediaSessionManager::class.java) ?: return null
         val list = runCatching { mgr.getActiveSessions(null) }.getOrNull() ?: return null
+        if (pkgFilter != null) {
+            list.firstOrNull { it.packageName.contains(pkgFilter, ignoreCase = true) }?.let { return it }
+        }
         return list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: list.firstOrNull()
     }
 
     private fun findLikeAction(ps: PlaybackState?): PlaybackState.CustomAction? {
         val actions = ps?.customActions ?: return null
         val pos = arrayOf("нравится", "like", "heart", "favorite", "fav", "love", "thumb_up")
-        val neg = arrayOf("не нравится", "dislike", "thumb_down", "unlike_no")
+        val neg = arrayOf("не нравится", "dislike", "thumb_down")
         for (a in actions) {
             val combined = "${a.action} ${a.name}".lowercase(Locale.ROOT)
             if (neg.any { it in combined }) continue
@@ -208,7 +203,8 @@ object IslandPlayerExtras {
         return null
     }
 
-    private fun isControllerLiked(mc: MediaController): Boolean {
+    fun isYandexLiked(context: Context): Boolean {
+        val mc = activeController(context, "yandex") ?: return false
         val likeAct = findLikeAction(mc.playbackState)
         if (likeAct != null) {
             val nm = "${likeAct.name} ${likeAct.action}".lowercase(Locale.ROOT)
@@ -220,83 +216,16 @@ object IslandPlayerExtras {
         return false
     }
 
-    private fun findFavoriteView(panel: View): View? {
-        // 1. Поле mFavoriteItemView (WidgetPanel)
-        try {
-            var c: Class<*>? = panel.javaClass
-            while (c != null && c != Any::class.java) {
-                val f = c.declaredFields.firstOrNull { it.name == "mFavoriteItemView" }
-                if (f != null) {
-                    f.isAccessible = true
-                    (f.get(panel) as? View)?.let { return it }
-                    break
-                }
-                c = c.superclass
-            }
-        } catch (_: Throwable) {}
-
-        // 2. По id menu_favorite (MixCardPanel / WidgetPanel)
-        for (pkg in arrayOf("com.vivo.musicwidgetmix", "com.vivo.musicmixcard")) {
-            val id = panel.resources.getIdentifier("menu_favorite", "id", pkg)
-            if (id != 0) panel.findViewById<View>(id)?.let { return it }
+    fun toggleYandexLike(context: Context): Boolean {
+        val mc = activeController(context, "yandex") ?: return false
+        val cur = isYandexLiked(context)
+        val act = findLikeAction(mc.playbackState)
+        if (act != null) {
+            mc.transportControls.sendCustomAction(act, act.extras)
+        } else {
+            mc.transportControls.setRating(Rating.newHeartRating(!cur))
         }
-        return null
-    }
-
-    private fun maybeWireYandexHeart(panel: View) {
-        val now = SystemClock.uptimeMillis()
-        val last = wiredHearts[panel] ?: 0L
-        if (now - last < 500L) return
-        wiredHearts[panel] = now
-
-        val mc = activeController(panel.context) ?: return
-        if (mc.packageName == "com.spotify.music") return // Spotify обрабатывает сам OriginRE
-
-        val likeAct = findLikeAction(mc.playbackState)
-        val isYm = mc.packageName.contains("yandex", ignoreCase = true)
-        if (likeAct == null && !isYm) return
-
-        val favView = findFavoriteView(panel) ?: return
-        val liked = isControllerLiked(mc)
-
-        // Будим серое неактивное сердечко
-        favView.alpha = 1f
-        favView.isEnabled = true
-        favView.isClickable = true
-        runCatching {
-            panel.javaClass.getMethod("setFavorite", Boolean::class.javaPrimitiveType).invoke(panel, liked)
-        }
-        tintHeartIcon(favView, liked)
-
-        if (favView.getTag(0x5A525801) != true) {
-            favView.setTag(0x5A525801, true)
-            favView.setOnClickListener {
-                val curMc = activeController(panel.context) ?: return@setOnClickListener
-                val curLiked = isControllerLiked(curMc)
-                val act = findLikeAction(curMc.playbackState)
-                if (act != null) {
-                    curMc.transportControls.sendCustomAction(act, act.extras)
-                } else {
-                    curMc.transportControls.setRating(Rating.newHeartRating(!curLiked))
-                }
-                val next = !curLiked
-                runCatching {
-                    panel.javaClass.getMethod("setFavorite", Boolean::class.javaPrimitiveType).invoke(panel, next)
-                }
-                tintHeartIcon(favView, next)
-                favView.animate().scaleX(1.22f).scaleY(1.22f).setDuration(110L).withEndAction {
-                    favView.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
-                }.start()
-            }
-        }
-    }
-
-    private fun tintHeartIcon(v: View, liked: Boolean) {
-        if (v is ImageView) {
-            if (liked) v.setColorFilter(Color.parseColor("#FF4D6D")) else v.clearColorFilter()
-        } else if (v is ViewGroup) {
-            for (i in 0 until v.childCount) tintHeartIcon(v.getChildAt(i), liked)
-        }
+        return !cur
     }
 
     private fun drawPixelWave(sb: SeekBar, canvas: Canvas): Boolean {
@@ -316,7 +245,6 @@ object IslandPlayerExtras {
         val dt = if (st.lastMs == 0L) 0.016f else ((now - st.lastMs).coerceIn(1L, 64L) / 1000f)
         st.lastMs = now
 
-        // Интерполируем реальную позицию трека на 60 FPS
         val mc = activeController(sb.context)
         val ps = mc?.playbackState
         val playing = ps?.state == PlaybackState.STATE_PLAYING
@@ -336,7 +264,7 @@ object IslandPlayerExtras {
             targetFrac
         } else {
             val diff = targetFrac - st.displayFrac
-            if (kotlin.math.abs(diff) > 0.08f) targetFrac else st.displayFrac + diff * (dt * 12f).coerceIn(0f, 1f)
+            if (abs(diff) > 0.08f) targetFrac else st.displayFrac + diff * (dt * 12f).coerceIn(0f, 1f)
         }
 
         val targetAmp = if (playing && !sb.isPressed) 1f else 0f
@@ -350,14 +278,12 @@ object IslandPlayerExtras {
         val waveLen = 22f * d
         val splitX = padL + trackW * st.displayFrac
 
-        // Непройденная часть (прямая полупрозрачная линия)
         st.bgPaint.color = 0x55FFFFFF
         st.bgPaint.strokeWidth = strokeW * 0.85f
         if (splitX < padL + trackW - 2f) {
             canvas.drawLine(splitX, cy, padL + trackW, cy, st.bgPaint)
         }
 
-        // Пройденная часть (волна Pixel)
         st.fgPaint.color = Color.WHITE
         st.fgPaint.strokeWidth = strokeW
         if (splitX > padL + 2f) {
@@ -380,7 +306,6 @@ object IslandPlayerExtras {
             canvas.drawPath(st.path, st.fgPaint)
         }
 
-        // Вертикальный «пиксельный» ползунок-таблетка
         st.thumbPaint.color = Color.WHITE
         val pillW = if (sb.isPressed) 5.5f * d else 4f * d
         val pillH = if (sb.isPressed) 15f * d else 12f * d

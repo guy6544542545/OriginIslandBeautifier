@@ -34,7 +34,19 @@ jobs:
           fi
           chmod +x gradlew
 
+      - name: Decode Release Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p keystore
+            echo "$KEYSTORE_B64" | base64 -d > keystore/release.jks
+          fi
+
       - name: Build Release APK
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: ./gradlew :app:assembleRelease --no-daemon
 
       - name: Upload APK Artifact

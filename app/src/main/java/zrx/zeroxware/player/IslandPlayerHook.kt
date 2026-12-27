@@ -18,6 +18,7 @@ import zrx.zeroxware.core.HookDiagnostics
 import zrx.zeroxware.core.SettingCache
 import zrx.zeroxware.core.VivoPlugin
 import zrx.zeroxware.core.requireField
+import zrx.zeroxware.island.IslandPlayerExtras
 
 /**
  * Spotify in vivo's Origin player. The player is musicwidgetmix's MusicControlPanelView
@@ -134,14 +135,17 @@ object IslandPlayerHook {
     private fun showSpotifysLike() = object : DiagnosticHook() {
         override fun beforeSafe(param: MethodHookParam) {
             val view = param.thisObject as View
-            if (!forcing && likeActive(view)) SpotifySession.state(view.context)?.let { param.args[0] = it.liked }
+            if (!forcing && likeActive(view)) {
+                if (isYandex(view)) param.args[0] = IslandPlayerExtras.isYandexLiked(view.context)
+                else SpotifySession.state(view.context)?.let { param.args[0] = it.liked }
+            }
         }
 
         override fun afterSafe(param: MethodHookParam) {
             val view = param.thisObject as View
             if (!likeActive(view)) return
-            if (kindOf(view) === MixCardPanel) MixCardPanel.wakeHeart(view)
-            whiteHeart(view, true)
+            kindOf(view)?.wakeHeart(view)
+            if (isSpotify(view)) whiteHeart(view, true) else whiteHeart(view, false)
         }
     }
 
@@ -158,12 +162,24 @@ object IslandPlayerHook {
 
     private fun isSpotify(view: View) = kindOf(view)?.app(view) == SpotifySession.PACKAGE
 
-    private fun likeActive(view: View) = isSpotify(view) && SettingCache.on(Keys.ISLAND_LIKE)
+    private fun isYandex(view: View) = kindOf(view)?.app(view)?.contains("yandex", ignoreCase = true) == true
+
+    private fun yandexLikeActive(view: View) = isYandex(view) && (SettingCache.on(IslandPlayerExtras.SETTING_YM_LIKE) || SettingCache.on(Keys.ISLAND_LIKE))
+
+    private fun likeActive(view: View) = (isSpotify(view) && SettingCache.on(Keys.ISLAND_LIKE)) || yandexLikeActive(view)
 
     private fun modeActive(view: View) =
         isSpotify(view) && kindOf(view)?.hasModes(view) == true && SettingCache.on(Keys.ISLAND_PLAYBACK_MODE)
 
     private fun toggleLike(view: View) {
+        if (yandexLikeActive(view)) {
+            val next = IslandPlayerExtras.toggleYandexLike(view.context)
+            forcing = true
+            try { kindOf(view)?.setFavorite(view, next) } finally { forcing = false }
+            whiteHeart(view, false)
+            HookDiagnostics.applied(FEATURE, "Yandex Music like toggled")
+            return
+        }
         val state = SpotifySession.state(view.context) ?: return
         SpotifySession.send(state.like ?: return)
         setFavorite(view, !state.liked)
@@ -182,8 +198,14 @@ object IslandPlayerHook {
         synchronized(panels) { panels.add(view) }
         watch()
         if (!isSpotify(view)) {
-            // The panel may have shown Spotify before: other players keep vivo's red heart.
             runCatching { whiteHeart(view, false) }
+            if (yandexLikeActive(view)) {
+                refreshing = true
+                try {
+                    forcing = true
+                    try { kindOf(view)?.setFavorite(view, IslandPlayerExtras.isYandexLiked(view.context)) } finally { forcing = false }
+                } finally { refreshing = false }
+            }
             return
         }
         val like = likeActive(view)
