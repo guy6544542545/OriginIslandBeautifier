@@ -195,14 +195,6 @@ internal object IslandPages {
             )
         )))
     )
-            ),
-            SliderOption(
-                IslandCoverFlip.SETTING_DUR, Txt("Длительность", "Duration"),
-                420, 220..800, " мс"
-            )
-        )))
-    )
-
 
     val island = Section(IslandIcon, Page(
         "island", Txt("Origin Island", "Origin Island"), Txt("Карточки, события, положение", "Cards, events, position"),
