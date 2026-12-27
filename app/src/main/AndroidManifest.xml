@@ -25,7 +25,7 @@
 
     <application
         android:name=".app.ZeroXWareApp"
-        android:label="ZeroXWare"
+        android:label="PrismOrigin"
         android:icon="@mipmap/app_icon"
         android:roundIcon="@mipmap/app_icon"
         android:theme="@style/AppTheme"

@@ -1,4 +1,4 @@
-name: Build OriginIslandRE APK
+name: Build PrismOrigin APK
 
 on:
   push:
@@ -40,14 +40,14 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OriginIslandRE-release
+          name: PrismOrigin-release
           path: app/build/outputs/apk/release/*.apk
 
       - name: Publish Latest Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: OriginIslandRE Latest
+          name: PrismOrigin Latest
           files: app/build/outputs/apk/release/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

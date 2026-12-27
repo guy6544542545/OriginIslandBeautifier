@@ -83,4 +83,4 @@ internal fun InfoRow(title: String, text: String, icon: ImageVector, place: Plac
 
 /** The app's name in full, as wide as the page allows. */
 @Composable
-internal fun Wordmark() = ProvideTextStyle(MaterialTheme.typography.displaySmall) { GlitchTitle("ZeroXWare") }
+internal fun Wordmark() = ProvideTextStyle(MaterialTheme.typography.displaySmall) { GlitchTitle("PrismOrigin") }

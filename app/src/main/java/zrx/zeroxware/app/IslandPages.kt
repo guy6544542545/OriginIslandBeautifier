@@ -196,6 +196,47 @@ internal object IslandPages {
         )))
     )
 
+    private val karaokePage = Page(
+        "island_karaoke", Txt("Караоке в островке", "Island Karaoke"),
+        Txt("Пословный текст песни из LRCLIB", "Word-by-word lyrics from LRCLIB"),
+        master = SwitchOption(IslandKaraoke.SETTING, Txt("Караоке в островке", "Island Karaoke"), null),
+        groups = listOf(Group(null, listOf(
+            ChoiceOption(
+                IslandKaraoke.SETTING_STYLE, Txt("Стиль караоке", "Karaoke style"), null, "1",
+                listOf(
+                    Choice("0", Txt("Слово за словом", "Word by word")),
+                    Choice("1", Txt("Волна (Apple Music)", "Wave (Apple Music)")),
+                    Choice("2", Txt("Свечение", "Glow"))
+                )
+            ),
+            SliderOption(
+                IslandKaraoke.SETTING_OFFSET, Txt("Сдвиг текста", "Lyrics offset"),
+                0, -1000..1000, " мс"
+            )
+        )))
+    )
+
+    private val coverFlipPage = Page(
+        "island_cover_flip", Txt("Переворот обложки", "Cover flip"),
+        Txt("3D-переворот обложки при смене трека", "3D cover flip on track change"),
+        master = SwitchOption(IslandCoverFlip.SETTING, Txt("Переворот обложки", "Cover flip"), null),
+        groups = listOf(Group(null, listOf(
+            ChoiceOption(
+                IslandCoverFlip.SETTING_STYLE, Txt("Стиль переворота", "Flip style"), null, "0",
+                listOf(
+                    Choice("0", Txt("3D-переворот (Y)", "3D Flip (Y)")),
+                    Choice("1", Txt("3D-маятник (X)", "3D Tilt (X)")),
+                    Choice("2", Txt("2D-вращение", "2D Spin"))
+                )
+            ),
+            SliderOption(
+                IslandCoverFlip.SETTING_DUR, Txt("Длительность", "Duration"),
+                420, 220..800, " мс"
+            )
+        )))
+    )
+
+
     val island = Section(IslandIcon, Page(
         "island", Txt("Origin Island", "Origin Island"), Txt("Карточки, события, положение", "Cards, events, position"),
         groups = listOf(
@@ -212,8 +253,16 @@ internal object IslandPages {
                     Txt("Яркость в раскрытом островке", "Brightness in the expanded island"), restart = Restart.SYSTEMUI
                 )
             )),
+            Group(Txt("Стекло", "Glass"), listOf(
+                SwitchOption(
+                    IslandGlass.SETTING, Txt("Стекло в островке", "Island glass"),
+                    Txt("Применяет настройки из раздела «Стекло» (OriginOS / iOS)", "Uses settings from the Glass section (OriginOS / iOS)")
+                )
+            )),
             Group(Txt("Музыка", "Music"), listOf(
-                PageOption(visualizerPage)
+                PageOption(visualizerPage),
+                PageOption(karaokePage),
+                PageOption(coverFlipPage)
             )),
             Group(Txt("События", "Events"), listOf(
                 ChoiceOption(

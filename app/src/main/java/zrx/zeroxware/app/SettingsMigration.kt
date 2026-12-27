@@ -14,8 +14,8 @@ object SettingsMigration {
             if (Settings.Global.getString(resolver, Keys.LOCK_CLOCK_ANIME) == null &&
                 Settings.Global.getString(resolver, "zeroxware_lock_clock_style") == "anime"
             ) Settings.Global.putString(resolver, Keys.LOCK_CLOCK_ANIME, "1")
-        }.onFailure { Log.w("ZeroXWare", "Settings migration failed", it) }
+        }.onFailure { Log.w("PrismOrigin", "Settings migration failed", it) }
         // Pop Out positions moved from percents to pixels, and the side from one switch to each key.
-        runCatching { EdgeKeys.migrate(context) }.onFailure { Log.w("ZeroXWare", "Pop Out migration failed", it) }
+        runCatching { EdgeKeys.migrate(context) }.onFailure { Log.w("PrismOrigin", "Pop Out migration failed", it) }
     }
 }

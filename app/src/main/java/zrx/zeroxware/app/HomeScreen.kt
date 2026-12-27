@@ -53,7 +53,7 @@ import zrx.zeroxware.icons.IconLook
 internal fun HomeScreen(state: UiState, model: MainViewModel, open: (String) -> Unit) {
     val list = rememberLazyListState()
     Frame(
-        "ZeroXWare", { GlitchTitle("ZeroXWare") }, centred = true, strength = list::under,
+        "PrismOrigin", { GlitchTitle("PrismOrigin") }, centred = true, strength = list::under,
         actions = { IconButton({ open(Routes.APP) }) { Icon(Icons.Rounded.Settings, t("Приложение", "App")) } }
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize(), list, padding, verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
