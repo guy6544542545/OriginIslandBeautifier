@@ -1,4 +1,6 @@
 package zrx.zeroxware.player
+import zrx.zeroxware.island.IslandKaraoke
+import zrx.zeroxware.core.SettingCache
 
 import android.media.MediaMetadata
 import android.media.session.MediaController

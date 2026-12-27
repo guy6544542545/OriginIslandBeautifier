@@ -1,11 +1,13 @@
 package zrx.zeroxware.island
 
-import android.graphics.Color
 import android.graphics.RectF
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.SeekBar
+import zrx.zeroxware.core.ClassWatcher
 import zrx.zeroxware.core.DiagnosticHook
 import zrx.zeroxware.core.HookBridge
 import zrx.zeroxware.core.SettingCache
@@ -20,12 +22,15 @@ object IslandGlass {
 
     const val SETTING = "zeroxware_island_glass"
 
-    private const val CONTAINER_CLASS = "com.vivo.island.view.DynamicCapsuleContainer"
+    private val PANEL_CLASSES = listOf(
+        "com.vivo.musicwidgetmix.view.MusicControlPanelView",
+        "com.vivo.musicmixcard.view.MusicControlPanelView"
+    )
     private var installed = false
     private val styled = weakViews()
     private val lastSig = java.util.WeakHashMap<View, Int>()
 
-    fun install(@Suppress("UNUSED_PARAMETER") loader: ClassLoader?) {
+    fun install(loader: ClassLoader?) {
         if (installed) return
         installed = true
 
@@ -43,10 +48,17 @@ object IslandGlass {
             }
         }
 
-        HookBridge.hookAllMethods(ViewGroup::class.java, "dispatchDraw", object : DiagnosticHook() {
+        for (clsName in PANEL_CLASSES) {
+            ClassWatcher.watch(clsName, loader) { cls ->
+                hookPanelClass(cls)
+            }
+        }
+    }
+
+    private fun hookPanelClass(cls: Class<*>) {
+        HookBridge.hookAllMethods(cls, "dispatchDraw", object : DiagnosticHook() {
             override fun beforeSafe(param: MethodHookParam) {
                 val v = param.thisObject as? View ?: return
-                if (v.javaClass.name != CONTAINER_CLASS) return
                 if (SettingCache.on(SETTING)) {
                     applyGlass(v)
                 } else if (v in styled) {
@@ -54,84 +66,37 @@ object IslandGlass {
                 }
             }
         })
-
-        HookBridge.hookAllMethods(View::class.java, "onDetachedFromWindow", object : DiagnosticHook() {
+        HookBridge.hookAllMethods(cls, "onAttachedToWindow", object : DiagnosticHook() {
             override fun afterSafe(param: MethodHookParam) {
                 val v = param.thisObject as? View ?: return
-                if (v.javaClass.name != CONTAINER_CLASS) return
+                if (SettingCache.on(SETTING)) {
+                    v.post { applyGlass(v) }
+                }
+            }
+        })
+        HookBridge.hookAllMethods(cls, "onDetachedFromWindow", object : DiagnosticHook() {
+            override fun afterSafe(param: MethodHookParam) {
+                val v = param.thisObject as? View ?: return
                 styled.remove(v)
                 lastSig.remove(v)
             }
         })
     }
 
-    private fun findCapsuleRect(container: View): RectF? {
-        val cw = container.width.toFloat()
-        val ch = container.height.toFloat()
-        if (cw < 16f || ch < 16f) return null
-        val density = container.resources.displayMetrics.density
-
-        // 1. Пробуем поле mMainCapsule
-        try {
-            var c: Class<*>? = container.javaClass
-            while (c != null && c != Any::class.java) {
-                val f = c.declaredFields.firstOrNull { it.name == "mMainCapsule" }
-                if (f != null) {
-                    f.isAccessible = true
-                    val cap = f.get(container) as? View
-                    if (cap != null && cap.visibility == View.VISIBLE && cap.width >= 16 && cap.height >= 16) {
-                        return RectF(
-                            cap.left + cap.translationX,
-                            cap.top + cap.translationY,
-                            cap.right + cap.translationX,
-                            cap.bottom + cap.translationY
-                        )
-                    }
-                    break
-                }
-                c = c.superclass
-            }
-        } catch (_: Throwable) {}
-
-        // 2. Ищем видимого ребёнка-капсулу/карточку (исключая растянутый на весь экран фон)
-        if (container is ViewGroup) {
-            var best: View? = null
-            for (i in 0 until container.childCount) {
-                val chView = container.getChildAt(i) ?: continue
-                if (chView.visibility != View.VISIBLE || chView.alpha <= 0.02f) continue
-                if (chView.width < 16 || chView.height < 16) continue
-                val isFullWidthBar = chView.width >= (cw * 0.96f).toInt() && chView.height < (85f * density).toInt()
-                if (isFullWidthBar) continue
-                if (best == null || chView.width * chView.height > best.width * best.height) {
-                    best = chView
-                }
-            }
-            if (best != null) {
-                return RectF(
-                    best.left + best.translationX,
-                    best.top + best.translationY,
-                    best.right + best.translationX,
-                    best.bottom + best.translationY
-                )
-            }
-        }
-
-        // 3. Если это раскрытая карточка (высокая), можно взять сам контейнер с отступом
-        if (ch >= 90f * density) {
-            return RectF(0f, 0f, cw, ch)
-        }
-        return null
-    }
-
-    private fun stripOpaqueBg(view: View, depth: Int = 0) {
+    private fun stripOpaqueBackground(view: View, depth: Int) {
         if (depth > 3) return
+        if (view is ImageView || view is SeekBar) return
         try {
             val bg = view.background
             if (bg != null && bg.alpha > 0) {
                 val name = view.javaClass.name
-                val isContainer = depth == 0 || name.contains("Capsule") || name.contains("Card") ||
-                    name.contains("Container") || name.contains("Music") || name.contains("Bg")
-                if (isContainer || bg is ColorDrawable || bg is GradientDrawable) {
+                val idName = runCatching {
+                    if (view.id != View.NO_ID) view.resources.getResourceEntryName(view.id).lowercase() else ""
+                }.getOrDefault("")
+                val isBgLayer = depth == 0 || bg is ColorDrawable || bg is GradientDrawable ||
+                    idName.contains("bg") || idName.contains("background") || idName.contains("root") ||
+                    idName.contains("container") || name.contains("Panel") || name.contains("Card")
+                if (isBgLayer) {
                     bg.mutate().alpha = 0
                 }
             }
@@ -139,7 +104,7 @@ object IslandGlass {
                 for (i in 0 until view.childCount) {
                     val ch = view.getChildAt(i) ?: continue
                     if (ch.visibility == View.VISIBLE) {
-                        stripOpaqueBg(ch, depth + 1)
+                        stripOpaqueBackground(ch, depth + 1)
                     }
                 }
             }
@@ -147,41 +112,31 @@ object IslandGlass {
     }
 
     private fun applyGlass(view: View) {
-        val rect = findCapsuleRect(view)
-        if (rect == null) {
-            if (view in styled) clearGlass(view)
-            return
-        }
-        val minDim = minOf(rect.width(), rect.height())
-        if (minDim < 14f) return
-        val density = view.resources.displayMetrics.density
-        val radius = if (minDim < 160f) minDim * 0.5f else minOf(minDim * 0.45f, 28f * density)
-        val sig = (rect.left.toInt() * 7) xor (rect.top.toInt() * 13) xor
-            (rect.width().toInt() * 31) xor (rect.height().toInt() * 53) xor (radius.toInt() * 19)
+        val w = view.width.toFloat()
+        val h = view.height.toFloat()
+        if (w < 32f || h < 32f) return
 
-        stripOpaqueBg(view, 0)
+        stripOpaqueBackground(view, 0)
+        // Пробуем также очистить фон родительской обёртки карточки в островке
+        val parent = view.parent as? View
+        if (parent != null && parent.width <= (w * 1.15f) && parent.height <= (h * 1.15f)) {
+            runCatching { parent.background?.mutate()?.alpha = 0 }
+        }
+
+        val density = view.resources.displayMetrics.density
+        val radius = minOf(minOf(w, h) * 0.48f, 28f * density)
+        val sig = (w.toInt() * 31) xor (h.toInt() * 53) xor (radius.toInt() * 17)
         if (lastSig[view] == sig && view in styled) return
         lastSig[view] = sig
         styled.add(view)
 
         try {
+            val rect = RectF(0f, 0f, w, h)
             viewMethod("setMaterial", INT, INT)?.invoke(view, 0, 0)
-            viewMethod("setMaterialForceUpdateBg", BOOLEAN)?.invoke(view, true)
-            viewMethod("setMaterialOnlyAffectByWindowBelow", BOOLEAN)?.invoke(view, true)
-            viewMethod("chooseMaterialBlurIteration", INT)?.invoke(view, 4)
-            viewMethod("setMaterialColorGain", FLOAT, FLOAT, FLOAT)?.invoke(view, 0f, 0f, 0.1f)
-            viewMethod(
-                "setMaterialCustomized",
-                FLOAT, FLOAT, INT, FLOAT, INT, INT, FLOAT, INT, INT, FLOAT, INT, FLOAT, INT
-            )?.invoke(view, 0.05f, 0f, Color.BLACK, 0.01f, 0, 0, 0f, 0, 0, 0f, 0, 1f, 0)
-            viewMethod("setGlassEffectCustomized", FLOAT, FLOAT)?.invoke(view, 120f, 60f)
-            viewMethod(
-                "setGlassEffectInnerStrokeLight",
-                INT, FLOAT, FLOAT, FLOAT, FLOAT, INT, FLOAT
-            )?.invoke(view, Color.WHITE, 0.56f, 0f, -1f, -1f, 4, 0.35f)
-            viewMethod("setMaterialRegion", RectF::class.java, FLOAT)?.invoke(view, rect, radius)
-            viewMethod("setMaterialCornerRadius", FLOAT)?.invoke(view, radius)
-            viewMethod("enableMaterialG2Style", BOOLEAN)?.invoke(view, true)
+            viewMethod("setMaterialForBackground", INT, INT)?.invoke(view, 0, 0)
+            viewMethod("setMaterialRadius", FLOAT)?.invoke(view, radius)
+            viewMethod("setMaterialRegion", RectF::class.java)?.invoke(view, rect)
+            viewMethod("setNeedUpdateWithWindow", BOOLEAN)?.invoke(view, true)
             GlassCalls.tune(view)
         } catch (_: Throwable) {}
     }
@@ -190,10 +145,8 @@ object IslandGlass {
         styled.remove(view)
         lastSig.remove(view)
         try {
-            viewMethod("setMaterial", INT, INT)?.invoke(view, -2, 0)
-            viewMethod("setGlassEffectCustomized", FLOAT, FLOAT)?.invoke(view, 0f, 0f)
-            viewMethod("setGlassEffectDispersion", FLOAT)?.invoke(view, 0f)
-            viewMethod("setGlassEffectLensRefraction", FLOAT)?.invoke(view, -1f)
+            viewMethod("setMaterial", INT, INT)?.invoke(view, -1, 0)
+            viewMethod("setMaterialForBackground", INT, INT)?.invoke(view, -1, 0)
         } catch (_: Throwable) {}
     }
 }
