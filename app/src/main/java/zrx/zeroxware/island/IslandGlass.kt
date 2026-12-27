@@ -1,10 +1,12 @@
 package zrx.zeroxware.island
 
-import android.graphics.RectF
+import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import android.widget.SeekBar
 import zrx.zeroxware.core.DiagnosticHook
@@ -98,9 +100,9 @@ object IslandGlass {
     }
 
     private fun applyGlass(view: View) {
-        val w = view.width.toFloat()
-        val h = view.height.toFloat()
-        if (w < 32f || h < 32f) return
+        val w = view.width
+        val h = view.height
+        if (w < 32 || h < 32) return
 
         stripOpaqueBackground(view, 0)
         val parent = view.parent as? View
@@ -110,19 +112,31 @@ object IslandGlass {
 
         val density = view.resources.displayMetrics.density
         val radius = minOf(minOf(w, h) * 0.48f, 28f * density)
-        val sig = (w.toInt() * 31) xor (h.toInt() * 53) xor (radius.toInt() * 17)
+        val sig = (w * 31) xor (h * 53) xor (radius.toInt() * 17)
         if (lastSig[view] == sig && view in styled) return
         lastSig[view] = sig
         styled.add(view)
 
         try {
-            val rect = RectF(0f, 0f, w, h)
+            view.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, v.width, v.height, radius)
+                }
+            }
+            view.clipToOutline = true
+
+            // Точный рецепт cardGlass из SystemGlass.kt (type=0 — SurfaceFlinger блюрит приложения за островком)
             viewMethod("setMaterial", INT, INT)?.invoke(view, 0, 0)
-            viewMethod("setMaterialForBackground", INT, INT)?.invoke(view, 0, 0)
-            viewMethod("setMaterialRadius", FLOAT)?.invoke(view, radius)
-            viewMethod("setMaterialRegion", RectF::class.java)?.invoke(view, rect)
-            viewMethod("setNeedUpdateWithWindow", BOOLEAN)?.invoke(view, true)
+            viewMethod("chooseMaterialBlurIteration", INT)?.invoke(view, 4)
+            viewMethod("setMaterialColorGain", FLOAT, FLOAT, FLOAT)?.invoke(view, 0f, 0f, 0.1f)
+            viewMethod("setMaterialCustomized", FLOAT, FLOAT, INT, FLOAT, INT, INT, FLOAT, INT, INT, FLOAT, INT, FLOAT, INT)
+                ?.invoke(view, 0.05f, 0f, Color.BLACK, 0.24f, 0, 0, 0f, 0, 0, 0f, 0, 1f, 0)
+            viewMethod("setGlassEffectCustomized", FLOAT, FLOAT)?.invoke(view, 100f, 60f)
+            viewMethod("setGlassEffectInnerStrokeLight", INT, FLOAT, FLOAT, FLOAT, FLOAT, INT, FLOAT)
+                ?.invoke(view, Color.WHITE, 0.56f, 0f, -1f, -1f, 4, 0.35f)
+            viewMethod("enableMaterialG2Style", BOOLEAN)?.invoke(view, true)
             GlassCalls.tune(view)
+            view.invalidate()
         } catch (_: Throwable) {}
     }
 
@@ -131,7 +145,6 @@ object IslandGlass {
         lastSig.remove(view)
         try {
             viewMethod("setMaterial", INT, INT)?.invoke(view, -1, 0)
-            viewMethod("setMaterialForBackground", INT, INT)?.invoke(view, -1, 0)
         } catch (_: Throwable) {}
     }
 }
