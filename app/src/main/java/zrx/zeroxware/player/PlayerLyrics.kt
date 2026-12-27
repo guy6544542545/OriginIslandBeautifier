@@ -21,7 +21,6 @@ import zrx.zeroxware.app.Keys
 import zrx.zeroxware.core.DiagnosticHook
 import zrx.zeroxware.core.HookBridge
 import zrx.zeroxware.core.HookDiagnostics
-import zrx.zeroxware.core.SettingCache
 import zrx.zeroxware.core.allFields
 import zrx.zeroxware.core.diagnosticMethod
 
