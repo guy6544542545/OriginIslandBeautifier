@@ -1,4 +1,5 @@
 package zrx.zeroxware.core
+import zrx.zeroxware.island.IslandPlayerExtras
 
 import java.util.Collections
 import java.util.WeakHashMap
@@ -91,7 +92,8 @@ object HookRouter {
                 guarded("EdgeKeys") { EdgeKeysHook.install(loader) }
                 guarded("Island") { Island.install(loader) }
                 guarded("IslandVisualizer") { IslandVisualizer.install(null) }
-        guarded("IslandGlass") { IslandGlass.install(loader) }
+        guarded("IslandGlass") { IslandGlass.install(loader)
+        IslandPlayerExtras.install(loader) }
         guarded("IslandCoverFlip") { IslandCoverFlip.install(loader) }
         guarded("IslandKaraoke") { IslandKaraoke.install(loader) }
                 guarded("ShakeControlCenter") { ShakeToFall.installControlCenter() }

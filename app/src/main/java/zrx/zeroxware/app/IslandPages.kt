@@ -1,4 +1,5 @@
 package zrx.zeroxware.app
+import zrx.zeroxware.island.IslandPlayerExtras
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
@@ -221,7 +222,23 @@ internal object IslandPages {
             Group(Txt("Музыка", "Music"), listOf(
                 PageOption(visualizerPage),
                 PageOption(karaokePage),
-                PageOption(coverFlipPage)
+                PageOption(coverFlipPage),
+                SwitchOption(
+                    IslandPlayerExtras.SETTING_WAVE, Txt("Волна Pixel и 60 FPS бар", "Pixel wave & 60 FPS bar"),
+                    Txt("Волнистый прогресс-бар и плавная анимация", "Squiggly progress bar with smooth 60 FPS animation")
+                ),
+                SwitchOption(
+                    IslandPlayerExtras.SETTING_TEXT_ANIM, Txt("Плавный переход текста", "Smooth text transition"),
+                    Txt("Анимация смены названия и исполнителя", "Fade & slide animation on track change")
+                ),
+                SwitchOption(
+                    IslandPlayerExtras.SETTING_TOUCH_GLOW, Txt("Свечение при нажатии", "Touch glow"),
+                    Txt("Мягкая подсветка островка при касании", "Soft radial glow on touch")
+                ),
+                SwitchOption(
+                    IslandPlayerExtras.SETTING_YM_LIKE, Txt("Лайк для Яндекс Музыки", "Yandex Music like"),
+                    Txt("Активирует кнопку сердечка в островке", "Enables heart button in island")
+                )
             )),
             Group(Txt("События", "Events"), listOf(
                 ChoiceOption(

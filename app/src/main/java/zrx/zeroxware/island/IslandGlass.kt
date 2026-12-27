@@ -2,6 +2,8 @@ package zrx.zeroxware.island
 
 import android.graphics.Color
 import android.graphics.RectF
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
 import zrx.zeroxware.core.DiagnosticHook
@@ -64,9 +66,12 @@ object IslandGlass {
     }
 
     private fun findCapsuleRect(container: View): RectF? {
-        val w = container.width.toFloat()
-        val h = container.height.toFloat()
-        if (w < 16f || h < 16f) return null
+        val cw = container.width.toFloat()
+        val ch = container.height.toFloat()
+        if (cw < 16f || ch < 16f) return null
+        val density = container.resources.displayMetrics.density
+
+        // 1. Пробуем поле mMainCapsule
         try {
             var c: Class<*>? = container.javaClass
             while (c != null && c != Any::class.java) {
@@ -87,22 +92,54 @@ object IslandGlass {
                 c = c.superclass
             }
         } catch (_: Throwable) {}
-        return RectF(0f, 0f, w, h)
+
+        // 2. Ищем видимого ребёнка-капсулу/карточку (исключая растянутый на весь экран фон)
+        if (container is ViewGroup) {
+            var best: View? = null
+            for (i in 0 until container.childCount) {
+                val chView = container.getChildAt(i) ?: continue
+                if (chView.visibility != View.VISIBLE || chView.alpha <= 0.02f) continue
+                if (chView.width < 16 || chView.height < 16) continue
+                val isFullWidthBar = chView.width >= (cw * 0.96f).toInt() && chView.height < (85f * density).toInt()
+                if (isFullWidthBar) continue
+                if (best == null || chView.width * chView.height > best.width * best.height) {
+                    best = chView
+                }
+            }
+            if (best != null) {
+                return RectF(
+                    best.left + best.translationX,
+                    best.top + best.translationY,
+                    best.right + best.translationX,
+                    best.bottom + best.translationY
+                )
+            }
+        }
+
+        // 3. Если это раскрытая карточка (высокая), можно взять сам контейнер с отступом
+        if (ch >= 90f * density) {
+            return RectF(0f, 0f, cw, ch)
+        }
+        return null
     }
 
-    private fun stripOpaqueBg(view: View) {
+    private fun stripOpaqueBg(view: View, depth: Int = 0) {
+        if (depth > 3) return
         try {
-            view.background?.let { bg ->
-                if (bg.alpha > 0) bg.mutate().alpha = 0
+            val bg = view.background
+            if (bg != null && bg.alpha > 0) {
+                val name = view.javaClass.name
+                val isContainer = depth == 0 || name.contains("Capsule") || name.contains("Card") ||
+                    name.contains("Container") || name.contains("Music") || name.contains("Bg")
+                if (isContainer || bg is ColorDrawable || bg is GradientDrawable) {
+                    bg.mutate().alpha = 0
+                }
             }
             if (view is ViewGroup) {
                 for (i in 0 until view.childCount) {
                     val ch = view.getChildAt(i) ?: continue
-                    val name = ch.javaClass.name
-                    if (name.contains("Capsule") || name.contains("Card") || name.contains("Container")) {
-                        ch.background?.let { bg ->
-                            if (bg.alpha > 0) bg.mutate().alpha = 0
-                        }
+                    if (ch.visibility == View.VISIBLE) {
+                        stripOpaqueBg(ch, depth + 1)
                     }
                 }
             }
@@ -110,14 +147,19 @@ object IslandGlass {
     }
 
     private fun applyGlass(view: View) {
-        val rect = findCapsuleRect(view) ?: return
+        val rect = findCapsuleRect(view)
+        if (rect == null) {
+            if (view in styled) clearGlass(view)
+            return
+        }
         val minDim = minOf(rect.width(), rect.height())
         if (minDim < 14f) return
-        val radius = if (minDim < 180f) minDim * 0.5f else minOf(minDim * 0.45f, 28f * view.resources.displayMetrics.density)
+        val density = view.resources.displayMetrics.density
+        val radius = if (minDim < 160f) minDim * 0.5f else minOf(minDim * 0.45f, 28f * density)
         val sig = (rect.left.toInt() * 7) xor (rect.top.toInt() * 13) xor
             (rect.width().toInt() * 31) xor (rect.height().toInt() * 53) xor (radius.toInt() * 19)
 
-        stripOpaqueBg(view)
+        stripOpaqueBg(view, 0)
         if (lastSig[view] == sig && view in styled) return
         lastSig[view] = sig
         styled.add(view)
