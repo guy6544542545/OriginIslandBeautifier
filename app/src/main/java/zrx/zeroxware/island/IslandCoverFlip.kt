@@ -91,7 +91,7 @@ object IslandCoverFlip {
     }
 
     private fun animateFlip(iv: ImageView) {
-        val style = SettingCache.string(SETTING_STYLE, "0")
+        val style = (SettingCache.string(SETTING_STYLE) ?: "0")
         val dur = SettingCache.int(SETTING_DUR, 420).coerceIn(180, 1000).toLong()
         iv.cameraDistance = 8000f * iv.resources.displayMetrics.density
         val prop = when (style) {
