@@ -21,7 +21,6 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.TextView
 import org.json.JSONArray
 import org.json.JSONObject
-import zrx.zeroxware.core.ClassWatcher
 import zrx.zeroxware.core.DiagnosticHook
 import zrx.zeroxware.core.HookBridge
 import zrx.zeroxware.core.SettingCache
@@ -53,7 +52,6 @@ object IslandKaraoke {
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
     private val exec = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val hooked = HashSet<Class<*>>()
 
     @Volatile private var containerRef: WeakReference<View>? = null
     @Volatile private var tickerRunning = false
@@ -64,33 +62,30 @@ object IslandKaraoke {
     @Volatile private var pendingSsb: SpannableStringBuilder? = null
     private var textHookInstalled = false
 
-    fun install(loader: ClassLoader?) {
-        if (!textHookInstalled) {
-            textHookInstalled = true
-            HookBridge.hookAllMethods(TextView::class.java, "setText", object : DiagnosticHook() {
-                override fun beforeSafe(param: MethodHookParam) {
-                    val tv = param.thisObject as? TextView ?: return
-                    if (tv.getTag(TAG_SELF_SET) == true) return
-                    if (tv.getTag(TAG_IS_KARAOKE) == true && SettingCache.on(SETTING)) {
-                        param.result = null
-                    }
+    fun install(@Suppress("UNUSED_PARAMETER") loader: ClassLoader?) {
+        if (textHookInstalled) return
+        textHookInstalled = true
+        HookBridge.hookAllMethods(TextView::class.java, "setText", object : DiagnosticHook() {
+            override fun beforeSafe(param: MethodHookParam) {
+                val tv = param.thisObject as? TextView ?: return
+                if (tv.getTag(TAG_SELF_SET) == true) return
+                if (tv.getTag(TAG_IS_KARAOKE) == true && SettingCache.on(SETTING)) {
+                    param.result = null
                 }
-            })
-        }
-        ClassWatcher.watch(CONTAINER_CLASS, loader) { cls ->
-            if (!hooked.add(cls)) return@watch
-            HookBridge.hookAllMethods(cls, "dispatchDraw", object : DiagnosticHook() {
-                override fun afterSafe(param: MethodHookParam) {
-                    val v = param.thisObject as? View ?: return
-                    if (!SettingCache.on(SETTING)) return
-                    val d = v.resources.displayMetrics.density
-                    if (v.height >= (90f * d).toInt()) {
-                        containerRef = WeakReference(v)
-                        ensureTicker(v.context.applicationContext ?: v.context)
-                    }
+            }
+        })
+        HookBridge.hookAllMethods(ViewGroup::class.java, "dispatchDraw", object : DiagnosticHook() {
+            override fun afterSafe(param: MethodHookParam) {
+                val v = param.thisObject as? View ?: return
+                if (v.javaClass.name != CONTAINER_CLASS) return
+                if (!SettingCache.on(SETTING)) return
+                val d = v.resources.displayMetrics.density
+                if (v.height >= (90f * d).toInt()) {
+                    containerRef = WeakReference(v)
+                    ensureTicker(v.context.applicationContext ?: v.context)
                 }
-            })
-        }
+            }
+        })
     }
 
     private fun ensureTicker(ctx: Context) {

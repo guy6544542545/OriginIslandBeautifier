@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.graphics.RectF
 import android.view.View
 import android.view.ViewGroup
-import zrx.zeroxware.core.ClassWatcher
 import zrx.zeroxware.core.DiagnosticHook
 import zrx.zeroxware.core.HookBridge
 import zrx.zeroxware.core.SettingCache
@@ -20,48 +19,48 @@ object IslandGlass {
     const val SETTING = "zeroxware_island_glass"
 
     private const val CONTAINER_CLASS = "com.vivo.island.view.DynamicCapsuleContainer"
-    private val hooked = HashSet<Class<*>>()
+    private var installed = false
     private val styled = weakViews()
     private val lastSig = java.util.WeakHashMap<View, Int>()
-    private var observerRegistered = false
 
-    fun install(loader: ClassLoader?) {
-        if (!observerRegistered) {
-            observerRegistered = true
-            SettingCache.onChange(SETTING) {
-                val on = SettingCache.on(SETTING)
-                for (v in styled.toList()) {
-                    v.post {
-                        if (on) {
-                            lastSig.remove(v)
-                            applyGlass(v)
-                        } else {
-                            clearGlass(v)
-                        }
+    fun install(@Suppress("UNUSED_PARAMETER") loader: ClassLoader?) {
+        if (installed) return
+        installed = true
+
+        SettingCache.onChange(SETTING) {
+            val on = SettingCache.on(SETTING)
+            for (v in styled.toList()) {
+                v.post {
+                    if (on) {
+                        lastSig.remove(v)
+                        applyGlass(v)
+                    } else {
+                        clearGlass(v)
                     }
                 }
             }
         }
-        ClassWatcher.watch(CONTAINER_CLASS, loader) { cls ->
-            if (!hooked.add(cls)) return@watch
-            HookBridge.hookAllMethods(cls, "dispatchDraw", object : DiagnosticHook() {
-                override fun beforeSafe(param: MethodHookParam) {
-                    val v = param.thisObject as? View ?: return
-                    if (SettingCache.on(SETTING)) {
-                        applyGlass(v)
-                    } else if (v in styled) {
-                        clearGlass(v)
-                    }
+
+        HookBridge.hookAllMethods(ViewGroup::class.java, "dispatchDraw", object : DiagnosticHook() {
+            override fun beforeSafe(param: MethodHookParam) {
+                val v = param.thisObject as? View ?: return
+                if (v.javaClass.name != CONTAINER_CLASS) return
+                if (SettingCache.on(SETTING)) {
+                    applyGlass(v)
+                } else if (v in styled) {
+                    clearGlass(v)
                 }
-            })
-            HookBridge.hookAllMethods(cls, "onDetachedFromWindow", object : DiagnosticHook() {
-                override fun afterSafe(param: MethodHookParam) {
-                    val v = param.thisObject as? View ?: return
-                    styled.remove(v)
-                    lastSig.remove(v)
-                }
-            })
-        }
+            }
+        })
+
+        HookBridge.hookAllMethods(View::class.java, "onDetachedFromWindow", object : DiagnosticHook() {
+            override fun afterSafe(param: MethodHookParam) {
+                val v = param.thisObject as? View ?: return
+                if (v.javaClass.name != CONTAINER_CLASS) return
+                styled.remove(v)
+                lastSig.remove(v)
+            }
+        })
     }
 
     private fun findCapsuleRect(container: View): RectF? {
