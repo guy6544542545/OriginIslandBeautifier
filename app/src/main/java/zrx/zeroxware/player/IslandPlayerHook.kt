@@ -18,7 +18,9 @@ import zrx.zeroxware.core.HookDiagnostics
 import zrx.zeroxware.core.SettingCache
 import zrx.zeroxware.core.VivoPlugin
 import zrx.zeroxware.core.requireField
+import zrx.zeroxware.island.IslandGlass
 import zrx.zeroxware.island.IslandPlayerExtras
+import android.view.MotionEvent
 
 /**
  * Spotify in vivo's Origin player. The player is musicwidgetmix's MusicControlPanelView
@@ -88,6 +90,13 @@ object IslandPlayerHook {
         keepHeartWhite(loader, item)
         val refresh = refreshAfter()
         HookBridge.hookAllMethods(base, "setMusicAppInfo", refresh)
+        HookBridge.hookAllMethods(base, "dispatchTouchEvent", object : DiagnosticHook() {
+            override fun beforeSafe(param: MethodHookParam) {
+                val v = param.thisObject as? View ?: return
+                val ev = param.args.firstOrNull() as? MotionEvent ?: return
+                IslandPlayerExtras.onPanelTouch(v, ev)
+            }
+        })
         HookBridge.hookAllMethods(panel, "setPanelStyle", refresh)
         HookBridge.hookAllMethods(panel, "setIsPlaying", refresh)
         HookBridge.hookAllMethods(panel, "setFavorite", showSpotifysLike())
@@ -197,6 +206,8 @@ object IslandPlayerHook {
         if (refreshing) return
         synchronized(panels) { panels.add(view) }
         watch()
+        IslandGlass.attachFromPanel(view)
+        IslandPlayerExtras.attachFromPanel(view)
         if (!isSpotify(view)) {
             runCatching { whiteHeart(view, false) }
             if (yandexLikeActive(view)) {

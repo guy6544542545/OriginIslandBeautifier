@@ -9,8 +9,7 @@ import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import android.widget.SeekBar
-import zrx.zeroxware.core.DiagnosticHook
-import zrx.zeroxware.core.HookBridge
+import zrx.zeroxware.core.HookDiagnostics
 import zrx.zeroxware.core.SettingCache
 import zrx.zeroxware.glass.BOOLEAN
 import zrx.zeroxware.glass.FLOAT
@@ -23,10 +22,6 @@ object IslandGlass {
 
     const val SETTING = "zeroxware_island_glass"
 
-    private val PANEL_CLASSES = setOf(
-        "com.vivo.musicwidgetmix.view.MusicControlPanelView",
-        "com.vivo.musicmixcard.view.MusicControlPanelView"
-    )
     private var installed = false
     private val styled = weakViews()
     private val lastSig = java.util.WeakHashMap<View, Int>()
@@ -34,7 +29,6 @@ object IslandGlass {
     fun install(@Suppress("UNUSED_PARAMETER") loader: ClassLoader?) {
         if (installed) return
         installed = true
-
         SettingCache.onChange(SETTING) {
             val on = SettingCache.on(SETTING)
             for (v in styled.toList()) {
@@ -48,38 +42,24 @@ object IslandGlass {
                 }
             }
         }
+    }
 
-        HookBridge.hookAllMethods(ViewGroup::class.java, "dispatchDraw", object : DiagnosticHook() {
-            override fun beforeSafe(param: MethodHookParam) {
-                val v = param.thisObject as? View ?: return
-                if (v.javaClass.name !in PANEL_CLASSES) return
-                val card = IslandPlayerExtras.registerPanelAndFindCard(v) ?: return
-                if (SettingCache.on(SETTING)) {
-                    applyGlass(card)
-                } else if (card in styled) {
-                    clearGlass(card)
-                }
+    fun attachFromPanel(panel: View) {
+        panel.post {
+            val card = IslandPlayerExtras.findCardRoot(panel) ?: return@post
+            if (SettingCache.on(SETTING)) {
+                applyGlass(card)
+            } else if (card in styled) {
+                clearGlass(card)
             }
-        })
-
-        HookBridge.hookAllMethods(View::class.java, "onDetachedFromWindow", object : DiagnosticHook() {
-            override fun afterSafe(param: MethodHookParam) {
-                val v = param.thisObject as? View ?: return
-                if (v in styled) {
-                    styled.remove(v)
-                    lastSig.remove(v)
-                }
-            }
-        })
+        }
     }
 
     private fun stripCardBackground(view: View, cardW: Int, cardH: Int, depth: Int) {
-        if (depth > 4) return
-        if (view is SeekBar) return
+        if (depth > 4 || view is SeekBar) return
         try {
-            // Если это полноразмерный фоновый ImageView карточки (градиент/блюр обложки), а не маленькая квадратная обложка — гасим его
             if (view is ImageView) {
-                if (view.width >= (cardW * 0.80f).toInt() && view.height >= (cardH * 0.70f).toInt()) {
+                if (view.width >= (cardW * 0.78f).toInt() && view.height >= (cardH * 0.65f).toInt()) {
                     view.alpha = 0f
                 }
                 return
@@ -89,7 +69,7 @@ object IslandGlass {
                 val idName = runCatching {
                     if (view.id != View.NO_ID) view.resources.getResourceEntryName(view.id).lowercase() else ""
                 }.getOrDefault("")
-                val isBig = view.width >= (cardW * 0.80f).toInt() && view.height >= (cardH * 0.65f).toInt()
+                val isBig = view.width >= (cardW * 0.78f).toInt() && view.height >= (cardH * 0.60f).toInt()
                 if (depth == 0 || isBig || bg is ColorDrawable || bg is GradientDrawable || idName.contains("bg") || idName.contains("background")) {
                     bg.mutate().alpha = 0
                 }
@@ -111,9 +91,23 @@ object IslandGlass {
         if (w < 64 || h < 64) return
 
         stripCardBackground(card, w, h, 0)
-        val parent = card.parent as? View
-        if (parent != null && parent.width <= (w * 1.12f) && parent.height <= (h * 1.12f)) {
-            runCatching { parent.background?.mutate()?.alpha = 0 }
+        // Чистим фон и у родительской обёртки карточки (если она примерно того же размера)
+        var p = card.parent as? View
+        var up = 0
+        while (p != null && up < 3) {
+            if (p.width <= (w * 1.15f).toInt() && p.height <= (h * 1.15f).toInt()) {
+                runCatching { p.background?.mutate()?.alpha = 0 }
+                if (p is ViewGroup) {
+                    for (i in 0 until p.childCount) {
+                        val sib = p.getChildAt(i)
+                        if (sib is ImageView && sib.width >= (w * 0.80f).toInt() && sib.height >= (h * 0.70f).toInt()) {
+                            sib.alpha = 0f
+                        }
+                    }
+                }
+            }
+            p = p.parent as? View
+            up++
         }
 
         val density = card.resources.displayMetrics.density
@@ -142,6 +136,7 @@ object IslandGlass {
             viewMethod("enableMaterialG2Style", BOOLEAN)?.invoke(card, true)
             GlassCalls.tune(card)
             card.invalidate()
+            HookDiagnostics.applied("IslandGlass", "glass on ${card.javaClass.simpleName} ${w}x${h}")
         } catch (_: Throwable) {}
     }
 
