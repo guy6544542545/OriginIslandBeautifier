@@ -1,4 +1,4 @@
-name: Build OriginIslandBeautifier APK
+name: Build OriginIslandRE APK
 
 on:
   push:
@@ -15,43 +15,39 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
+      - name: Setup JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.9
-
-      - name: Decode Release Keystore
-        env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+      - name: Install Android 37 SDK platform
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            mkdir -p keystore
-            echo "$KEYSTORE_B64" | base64 -d > keystore/release.jks
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          PLAT=$("$SDKMANAGER" --list | grep -oE 'platforms;android-37[^ ]*' | head -n 1 || true)
+          if [ -n "$PLAT" ]; then
+            echo "Installing $PLAT"
+            yes | "$SDKMANAGER" --install "$PLAT"
+          else
+            yes | "$SDKMANAGER" --install "platforms;android-37.0" || yes | "$SDKMANAGER" --install "platforms;android-36"
           fi
+          chmod +x gradlew
 
       - name: Build Release APK
-        env:
-          KS_PASS: ${{ secrets.KS_PASS }}
-          KEY_PASS: ${{ secrets.KEY_PASS }}
-        run: gradle assembleRelease --no-daemon
+        run: ./gradlew :app:assembleRelease --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OriginIslandBeautifier-release
+          name: OriginIslandRE-release
           path: app/build/outputs/apk/release/*.apk
 
       - name: Publish Latest Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: OriginIslandBeautifier Latest
+          name: OriginIslandRE Latest
           files: app/build/outputs/apk/release/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

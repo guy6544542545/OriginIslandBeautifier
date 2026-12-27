@@ -1,48 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Settings.Global keys the hooks read; granted once through root. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Icon packs and app pickers list every app. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- ADW and Nova style icon packs. -->
+    <queries>
+        <intent>
+            <action android:name="com.novalauncher.THEME" />
+        </intent>
+        <intent>
+            <action android:name="org.adw.launcher.THEMES" />
+        </intent>
+    </queries>
+
     <application
-        android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="@string/app_name"
-        android:theme="@style/AppTheme">
+        android:name=".app.ZeroXWareApp"
+        android:label="ZeroXWare"
+        android:icon="@mipmap/app_icon"
+        android:roundIcon="@mipmap/app_icon"
+        android:theme="@style/AppTheme"
+        android:allowBackup="false"
+        android:supportsRtl="true">
 
+        <!-- Legacy Xposed module metadata, read by LSPosed / Vector. -->
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
         <meta-data
-            android:name="xposeddescription"
-            android:value="Настройка островка OriginOS: караоке по словам, анимации обложки, свечение и системные островки" />
-        <meta-data
             android:name="xposedminversion"
-            android:value="82" />
+            android:value="93" />
         <meta-data
-            android:name="xposedscope"
-            android:resource="@array/xposed_scope" />
+            android:name="xposeddescription"
+            android:value="ZeroXWare by ZeroX (zeroxware.cc, t.me/ProjectEVA02): system tweaks for vivo X300 on OriginOS 7" />
 
         <activity
-            android:name=".MainActivity"
+            android:name=".app.MainActivity"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="true" />
+
+        <!-- The launcher keeps the app's icon under the name it had before the code moved into packages. -->
+        <activity-alias
+            android:name="zrx.zeroxware.MainActivity"
+            android:targetActivity=".app.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
-        <provider
-            android:name=".PrefsProvider"
-            android:authorities="com.custom.originislandbeautifier.prefs"
-            android:exported="true"
-            android:grantUriPermissions="true" />
-            <service
-            android:name=".OtpNotificationListener"
-            android:exported="true"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+        <!-- Pop Out keys: where the side keys sit on the frame. -->
+        <activity
+            android:name=".system.KeyCalibrationActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            tools:ignore="LockedOrientationActivity,DiscouragedApi" />
+
+        <!-- Settings upkeep after an update or a reboot. -->
+        <receiver
+            android:name=".core.ModuleUpdateReceiver"
+            android:exported="false">
             <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
-        </service>
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <action android:name="android.intent.action.PACKAGE_CHANGED" />
+                <action android:name="android.intent.action.PACKAGE_REPLACED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
+
+        <!-- SystemUI asks for the key reader here. Whoever asks, it only follows the user's switches. -->
+        <receiver
+            android:name=".system.PopOutDaemonReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="zrx.zeroxware.POP_OUT_ENSURE_DAEMON" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

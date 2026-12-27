@@ -1,0 +1,8 @@
+// Stand-ins for the parts of the legacy Xposed API the module compiles against; the
+// framework supplies the real classes at run time, so this is compileOnly in :app.
+plugins { id "java-library" }
+
+java {
+    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = JavaVersion.VERSION_17
+}

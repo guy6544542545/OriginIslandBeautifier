@@ -1,0 +1,86 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+    id "org.jetbrains.kotlin.plugin.compose"
+}
+
+// ZeroXWare: the settings app and, in the same APK, the hooks LSPosed / Vector loads into
+// system_server, SystemUI, the launcher and Settings.
+android {
+    namespace "zrx.zeroxware"
+    compileSdkVersion "android-37.0"
+
+    defaultConfig {
+        applicationId "com.custom.originislandbeautifier"
+        versionName "3.1.0"
+        versionCode 563
+        // Android 16, the one the X300 came with.
+        minSdk 36
+        targetSdk 36
+        // vivo's OriginOS phones the module is made for are all 64-bit ARM.
+        ndk { abiFilters "arm64-v8a" }
+    }
+
+    buildFeatures {
+        buildConfig true
+        compose true
+    }
+
+    buildTypes {
+        release {
+            // Hooks reach into the app's classes by name, so nothing is shrunk or renamed.
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+
+    // From API 28 dex files go in uncompressed by default: the APK would be three times the size.
+    packaging { dex { useLegacyPackaging = true } }
+
+    lint {
+        // What a module does by design: it reaches hidden classes, methods and resources by name...
+        disable "PrivateApi", "DiscouragedPrivateApi", "DiscouragedApi", "SdCardPath"
+        // ...inside other processes, with their permissions and their Application...
+        disable "MissingPermission", "StaticFieldLeak"
+        // ...and calls the framework directly, without the KTX wrappers.
+        disable "UseKtx"
+        // One phone, not Chrome OS; local.properties is each machine's own.
+        disable "ChromeOsAbiSupport", "PropertyEscape"
+    }
+}
+
+dependencies {
+    // Provided by the Xposed framework at run time.
+    compileOnly project(":xposed-api-stub")
+    compileOnly project(":libxposed-api")
+    implementation project(":libxposed-service")
+
+    // Settings UI.
+    def compose = "1.11.2"
+    implementation "androidx.core:core-ktx:1.17.0"
+    implementation "androidx.activity:activity-compose:1.12.4"
+    implementation "androidx.lifecycle:lifecycle-runtime-compose:2.10.0"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0"
+    implementation "androidx.compose.animation:animation:$compose"
+    implementation "androidx.compose.foundation:foundation:$compose"
+    implementation "androidx.compose.runtime:runtime:$compose"
+    implementation "androidx.compose.ui:ui:$compose"
+    implementation "androidx.compose.ui:ui-tooling-preview:$compose"
+    implementation "androidx.compose.material3:material3:1.5.0-alpha16"
+    implementation "androidx.compose.material:material-icons-extended:1.7.8"
+    debugImplementation "androidx.compose.ui:ui-tooling:$compose"
+    constraints {
+        implementation("androidx.navigationevent:navigationevent-compose:1.1.1") {
+            because "activity-compose asks for 1.0.2; the back gesture was tested with this one"
+        }
+    }
+
+    // Flux icons: Material colour schemes.
+    implementation "com.materialkolor:material-color-utilities:4.1.1"
+}

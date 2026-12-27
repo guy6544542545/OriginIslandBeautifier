@@ -1,0 +1,20 @@
+[
+  {
+    "module": "libxposed-api",
+    "repository": "https://github.com/JingMatrix/libxposed-api.git",
+    "commit": "39cac0845771547c9c67a3e3ce255af110a54a0e",
+    "subdirectory": "api"
+  },
+  {
+    "module": "libxposed-service",
+    "repository": "https://github.com/JingMatrix/libxposed-service.git",
+    "commit": "3318940876192e29cf6ab07637e899e22a87ebf0",
+    "subdirectory": "service"
+  },
+  {
+    "module": "libxposed-interface",
+    "repository": "https://github.com/JingMatrix/libxposed-service.git",
+    "commit": "3318940876192e29cf6ab07637e899e22a87ebf0",
+    "subdirectory": "interface"
+  }
+]

@@ -1,2 +1,25 @@
+*.iml
+.gradle/
+.gradle-user/
+.idea/
+.DS_Store
+build/
+app/build/
+xposed-api-stub/build/
+app/.cxx/
+.cxx/
+.kotlin/
+.inspection/
+captures/
+.externalNativeBuild/
+*.apk
+*.ap_
+*.dex
+*.png
+!app/src/**/*.png
+!docs/images/*.png
+local.properties
+/release.ps1
 
-keystore/
+# Device dumps, decompiled sources and logs (personal data)
+diagnostics/
