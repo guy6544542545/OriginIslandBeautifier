@@ -44,14 +44,32 @@ object IslandGlass {
         }
     }
 
+    private const val TAG_LAYOUT = 0x5A525809
+
+    fun attachCard(card: View) {
+        if (card.getTag(TAG_LAYOUT) != true) {
+            card.setTag(TAG_LAYOUT, true)
+            card.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                if (v.width >= 64 && v.height >= 64) {
+                    if (SettingCache.on(SETTING)) applyGlass(v) else if (v in styled) clearGlass(v)
+                }
+            }
+        }
+        if (card.width >= 64 && card.height >= 64) {
+            if (SettingCache.on(SETTING)) applyGlass(card) else if (card in styled) clearGlass(card)
+        } else {
+            card.post {
+                if (card.width >= 64 && card.height >= 64) {
+                    if (SettingCache.on(SETTING)) applyGlass(card) else if (card in styled) clearGlass(card)
+                }
+            }
+        }
+    }
+
     fun attachFromPanel(panel: View) {
         panel.post {
             val card = IslandPlayerExtras.findCardRoot(panel) ?: return@post
-            if (SettingCache.on(SETTING)) {
-                applyGlass(card)
-            } else if (card in styled) {
-                clearGlass(card)
-            }
+            attachCard(card)
         }
     }
 

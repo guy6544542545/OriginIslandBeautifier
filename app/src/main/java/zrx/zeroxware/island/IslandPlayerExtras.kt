@@ -58,27 +58,32 @@ object IslandPlayerExtras {
         // Все фичи подключаются напрямую из IslandPlayerHook.refresh(view)
     }
 
-    fun findCardRoot(panel: View): ViewGroup? {
-        val dm = panel.resources.displayMetrics
-        val maxW = (dm.widthPixels * 0.99f).toInt()
-        val maxH = (380f * dm.density).toInt()
-        val minH = (95f * dm.density).toInt()
-        val minW = (180f * dm.density).toInt()
-        var best: ViewGroup? = null
-        var cur: Any? = panel.parent
-        var depth = 0
-        while (cur is ViewGroup && depth < 12) {
-            val w = cur.width
-            val h = cur.height
-            val cls = cur.javaClass.name
-            if (cls.contains("DecorView") || cls.contains("PhoneWindow")) break
-            if (h > maxH || (w >= maxW && h > (280f * dm.density).toInt())) break
-            if (h >= minH && w >= minW) {
-                best = cur
+    private fun containsSeekBar(v: View): Boolean {
+        if (v is SeekBar) return true
+        if (v is ViewGroup) {
+            for (i in 0 until v.childCount) {
+                if (containsSeekBar(v.getChildAt(i))) return true
             }
+        }
+        return false
+    }
+
+    fun findCardRoot(anchor: View): ViewGroup? {
+        val dm = anchor.resources.displayMetrics
+        val maxH = (420f * dm.density).toInt()
+        var best: ViewGroup? = null
+        var cur: Any? = anchor.parent
+        var depth = 0
+        while (cur is ViewGroup && depth < 10) {
+            val cls = cur.javaClass.name
+            if (cls.contains("DecorView") || cls.contains("PhoneWindow") || cls.contains("DynamicCapsuleContainer")) break
+            if (cur.height > maxH) break
             if (cls.contains("CapsuleContentView")) {
-                if (h >= minH) best = cur
+                best = cur
                 break
+            }
+            if (containsSeekBar(cur)) {
+                best = cur
             }
             cur = cur.parent
             depth++
@@ -86,11 +91,20 @@ object IslandPlayerExtras {
         return best
     }
 
+    fun attachFromSeekBar(sb: SeekBar) {
+        attachPixelWave(sb)
+        val card = findCardRoot(sb) ?: return
+        wireCardTree(card, card.width, card.height)
+        ensureTouchGlow(card)
+        IslandGlass.attachCard(card)
+    }
+
     fun attachFromPanel(panel: View) {
         panel.post {
             val card = findCardRoot(panel) ?: return@post
             wireCardTree(card, card.width, card.height)
             ensureTouchGlow(card)
+            IslandGlass.attachCard(card)
         }
     }
 

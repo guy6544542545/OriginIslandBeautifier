@@ -7,6 +7,7 @@ import android.graphics.PorterDuffColorFilter
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.ImageView
+import android.widget.SeekBar
 import de.robv.android.xposed.XC_MethodHook.MethodHookParam
 import java.util.Collections
 import java.util.WeakHashMap
@@ -107,6 +108,15 @@ object IslandPlayerHook {
         })
         HookBridge.hookAllMethods(panel, "onFavoriteItemClick", insteadOfClick(::likeActive, ::toggleLike))
         HookBridge.hookAllMethods(panel, "onMediaItemClick", insteadOfClick(::modeActive, ::nextMode))
+                runCatching {
+            val seekCls = HookDiagnostics.findClass("com.vivo.musicwidgetmix.view.MusicSeekBar", false, loader)
+            HookBridge.hookAllMethods(seekCls, "setProgress", object : DiagnosticHook() {
+                override fun afterSafe(param: MethodHookParam) {
+                    val sb = param.thisObject as? SeekBar ?: return
+                    IslandPlayerExtras.attachFromSeekBar(sb)
+                }
+            })
+        }
         HookDiagnostics.applied(FEATURE, "player hooks installed")
     }
 
