@@ -64,7 +64,7 @@ object IslandCoverFlip {
         var depth = 0
         while (p != null && depth < 14) {
             val n = p.javaClass.name
-            if (n.contains("MusicControlPanelView") || n.contains("DynamicCapsuleContainer") || n.contains("CapsuleContentView")) {
+            if (IslandPlayerExtras.isInCard(iv) || n.contains("MusicControlPanelView") || n.contains("DynamicCapsuleContainer") || n.contains("CapsuleContentView")) {
                 return true
             }
             p = p.parent

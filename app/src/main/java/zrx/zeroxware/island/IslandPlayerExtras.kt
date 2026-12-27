@@ -21,6 +21,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.AbsSeekBar
 import android.widget.SeekBar
 import android.widget.TextView
+import java.util.Collections
 import java.util.Locale
 import java.util.WeakHashMap
 import kotlin.math.PI
@@ -43,6 +44,55 @@ object IslandPlayerExtras {
         "com.vivo.musicmixcard.view.MusicControlPanelView"
     )
     private var installed = false
+
+    private val cardRoots: MutableSet<ViewGroup> = Collections.newSetFromMap(WeakHashMap())
+
+    fun registerPanelAndFindCard(panel: View): ViewGroup? {
+        val dm = panel.resources.displayMetrics
+        val maxW = (dm.widthPixels * 0.98f).toInt()
+        val maxH = (360f * dm.density).toInt()
+        val minH = (105f * dm.density).toInt()
+        val minW = (200f * dm.density).toInt()
+        var best: ViewGroup? = null
+        var cur: Any? = panel.parent
+        var depth = 0
+        while (cur is ViewGroup && depth < 10) {
+            val w = cur.width
+            val h = cur.height
+            val cls = cur.javaClass.name
+            if (cls.contains("DecorView") || cls.contains("Window") || h > maxH || (w >= maxW && h > (260f * dm.density).toInt())) {
+                break
+            }
+            if (h >= minH && w >= minW) {
+                best = cur
+            }
+            if (cls.contains("CapsuleContentView")) {
+                if (h >= minH) best = cur
+                break
+            }
+            cur = cur.parent
+            depth++
+        }
+        if (best != null) {
+            synchronized(cardRoots) { cardRoots.add(best) }
+        }
+        return best
+    }
+
+    fun isInCard(v: View): Boolean {
+        var p = v.parent
+        var depth = 0
+        while (p != null && depth < 14) {
+            if (p is ViewGroup && synchronized(cardRoots) { p in cardRoots }) return true
+            val n = p.javaClass.name
+            if (n.contains("MusicControlPanelView") || n.contains("CapsuleContentView") || n.contains("DynamicCapsuleContainer") || n.contains("musicwidgetmix")) {
+                return true
+            }
+            p = p.parent
+            depth++
+        }
+        return false
+    }
 
     private class WaveState {
         var phase = 0f
@@ -81,12 +131,12 @@ object IslandPlayerExtras {
         if (installed) return
         installed = true
 
-        // 1. Touch Glow на MusicControlPanelView через базовые View / ViewGroup (0 METHOD_MISSING)
+        // 1. Отслеживаем cardRoot и рисуем Touch Glow по всей карточке
         HookBridge.hookAllMethods(View::class.java, "dispatchTouchEvent", object : DiagnosticHook() {
             override fun beforeSafe(param: MethodHookParam) {
                 if (!SettingCache.on(SETTING_TOUCH_GLOW)) return
-                val v = param.thisObject as? View ?: return
-                if (v.javaClass.name !in PANEL_CLASSES) return
+                val v = param.thisObject as? ViewGroup ?: return
+                if (!synchronized(cardRoots) { v in cardRoots }) return
                 val ev = param.args.firstOrNull() as? MotionEvent ?: return
                 val st = glowStates.getOrPut(v) { GlowState() }
                 when (ev.actionMasked) {
@@ -108,22 +158,30 @@ object IslandPlayerExtras {
         })
 
         HookBridge.hookAllMethods(ViewGroup::class.java, "dispatchDraw", object : DiagnosticHook() {
+            override fun beforeSafe(param: MethodHookParam) {
+                val v = param.thisObject as? View ?: return
+                if (v.javaClass.name in PANEL_CLASSES) {
+                    registerPanelAndFindCard(v)
+                }
+            }
+
             override fun afterSafe(param: MethodHookParam) {
                 if (!SettingCache.on(SETTING_TOUCH_GLOW)) return
-                val v = param.thisObject as? View ?: return
-                if (v.javaClass.name !in PANEL_CLASSES) return
+                val v = param.thisObject as? ViewGroup ?: return
+                if (!synchronized(cardRoots) { v in cardRoots }) return
                 val canvas = param.args.firstOrNull() as? Canvas ?: return
                 drawTouchGlow(v, canvas)
             }
         })
 
-        // 2. Волна Pixel + плавный 60 FPS SeekBar
+        // 2. Волна Pixel + плавный 60 FPS бар на MusicSeekBar и любых SeekBar внутри карточки
         HookBridge.hookAllMethods(AbsSeekBar::class.java, "onDraw", object : DiagnosticHook() {
             override fun beforeSafe(param: MethodHookParam) {
                 if (!SettingCache.on(SETTING_WAVE)) return
                 val sb = param.thisObject as? SeekBar ?: return
                 val canvas = param.args.firstOrNull() as? Canvas ?: return
-                if (!isInsideMusicPanel(sb)) return
+                val cls = sb.javaClass.name
+                if (!cls.contains("MusicSeekBar") && !isInCard(sb)) return
                 if (drawPixelWave(sb, canvas)) {
                     param.result = null
                 }
@@ -137,7 +195,7 @@ object IslandPlayerExtras {
                 val tv = param.thisObject as? TextView ?: return
                 val cs = param.args.firstOrNull() as? CharSequence ?: return
                 if (cs is Spannable) return
-                if (!isInsideMusicPanel(tv)) return
+                if (!isInCard(tv)) return
 
                 val nextStr = cs.toString().trim()
                 if (nextStr.isEmpty() || looksLikeTime(nextStr)) return
@@ -157,20 +215,6 @@ object IslandPlayerExtras {
                     .start()
             }
         })
-    }
-
-    private fun isInsideMusicPanel(v: View): Boolean {
-        var p = v.parent
-        var depth = 0
-        while (p != null && depth < 14) {
-            val n = p.javaClass.name
-            if (n.contains("MusicControlPanelView") || n.contains("DynamicCapsuleContainer") || n.contains("CapsuleContentView")) {
-                return true
-            }
-            p = p.parent
-            depth++
-        }
-        return false
     }
 
     private fun looksLikeTime(s: String): Boolean {
@@ -336,7 +380,7 @@ object IslandPlayerExtras {
             st.alpha = (st.alpha - dt * 3.4f).coerceAtLeast(0f)
         }
         val radius = maxOf(v.width, v.height) * (0.42f + (1f - st.alpha) * 0.18f)
-        val aInt = (st.alpha * 72f).toInt().coerceIn(0, 255)
+        val aInt = (st.alpha * 76f).toInt().coerceIn(0, 255)
         st.paint.shader = RadialGradient(
             st.x, st.y, radius.coerceAtLeast(16f),
             intArrayOf(Color.argb(aInt, 255, 255, 255), Color.TRANSPARENT),
