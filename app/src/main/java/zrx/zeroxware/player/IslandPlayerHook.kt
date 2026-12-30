@@ -1,6 +1,7 @@
 package zrx.zeroxware.player
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
@@ -108,14 +109,34 @@ object IslandPlayerHook {
         })
         HookBridge.hookAllMethods(panel, "onFavoriteItemClick", insteadOfClick(::likeActive, ::toggleLike))
         HookBridge.hookAllMethods(panel, "onMediaItemClick", insteadOfClick(::modeActive, ::nextMode))
-                runCatching {
-            val seekCls = HookDiagnostics.findClass("com.vivo.musicwidgetmix.view.MusicSeekBar", false, loader)
-            HookBridge.hookAllMethods(seekCls, "setProgress", object : DiagnosticHook() {
-                override fun afterSafe(param: MethodHookParam) {
-                    val sb = param.thisObject as? SeekBar ?: return
-                    IslandPlayerExtras.attachFromSeekBar(sb)
+                val vivoSeekClasses = arrayOf(
+            "com.originui.widget.vgearseekbar.VSeekbarColorEffect",
+            "com.originui.widget.vgearseekbar.VTickProgressBar",
+            "com.vivo.musicwidgetmix.view.nano.MusicWidgetProgressBar"
+        )
+        for (clsName in vivoSeekClasses) {
+            val cls = runCatching { loader.loadClass(clsName) }.getOrNull() ?: continue
+            if (!isNew(cls)) continue
+            HookBridge.hookAllMethods(cls, "onDraw", object : DiagnosticHook() {
+                override fun beforeSafe(param: MethodHookParam) {
+                    val v = param.thisObject as? View ?: return
+                    val c = param.args.firstOrNull() as? Canvas ?: return
+                    if (IslandPlayerExtras.onSeekBarDraw(v, c)) {
+                        param.result = null
+                    }
                 }
             })
+        }
+        runCatching {
+            val seekCls = loader.loadClass("com.vivo.musicwidgetmix.view.MusicSeekBar")
+            if (isNew(seekCls)) {
+                HookBridge.hookAllMethods(seekCls, "setProgress", object : DiagnosticHook() {
+                    override fun afterSafe(param: MethodHookParam) {
+                        val sb = param.thisObject as? SeekBar ?: return
+                        IslandPlayerExtras.attachFromSeekBar(sb)
+                    }
+                })
+            }
         }
         HookDiagnostics.applied(FEATURE, "player hooks installed")
     }

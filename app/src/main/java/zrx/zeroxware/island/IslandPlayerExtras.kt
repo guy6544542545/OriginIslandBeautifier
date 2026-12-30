@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.PixelFormat
 import android.graphics.RadialGradient
 import android.graphics.Shader
@@ -28,6 +29,7 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
 import java.util.Locale
@@ -59,13 +61,165 @@ object IslandPlayerExtras {
     }
 
     private fun containsSeekBar(v: View): Boolean {
-        if (v is SeekBar) return true
+        if (v is ProgressBar || v.javaClass.name.contains("Seekbar", ignoreCase = true) || v.javaClass.name.contains("ProgressBar", ignoreCase = true)) return true
         if (v is ViewGroup) {
             for (i in 0 until v.childCount) {
                 if (containsSeekBar(v.getChildAt(i))) return true
             }
         }
         return false
+    }
+
+    private val waveBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val waveFgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val waveThumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val wavePath = Path()
+    private val waveThumbRect = RectF()
+    private const val TAG_WAVE_FRAC = 0x5A525820
+    private const val TAG_WAVE_MORPH = 0x5A525821
+    private const val TAG_WAVE_MS = 0x5A525822
+    private const val TAG_WAVE_PHASE = 0x5A525823
+    private const val TAG_WAVE_WIRED = 0x5A525824
+
+    fun onSeekBarDraw(v: View, canvas: Canvas): Boolean {
+        if (!SettingCache.on(SETTING_WAVE)) return false
+        val w = v.width
+        val h = v.height
+        if (w < 40 || h < 6 || w < h * 2.2f) return false
+
+        if (v.getTag(TAG_WAVE_WIRED) != true) {
+            v.setTag(TAG_WAVE_WIRED, true)
+            v.post {
+                val card = findCardRoot(v) ?: return@post
+                wireCardTree(card, card.width, card.height)
+                ensureTouchGlow(card)
+            }
+            HookDiagnostics.applied("IslandPlayerExtras", "Pixel wave active on ${v.javaClass.simpleName}")
+        }
+
+        val d = v.resources.displayMetrics.density
+        val startX = v.paddingLeft + 6f * d
+        val endX = w - v.paddingRight - 6f * d
+        if (endX <= startX + 12f * d) return false
+
+        val isDragging = v.isPressed
+        val mc = activeController(v.context)
+        val ps = mc?.playbackState
+        val playing = ps?.state == PlaybackState.STATE_PLAYING
+        val durMs = mc?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+
+        var targetFrac = if (!isDragging && ps != null && durMs > 0L) {
+            val basePos = ps.position
+            val speed = if (playing) (if (ps.playbackSpeed > 0f) ps.playbackSpeed else 1f) else 0f
+            val elapsed = if (ps.lastPositionUpdateTime > 0L) {
+                (SystemClock.elapsedRealtime() - ps.lastPositionUpdateTime).coerceAtLeast(0L)
+            } else 0L
+            ((basePos + elapsed * speed) / durMs.toFloat()).coerceIn(0f, 1f)
+        } else -1f
+
+        if (targetFrac < 0f) {
+            targetFrac = if (v is ProgressBar) {
+                if (v.max > 0) v.progress.toFloat() / v.max.toFloat() else 0f
+            } else {
+                val max = runCatching { (v.javaClass.getMethod("getMax").invoke(v) as? Number)?.toFloat() }.getOrNull() ?: 0f
+                val prog = runCatching { (v.javaClass.getMethod("getProgress").invoke(v) as? Number)?.toFloat() }.getOrNull() ?: 0f
+                if (max > 0f) prog / max else 0f
+            }
+        }
+        targetFrac = targetFrac.coerceIn(0f, 1f)
+
+        val prevFrac = v.getTag(TAG_WAVE_FRAC) as? Float
+        val frac = if (prevFrac != null && !isDragging && abs(targetFrac - prevFrac) < 0.18f) {
+            prevFrac + (targetFrac - prevFrac) * 0.24f
+        } else targetFrac
+        v.setTag(TAG_WAVE_FRAC, frac)
+
+        val nowMs = SystemClock.uptimeMillis()
+        val lastMs = v.getTag(TAG_WAVE_MS) as? Long
+        val dt = if (lastMs != null) ((nowMs - lastMs).coerceIn(4L, 60L) / 1000f) else 0.016f
+        v.setTag(TAG_WAVE_MS, nowMs)
+
+        val prevMorph = (v.getTag(TAG_WAVE_MORPH) as? Float) ?: (if (playing) 1f else 0f)
+        val targetMorph = if (playing && !isDragging) 1f else 0f
+        var morph = prevMorph + (targetMorph - prevMorph) * (dt * 8.5f).coerceIn(0f, 1f)
+        if (abs(morph - targetMorph) < 0.004f) morph = targetMorph
+        v.setTag(TAG_WAVE_MORPH, morph)
+
+        var phase = (v.getTag(TAG_WAVE_PHASE) as? Float) ?: 0f
+        if (morph > 0.005f) {
+            phase = (phase + dt * 5.0f * morph) % (2f * PI.toFloat())
+            v.setTag(TAG_WAVE_PHASE, phase)
+        }
+
+        val cy = h / 2f
+        val splitX = startX + (endX - startX) * frac
+        val pillW = 3.6f * d
+        val pillH = minOf(14.5f * d, maxOf(8f * d, h - 2f * d))
+        val dotD = 7.2f * d
+        val thumbW = dotD + (pillW - dotD) * morph
+        val thumbH = dotD + (pillH - dotD) * morph
+        val gap = (4.2f + 1.3f * morph) * d
+
+        waveBgPaint.strokeWidth = 3.0f * d
+        waveBgPaint.color = 0x4DFFFFFF
+        val rightStart = splitX + gap
+        if (rightStart < endX) {
+            canvas.drawLine(rightStart, cy, endX, cy, waveBgPaint)
+        }
+
+        val waveEnd = splitX - gap
+        waveFgPaint.strokeWidth = 3.2f * d
+        waveFgPaint.color = Color.WHITE
+        if (waveEnd > startX + 1.5f * d) {
+            wavePath.reset()
+            val amp = minOf(3.2f * d, maxOf(1.6f * d, h * 0.24f)) * morph
+            if (amp > 0.2f) {
+                val freq = (2f * PI.toFloat()) / (20f * d)
+                val step = maxOf(2.5f, 2.0f * d)
+                var x = startX
+                var first = true
+                while (x <= waveEnd) {
+                    val edge = minOf(1f, (x - startX) / (8f * d), (waveEnd - x) / (8f * d)).coerceAtLeast(0f)
+                    val y = cy + sin((x - startX) * freq - phase) * amp * edge
+                    if (first) {
+                        wavePath.moveTo(x, y)
+                        first = false
+                    } else {
+                        wavePath.lineTo(x, y)
+                    }
+                    x += step
+                }
+                wavePath.lineTo(waveEnd, cy)
+            } else {
+                wavePath.moveTo(startX, cy)
+                wavePath.lineTo(waveEnd, cy)
+            }
+            canvas.drawPath(wavePath, waveFgPaint)
+        }
+
+        waveThumbPaint.color = Color.WHITE
+        waveThumbRect.set(
+            splitX - thumbW * 0.5f,
+            cy - thumbH * 0.5f,
+            splitX + thumbW * 0.5f,
+            cy + thumbH * 0.5f
+        )
+        val cornerR = minOf(thumbW, thumbH) * 0.5f
+        canvas.drawRoundRect(waveThumbRect, cornerR, cornerR, waveThumbPaint)
+
+        if (playing || morph > 0.005f || abs(targetFrac - frac) > 0.001f) {
+            v.postInvalidateOnAnimation()
+        }
+        return true
     }
 
     fun findCardRoot(anchor: View): ViewGroup? {

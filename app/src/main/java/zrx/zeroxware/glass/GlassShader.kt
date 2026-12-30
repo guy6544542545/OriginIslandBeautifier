@@ -33,7 +33,7 @@ internal object GlassShader {
     /** 1 = vivo's glass keeps its body but gets colour fringes all round its edge ([GlassShaderText.fringed]); read when the process starts. */
     const val SETTING_ORIGIN_FRINGE = "zeroxware_glass_origin_fringe"
 
-    val PACKAGES = setOf(HookRouter.LAUNCHER, HookRouter.SYSTEMUI)
+    val PACKAGES = setOf(HookRouter.LAUNCHER, HookRouter.SYSTEMUI, HookRouter.PLUGIN)
 
     private var installed = false
     /** The glass of this process is drawn by [GlassShaderText.BODY]; vivo's with fringes ([GlassShaderText.fringed]) leaves it false. */
@@ -41,14 +41,14 @@ internal object GlassShader {
         private set
 
     fun install(processName: String?) {
-        // SystemUI's and the launcher's helper processes draw no glass worth the trouble.
-        if (installed || processName !in PACKAGES) return
+        val pkg = processName?.substringBefore(':')
+        if (installed || pkg !in PACKAGES) return
         installed = true
         // The last moment before the first window: the settings can be read, nothing is compiled.
         HookBridge.hookAllMethods(Instrumentation::class.java, "callApplicationOnCreate", object : DiagnosticHook() {
             override fun beforeSafe(param: MethodHookParam) {
                 val app = param.args.firstOrNull() as? Application ?: return
-                if (app.packageName != processName) return
+                if (app.packageName != pkg) return
                 runCatching { start(app) }.onFailure { HookDiagnostics.event(TAG, "NOT_APPLIED", it.toString(), it) }
             }
         })
