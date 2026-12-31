@@ -2,6 +2,7 @@ package zrx.zeroxware.island
 
 import android.graphics.Color
 import android.graphics.Outline
+import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
@@ -35,8 +36,6 @@ object IslandGlass {
     private var animatorHooked = false
     private val styled = weakViews()
     private val lastSig = WeakHashMap<View, Int>()
-    private val lastRect = WeakHashMap<View, RectF>()
-    private val lastRad = WeakHashMap<View, Float>()
 
     fun install(loader: ClassLoader?) {
         if (!settingsObserved) {
@@ -63,8 +62,11 @@ object IslandGlass {
 
         val mainCapField = findField(animCls, "mMainCapsule")
         val containerField = findField(animCls, "mContainer")
+        val paintField = findField(animCls, "mPaint")
+        val shadowPaintField = findField(animCls, "mShadowPaint")
         if (mainCapField == null || containerField == null) return
 
+        // Не даём Vivo вешать свой полноширинный блюр на DynamicCapsuleContainer
         findMethod(animCls, "updateBlurAppearance", Boolean::class.javaPrimitiveType)?.let { m ->
             HookBridge.hookAllMethods(m.declaringClass, "updateBlurAppearance", object : DiagnosticHook() {
                 override fun beforeSafe(param: MethodHookParam) {
@@ -77,30 +79,56 @@ object IslandGlass {
 
         var getExpandFrac: Method? = null
         var getDisplayRect: Method? = null
+        var expandedField: Field? = null
+        var expandedFieldTried = false
 
         HookBridge.hookAllMethods(animCls, "drawBounds", object : DiagnosticHook() {
-            override fun afterSafe(param: MethodHookParam) {
+            override fun beforeSafe(param: MethodHookParam) {
                 val mainCap = mainCapField.get(param.thisObject) ?: return
-                val container = containerField.get(param.thisObject) as? View ?: return
                 if (getExpandFrac == null) {
                     getExpandFrac = findMethod(mainCap.javaClass, "getExpandFraction")
                     getDisplayRect = findMethod(mainCap.javaClass, "getDisplayRect")
                 }
+                val expandFrac = (runCatching { getExpandFrac?.invoke(mainCap) as? Float }.getOrNull()) ?: 0f
+                val hideBlackPill = SettingCache.on(SETTING) && expandFrac > 0.25f
+                val p = paintField?.get(param.thisObject) as? Paint
+                if (p != null) {
+                    p.alpha = if (hideBlackPill) 0 else 255
+                }
+                val sp = shadowPaintField?.get(param.thisObject) as? Paint
+                if (sp != null) {
+                    sp.alpha = if (hideBlackPill) 0 else 255
+                }
+            }
+
+            override fun afterSafe(param: MethodHookParam) {
+                val p = paintField?.get(param.thisObject) as? Paint
+                if (p != null && p.alpha != 255) p.alpha = 255
+                val sp = shadowPaintField?.get(param.thisObject) as? Paint
+                if (sp != null && sp.alpha != 255) sp.alpha = 255
+
+                val mainCap = mainCapField.get(param.thisObject) ?: return
+                val container = containerField.get(param.thisObject) as? View ?: return
+                if (!expandedFieldTried) {
+                    expandedFieldTried = true
+                    expandedField = findField(container.javaClass, "mCapContentExpanded")
+                }
+                val expanded = expandedField?.get(container) as? View ?: return
                 val expandFrac = (runCatching { getExpandFrac?.invoke(mainCap) as? Float }.getOrNull()) ?: 0f
                 val rect = (runCatching { getDisplayRect?.invoke(mainCap) as? RectF }.getOrNull()) ?: return
                 val d = container.resources.displayMetrics.density
                 val enabled = SettingCache.on(SETTING)
                 val isExpanded = expandFrac > 0.25f && rect.width() > 96f * d && rect.height() > 64f * d
 
-                if (enabled && isExpanded) {
-                    stripExpandedCardOpaqueBg(container, true, rect.width(), rect.height(), 0)
-                    applyGlassOnContainer(container, rect, d)
-                } else if (container in styled) {
-                    clearGlass(container, restoreBg = !enabled)
+                if (enabled && isExpanded && expanded.width > 64 && expanded.height > 64) {
+                    stripExpandedCardOpaqueBg(expanded, true, expanded.width.toFloat(), expanded.height.toFloat(), 0)
+                    applyGlassOnCard(expanded, d)
+                } else if (expanded in styled) {
+                    clearGlass(expanded, restoreBg = !enabled)
                 }
             }
         })
-        HookDiagnostics.applied("IslandGlass", "hooked ContainerAnimatorCommon#drawBounds")
+        HookDiagnostics.applied("IslandGlass", "hooked ContainerAnimatorCommon for mCapContentExpanded")
     }
 
     fun attachCard(@Suppress("UNUSED_PARAMETER") card: View) {}
@@ -125,110 +153,87 @@ object IslandGlass {
         return null
     }
 
-    private fun stripExpandedCardOpaqueBg(v: View, strip: Boolean, pillW: Float, pillH: Float, depth: Int) {
+    private fun stripExpandedCardOpaqueBg(v: View, strip: Boolean, cardW: Float, cardH: Float, depth: Int) {
         if (depth > 8) return
-        if (depth > 0) {
-            val isFullLayer = v.width >= (pillW * 0.65f).toInt() && v.height >= (pillH * 0.45f).toInt()
-            if (isFullLayer) {
-                if (v is ViewGroup) {
-                    if (strip) {
-                        val bg = v.background
-                        if (bg != null) {
-                            if (v.getTag(TAG_ORIG_BG) == null) v.setTag(TAG_ORIG_BG, bg)
-                            v.background = null
-                        }
-                    } else {
-                        val orig = v.getTag(TAG_ORIG_BG) as? Drawable
-                        if (orig != null) {
-                            v.background = orig
-                            v.setTag(TAG_ORIG_BG, null)
-                        }
+        val isFullLayer = depth == 0 || (v.width >= (cardW * 0.65f).toInt() && v.height >= (cardH * 0.45f).toInt())
+        if (isFullLayer) {
+            if (v is ViewGroup) {
+                if (strip) {
+                    val bg = v.background
+                    if (bg != null) {
+                        if (v.getTag(TAG_ORIG_BG) == null) v.setTag(TAG_ORIG_BG, bg)
+                        v.background = null
                     }
-                } else if (v !is TextView && v !is ProgressBar) {
-                    if (strip) {
-                        if (v.alpha > 0.01f) {
-                            if (v.getTag(TAG_ORIG_ALPHA) == null) v.setTag(TAG_ORIG_ALPHA, v.alpha)
-                            v.alpha = 0f
-                        }
-                    } else {
-                        val origA = v.getTag(TAG_ORIG_ALPHA) as? Float
-                        if (origA != null) {
-                            v.alpha = origA
-                            v.setTag(TAG_ORIG_ALPHA, null)
-                        }
+                } else {
+                    val orig = v.getTag(TAG_ORIG_BG) as? Drawable
+                    if (orig != null) {
+                        v.background = orig
+                        v.setTag(TAG_ORIG_BG, null)
+                    }
+                }
+            } else if (v !is TextView && v !is ProgressBar) {
+                if (strip) {
+                    if (v.alpha > 0.01f) {
+                        if (v.getTag(TAG_ORIG_ALPHA) == null) v.setTag(TAG_ORIG_ALPHA, v.alpha)
+                        v.alpha = 0f
+                    }
+                } else {
+                    val origA = v.getTag(TAG_ORIG_ALPHA) as? Float
+                    if (origA != null) {
+                        v.alpha = origA
+                        v.setTag(TAG_ORIG_ALPHA, null)
                     }
                 }
             }
         }
         if (v is ViewGroup) {
             for (i in 0 until v.childCount) {
-                v.getChildAt(i)?.let { stripExpandedCardOpaqueBg(it, strip, pillW, pillH, depth + 1) }
+                v.getChildAt(i)?.let { stripExpandedCardOpaqueBg(it, strip, cardW, cardH, depth + 1) }
             }
         }
     }
 
-    private fun applyGlassOnContainer(container: View, rect: RectF, density: Float) {
-        val radius = minOf(minOf(rect.width(), rect.height()) * 0.48f, 28f * density)
-        val prevRect = lastRect[container]
-        val rectChanged = prevRect == null ||
-            kotlin.math.abs(prevRect.left - rect.left) > 1f ||
-            kotlin.math.abs(prevRect.top - rect.top) > 1f ||
-            kotlin.math.abs(prevRect.right - rect.right) > 1f ||
-            kotlin.math.abs(prevRect.bottom - rect.bottom) > 1f
-        if (rectChanged) {
-            lastRect[container] = RectF(rect)
-            lastRad[container] = radius
-        }
-
-        val sig = (rect.width().toInt() * 31) xor (rect.height().toInt() * 53) xor (radius.toInt() * 17)
-        val already = container in styled
-        if (already && lastSig[container] == sig) return
-        lastSig[container] = sig
+    private fun applyGlassOnCard(card: View, density: Float) {
+        val w = card.width
+        val h = card.height
+        val radius = minOf(minOf(w, h) * 0.48f, 28f * density)
+        val sig = (w * 31) xor (h * 53) xor (radius.toInt() * 17)
+        if (card in styled && lastSig[card] == sig) return
+        lastSig[card] = sig
+        styled.add(card)
 
         try {
-            if (!already) {
-                styled.add(container)
-                container.outlineProvider = object : ViewOutlineProvider() {
-                    override fun getOutline(v: View, outline: Outline) {
-                        val r = lastRect[v]
-                        val rad = lastRad[v] ?: (28f * v.resources.displayMetrics.density)
-                        if (r != null && r.width() > 4f && r.height() > 4f) {
-                            outline.setRoundRect(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt(), rad)
-                        } else {
-                            outline.setRoundRect(0, 0, v.width, v.height, rad)
-                        }
-                    }
+            card.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, v.width, v.height, radius)
                 }
-                container.clipToOutline = true
-                viewMethod("setMaterial", INT, INT)?.invoke(container, 0, 0)
-                viewMethod("chooseMaterialBlurIteration", INT)?.invoke(container, 4)
-                viewMethod("setMaterialColorGain", FLOAT, FLOAT, FLOAT)?.invoke(container, 0f, 0f, 0.1f)
-                viewMethod("setMaterialCustomized", FLOAT, FLOAT, INT, FLOAT, INT, INT, FLOAT, INT, INT, FLOAT, INT, FLOAT, INT)
-                    ?.invoke(container, 0.05f, 0f, Color.BLACK, 0.24f, 0, 0, 0f, 0, 0, 0f, 0, 1f, 0)
-                viewMethod("setGlassEffectCustomized", FLOAT, FLOAT)?.invoke(container, 100f, 60f)
-                viewMethod("setGlassEffectInnerStrokeLight", INT, FLOAT, FLOAT, FLOAT, FLOAT, INT, FLOAT)
-                    ?.invoke(container, Color.WHITE, 0.56f, 0f, -1f, -1f, 4, 0.35f)
-                viewMethod("enableMaterialG2Style", BOOLEAN)?.invoke(container, true)
-                GlassCalls.tune(container)
-                HookDiagnostics.applied("IslandGlass", "glass active on ${container.javaClass.simpleName} ${rect.width().toInt()}x${rect.height().toInt()}")
-            } else if (rectChanged) {
-                container.invalidateOutline()
             }
+            card.clipToOutline = true
+            viewMethod("setMaterial", INT, INT)?.invoke(card, 0, 0)
+            viewMethod("chooseMaterialBlurIteration", INT)?.invoke(card, 4)
+            viewMethod("setMaterialColorGain", FLOAT, FLOAT, FLOAT)?.invoke(card, 0f, 0f, 0.1f)
+            viewMethod("setMaterialCustomized", FLOAT, FLOAT, INT, FLOAT, INT, INT, FLOAT, INT, INT, FLOAT, INT, FLOAT, INT)
+                ?.invoke(card, 0.05f, 0f, Color.BLACK, 0.24f, 0, 0, 0f, 0, 0, 0f, 0, 1f, 0)
+            viewMethod("setGlassEffectCustomized", FLOAT, FLOAT)?.invoke(card, 100f, 60f)
+            viewMethod("setGlassEffectInnerStrokeLight", INT, FLOAT, FLOAT, FLOAT, FLOAT, INT, FLOAT)
+                ?.invoke(card, Color.WHITE, 0.56f, 0f, -1f, -1f, 4, 0.35f)
+            viewMethod("enableMaterialG2Style", BOOLEAN)?.invoke(card, true)
+            GlassCalls.tune(card)
+            card.invalidate()
+            HookDiagnostics.applied("IslandGlass", "glass on mCapContentExpanded ${w}x${h}")
         } catch (_: Throwable) {}
     }
 
-    private fun clearGlass(container: View, restoreBg: Boolean) {
-        styled.remove(container)
-        lastSig.remove(container)
-        lastRect.remove(container)
-        lastRad.remove(container)
+    private fun clearGlass(card: View, restoreBg: Boolean) {
+        styled.remove(card)
+        lastSig.remove(card)
         try {
-            viewMethod("setMaterial", INT, INT)?.invoke(container, -1, 0)
-            container.outlineProvider = ViewOutlineProvider.BACKGROUND
-            container.clipToOutline = false
+            viewMethod("setMaterial", INT, INT)?.invoke(card, -1, 0)
+            card.outlineProvider = ViewOutlineProvider.BACKGROUND
+            card.clipToOutline = false
         } catch (_: Throwable) {}
         if (restoreBg) {
-            stripExpandedCardOpaqueBg(container, false, 1f, 1f, 0)
+            stripExpandedCardOpaqueBg(card, false, 1f, 1f, 0)
         }
     }
 }
